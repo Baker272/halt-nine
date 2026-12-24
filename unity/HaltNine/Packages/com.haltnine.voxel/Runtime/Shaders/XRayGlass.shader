@@ -1,7 +1,8 @@
 Shader "Halt Nine/X-ray Glass"
 {
     // Turns density into colour, as in the approved picture of the plate: black glass where nothing is
-    // in the way, teal behind cloth, pale behind leather and wood, amber behind metal. Every pixel of the image keeps its own colour. The grain and the
+    // in the way, teal behind cloth, pale behind leather and wood, amber behind metal.
+    // Every pixel of the image keeps its own colour. The grain and the
     // falling light at the rim only change how bright it is, and by far less than one step of density.
     Properties
     {
@@ -10,7 +11,7 @@ Shader "Halt Nine/X-ray Glass"
         [HideInInspector] _Power ("Power", Range(0, 1)) = 1
         _Off ("Dark glass", Color) = (0.02, 0.035, 0.04, 1)
         _Glow ("Glow", Range(0, 4)) = 1.15
-        _HotGlow ("Glow of metal", Range(0, 6)) = 1.6
+        _HotGlow ("Glow of metal", Range(0, 6)) = 1.7
         _Grain ("Grain", Range(0, 0.2)) = 0.045
         _Rim ("Darker rim", Range(0, 1)) = 0.35
     }
@@ -77,7 +78,8 @@ Shader "Halt Nine/X-ray Glass"
             }
 
             // The same steps as RAMP in assets-src/hero/plate.py, in linear light. The first number is
-            // the density of a whole plate, where metal begins between 840 and 900.
+            // the density of a whole plate, where metal begins between 840 and 900. Metal is redder here and gets
+            // paler with density, because the tone curve of the game pulls it to yellow and tin has to differ from brass.
             static const int Steps = 9;
             static const float4 Ramp[Steps] =
             {
@@ -87,9 +89,9 @@ Shader "Halt Nine/X-ray Glass"
                 float4(480, 0.0782, 0.2384, 0.2542),
                 float4(700, 0.4233, 0.6445, 0.6240),
                 float4(840, 0.7231, 0.8963, 0.8714),
-                float4(900, 0.8714, 0.3515, 0.0144),
-                float4(1100, 0.8714, 0.3515, 0.0144),
-                float4(3000, 0.9216, 0.5029, 0.0802)
+                float4(900, 0.8000, 0.1500, 0.0450),
+                float4(1100, 0.8000, 0.1500, 0.0450),
+                float4(3000, 1.0000, 0.4600, 0.3000)
             };
 
             half3 ColourOf(float density)
