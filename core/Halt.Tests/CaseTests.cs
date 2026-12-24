@@ -292,6 +292,7 @@ namespace Halt.Tests
                     Assert.True(both.WasRight);
                     Assert.Equal(new[] { first.Suit, last.Suit }, both.Flaps.Select(f => f.Suit));
                     Assert.True(both.Tells[0].WasFound);
+                    Assert.Equal(person.Documents.Select(d => d.Kind), both.Documents);
 
                     CaseResult one = Close(ProofOf(last));
                     Assert.Equal(new[] { last.Suit, last.Suit }, one.Flaps.Select(f => f.Suit));
