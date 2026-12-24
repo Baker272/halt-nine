@@ -32,7 +32,7 @@ Cut anything that serves none of them.
 
 ## Workflow
 
-- The Lead writes the briefs and is the only one who merges. Nobody merges their own work. (Phase 0 exception: see the decision log.)
+- The Lead writes the briefs and is the only one who merges. The Reviewer reads the Lead's own pull requests before they are merged (decision 82).
 - Branch from `main` as `w<number>/<topic>`. The Lead uses `lead/<topic>`.
 - One draft pull request per task, small enough to review in one sitting.
 - Touch only the files your brief says you own. Need a change elsewhere? Ask the Lead.
