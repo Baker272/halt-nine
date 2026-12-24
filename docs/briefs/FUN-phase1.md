@@ -22,6 +22,12 @@ The desk and the Board get fixed. We do not add content to cover them.
 | Sound and picture when the Duty is crossed, "Score it" (93), a count that speeds up, the truth in the bag (92), lamp and panels, a card in big text that shows whole fields | W4 |
 | Why the desk gets repetitive and the one change that matters most | The Fable ticket. The Lead then writes the steps here |
 
+## The first day's cast
+
+- "This is the first run" goes in when a run starts and lives in the save. It changes what a run does, so the rules version goes up.
+- The honest person with few papers comes first, because the first passenger teaches where everything is. The seed decides the order of the other three.
+- The solver plays 1,000 first days as a group of their own, besides its ordinary cases.
+
 ## What must stay true
 
 - The Duty sounds play when the count reaches the line, never before.

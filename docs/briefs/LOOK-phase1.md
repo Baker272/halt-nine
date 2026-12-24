@@ -64,7 +64,8 @@ Frost and snow stay off the open half of the window (decision 79). Hats and mark
 1. W10 lists every pack that the owner already has: name, what is in it, licence, size, and whether it works with URP on 6000.7. Nothing is bought, claimed or accepted. The list goes to `docs/PACKS.md` without account names or order numbers.
 2. W4 names the slots: `effect.dust`, `effect.stamp`, `surface.wood` and so on. A slot asset in `Assets/Packs/Resources` maps them to pack files. When it is missing, the game uses our own answer, and the build prints which slots are empty.
 3. The owner said yes to every pack they already have that fits (decision 88). Read each pack's own licence before you import it. If it has none, or forbids this use, leave the pack out and tell the Lead. New packs, purchases and accepting terms stay with the owner.
-4. Each pack in use has a row in `docs/ASSET-LICENSES.md`.
+4. A texture or shader from a pack never makes a bag, a paper, a person or their material look like something else than it is (pillar 4).
+5. Each pack in use has a row in `docs/ASSET-LICENSES.md`.
 
 ## Phase 1 is polished when
 
