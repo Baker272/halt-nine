@@ -28,10 +28,15 @@ NOT_AN_ACCOUNT = {b"shared", b"name", b"username", b"user", b"you"}
 
 
 def is_foreign(name: str) -> bool:
-    if not name.startswith(UNITY + "Assets/"):
-        return False
-    folder = name[len(UNITY + "Assets/"):].split("/")[0]
-    return folder.removesuffix(".meta") not in OUR_FOLDERS
+    if name.startswith(UNITY + "Assets/"):
+        folder = name[len(UNITY + "Assets/"):].split("/")[0]
+        return folder.removesuffix(".meta") not in OUR_FOLDERS
+
+    # Unity loads every folder in here as a package, also when the manifest does not name it.
+    if name.startswith(UNITY + "Packages/") and name.count("/") > UNITY.count("/") + 1:
+        return not name.startswith(UNITY + "Packages/com.haltnine.")
+
+    return False
 
 
 def foreign_packages() -> list:

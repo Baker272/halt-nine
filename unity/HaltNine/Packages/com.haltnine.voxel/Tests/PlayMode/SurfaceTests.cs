@@ -1,0 +1,172 @@
+#nullable enable
+using System.Collections;
+using System.Linq;
+using Halt.Core.Voxels;
+using HaltNine.Voxel.Look;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace HaltNine.Voxel.Tests
+{
+    /// <summary>
+    /// Worn edges and fine patterns have to be seen, but quietly: nothing on a flat side may look like
+    /// a thing. With HALT_FRAMES set to a folder this also writes the same picture without them, with
+    /// worn edges, and with both.
+    /// </summary>
+    public sealed class SurfaceTests
+    {
+        private static readonly string[] Materials =
+        {
+            "wood", "wool_steel_blue", "brass", "paper", "leather_oxblood", "stone_dark", "flask_glass", "lining_linen",
+        };
+
+        private float _strengthBefore;
+
+        [UnitySetUp]
+        public IEnumerator StartInAnEmptyScene()
+        {
+            _strengthBefore = SurfaceDetail.Strength;
+            return TestDesk.ClearScene();
+        }
+
+        [TearDown]
+        public void PutBack() => SurfaceDetail.Strength = _strengthBefore;
+
+        [UnityTest]
+        public IEnumerator PatternsAreThereAndStayQuiet()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac, withCounter: false);
+            const int Side = 10;
+            var board = new VoxelVolume(Materials.Length * Side, Side, 3);
+            for (int i = 0; i < Materials.Length; i++)
+            {
+                board.Fill(new VoxelBox(i * Side, 0, 0, (i + 1) * Side, Side, 3), desk.Content.Rules.Materials.ByKey(Materials[i]).Id);
+            }
+
+            GameObject shown = desk.Show(board, new Vector3(board.SizeX / 2f, board.SizeY / 2f, 0f));
+            shown.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+            desk.LookFrom(new Vector3(0f, 0.15f, -0.24f), new Vector3(0f, 0.15f, 0f));
+            yield return null;
+
+            SurfaceDetail.Strength = 0f;
+            Texture2D without = desk.Photograph(2400, 600);
+            SurfaceDetail.Strength = 1f;
+            Texture2D with = desk.Photograph(2400, 600);
+            desk.Save("surface-swatches", 2400, 600);
+            string all = "";
+            bool good = true;
+            for (int i = 0; i < Materials.Length; i++)
+            {
+                // The middle of the swatch, away from edges.
+                Vector3 low = PixelOf(desk, shown, new Vector3((i * Side) + 3, 3, 0));
+                Vector3 high = PixelOf(desk, shown, new Vector3((i * Side) + 7, 7, 0));
+                float sumWithout = 0f, sumWith = 0f, most = 0f;
+                int count = 0;
+                for (int x = (int)(low.x * 2400); x < (int)(high.x * 2400); x++)
+                {
+                    for (int y = (int)(low.y * 600); y < (int)(high.y * 600); y++)
+                    {
+                        float a = without.GetPixel(x, y).grayscale;
+                        float b = with.GetPixel(x, y).grayscale;
+                        sumWithout += a;
+                        sumWith += b;
+                        most = Mathf.Max(most, Mathf.Abs(b - a));
+                        count++;
+                    }
+                }
+
+                float shift = Mathf.Abs(sumWith - sumWithout) / count;
+                all += $"\n{Materials[i],-18} most {most * 255f:0.0} steps of 255, average moved {shift * 255f:0.0}";
+                bool isPlain = Materials[i] == "flask_glass";
+                good &= shift < 3f / 255f && most < 24f / 255f && (isPlain ? most < 0.5f / 255f : most > 1f / 255f);
+            }
+
+            Object.Destroy(without);
+            Object.Destroy(with);
+            Debug.Log("MEASURED patterns:" + all);
+            Assert.That(good, Is.True, all);
+        }
+
+        [UnityTest]
+        public IEnumerator EdgesThatStickOutAreLighterThanTheMiddle()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac, withCounter: false);
+            SurfaceDetail.Strength = 0f;
+            var block = new VoxelVolume(30, 20, 6);
+            block.Fill(block.Bounds, desk.Content.Rules.Materials.ByKey("leather_oxblood").Id);
+            GameObject shown = desk.Show(block, new Vector3(15f, 10f, 0f));
+            shown.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+            desk.LookFrom(new Vector3(0f, 0.15f, -0.6f), new Vector3(0f, 0.15f, 0f));
+            yield return null;
+            Texture2D image = desk.Photograph(1200, 1000);
+            float middle = Brightness(image, PixelOf(desk, shown, new Vector3(15f, 10f, 0f)));
+            float inside = Brightness(image, PixelOf(desk, shown, new Vector3(15f, 18.7f, 0f)));
+            float edge = Brightness(image, PixelOf(desk, shown, new Vector3(15f, 19.8f, 0f)));
+            Object.Destroy(image);
+            Debug.Log($"MEASURED edge {edge * 255f:0} against {inside * 255f:0} one voxel in and {middle * 255f:0} in the middle");
+            Assert.That(edge, Is.GreaterThan(inside * 1.12f));
+            Assert.That(Mathf.Abs(inside - middle), Is.LessThan(0.05f));
+        }
+
+        [UnityTest]
+        public IEnumerator PhoneBatteryGoesWithoutPatterns()
+        {
+            int before = QualitySettings.GetQualityLevel();
+            if (!QualityPresets.TryApply(QualityPreset.PhoneBattery))
+            {
+                Assert.Ignore("This platform has no Phone Battery.");
+            }
+
+            yield return null;
+            float battery = SurfaceDetail.Strength;
+            QualityPresets.TryApply(QualityPreset.PhonePretty);
+            yield return null;
+            float pretty = SurfaceDetail.Strength;
+            QualitySettings.SetQualityLevel(before, true);
+            Assert.That((battery, pretty), Is.EqualTo((0f, 1f)));
+        }
+
+        [UnityTest]
+        public IEnumerator ShowsTheSameDeskWithAndWithout()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac);
+            desk.Stand("suitcase_oxblood", new Vector3(-0.12f, 0f, 0.02f), 18f);
+            desk.Stand("booth_stamp_pass", new Vector3(0.26f, 0f, -0.04f), -10f);
+            desk.Stand("loaf", new Vector3(0.42f, 0f, 0.02f), 25f);
+            desk.Stand("alarm_clock", new Vector3(0.16f, 0f, 0.05f), -20f);
+            desk.LookFrom(new Vector3(0.12f, 0.55f, -1.3f), new Vector3(0.06f, 0.1f, 0f));
+            yield return null;
+
+            Material worn = desk.Look.VoxelMaterial;
+            var plain = new Material(worn);
+            plain.SetFloat("_Wear", 0f);
+            MeshRenderer[] renderers = desk.Root.GetComponentsInChildren<MeshRenderer>();
+            foreach (MeshRenderer one in renderers.Where(r => r.sharedMaterial == worn))
+            {
+                one.sharedMaterial = plain;
+            }
+
+            SurfaceDetail.Strength = 0f;
+            desk.Save("surface-0-before", 1600, 1200);
+            foreach (MeshRenderer one in renderers.Where(r => r.sharedMaterial == plain))
+            {
+                one.sharedMaterial = worn;
+            }
+
+            desk.Save("surface-1-worn", 1600, 1200);
+            SurfaceDetail.Strength = 1f;
+            desk.Save("surface-2-detail", 1600, 1200);
+            Object.Destroy(plain);
+        }
+
+        private static float Brightness(Texture2D image, Vector3 at) =>
+            image.GetPixel((int)(at.x * image.width), (int)(at.y * image.height)).grayscale;
+
+        private static Vector3 PixelOf(TestDesk desk, GameObject shown, Vector3 voxel)
+        {
+            Vector3 pivot = shown.GetComponent<MeshFilter>().sharedMesh.bounds.min / TestDesk.Metres;
+            return desk.Camera.WorldToViewportPoint(shown.transform.TransformPoint((voxel + pivot) * TestDesk.Metres));
+        }
+    }
+}

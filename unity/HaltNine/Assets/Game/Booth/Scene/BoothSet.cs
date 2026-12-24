@@ -126,6 +126,8 @@ namespace HaltNine.Booth
         /// <summary>The stamp has just come down.</summary>
         public event Action<Verdict>? Struck;
 
+        public Outside Outside { get; private set; } = null!;
+
         public EvidenceTray Tray { get; private set; } = null!;
 
         public Papers Papers { get; private set; } = null!;
@@ -165,8 +167,8 @@ namespace HaltNine.Booth
                 ? (Between(new Vector3(0.05f, -0.02f, 0f), new Vector3(1.95f, 1.44f, 0.3f)), 3f)
                 : (Between(new Vector3(0.47f, 0.57f, 0.2f), new Vector3(1.54f, 1.44f, 0.3f)), 2f),
             _ => isWide
-                ? (Between(new Vector3(-1.29f, -0.08f, -0.3f), new Vector3(1.55f, 1.1f, 0.3f)), 13f)
-                : (Between(new Vector3(-0.5f, -0.02f, -0.05f), new Vector3(0.58f, 0.8f, 0.3f)), 19f),
+                ? (Between(new Vector3(-1.29f, -0.08f, -0.3f), new Vector3(1.55f, 1.0f, 0.3f)), 20f)
+                : (Between(new Vector3(-0.5f, -0.02f, -0.2f), new Vector3(0.58f, 0.74f, 0.3f)), 25f),
         };
 
         /// <param name="slice">The middle of the slices to look through in thousandths, or -1 for all.</param>
@@ -196,6 +198,7 @@ namespace HaltNine.Booth
             Bag.Finish();
             Papers.Finish();
             Tray.Finish();
+            Outside.Finish();
             _lampX.Finish();
             _lampZ.Finish();
             _power.Finish();
@@ -505,11 +508,24 @@ namespace HaltNine.Booth
         private void Build()
         {
             BuildWalls();
-            BuildStation();
+            Outside = Outside.Create(_shelf, transform);
+            Outside.Rumbled += Shake;
             BuildDesk();
             BuildLight();
 
             _shelf.Stand("booth_window", transform, new Vector3(-0.5f, 0.06f, 0.335f));
+
+            // Ice in the corners of the half that stays shut.
+            VoxelVolume frost = _shelf.Model("booth_frost").Volume;
+            _shelf.Put("Frost", frost, 5, Vector3.zero, transform, new Vector3(-0.955f, 0.12f, 0.35f));
+            VoxelProp frostRight = _shelf.Put("Frost", frost, 5, Vector3.zero, transform, new Vector3(-0.505f, 0.12f, 0.355f));
+            frostRight.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            for (int i = -1; i <= 1; i++)
+            {
+                _shelf.Stand("booth_rail", transform, new Vector3(0.1f + (i * 1.2f), 1.5f, 0.32f));
+            }
+
+            _shelf.Stand("booth_blotter", transform, BagPlace + new Vector3(0f, -0.004f, -0.14f));
             _shelf.PutRig("rig.booth_clock", transform, new Vector3(0.13f, 0.66f, 0.28f));
             _lamp = _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
             _shelf.Stand("booth_tray", transform, new Vector3(0.93f, 0f, -0.26f));
@@ -599,29 +615,6 @@ namespace HaltNine.Booth
             _shelf.Put("Wall", wall, WallMillimetres, Vector3.zero, transform, new Vector3(left, bottom, WallFront));
         }
 
-        /// <summary>What can be seen through the window: the other platform at night, with a few lit panes and snow on its edge.</summary>
-        private void BuildStation()
-        {
-            byte stone = _shelf.Material("stone_dark");
-            byte glow = _shelf.Material("lamp_glass");
-            byte snow = _shelf.Material("snow");
-            var house = new VoxelVolume(120, 60, 4);
-            house.Fill(new VoxelBox(0, 0, 1, 120, 52, 4), stone);
-            house.Fill(new VoxelBox(0, 50, 0, 120, 53, 4), snow);
-            for (int x = 6; x < 114; x += 18)
-            {
-                for (int pane = 0; pane < 4; pane++)
-                {
-                    int left = x + (pane % 2 * 5);
-                    int low = 26 + (pane / 2 * 7);
-                    house.Fill(new VoxelBox(left, low, 0, left + 4, low + 6, 1), glow);
-                }
-            }
-
-            house.Fill(new VoxelBox(0, 0, 0, 120, 6, 4), snow);
-            _shelf.Put("Platform", house, 40, Vector3.zero, transform, new Vector3(-3.6f, -0.7f, 4.4f));
-        }
-
         private void BuildLight()
         {
             // The look is made for a thing at the origin, and here that is the bag.
@@ -630,31 +623,49 @@ namespace HaltNine.Booth
             _keyLight = look.Find("Lamp");
             _keyAim = _keyLight.localRotation;
             BoothMood mood = BoothMood.Now;
-            RenderSettings.ambientSkyColor *= mood.Room;
-            RenderSettings.ambientEquatorColor *= mood.Room;
-            RenderSettings.ambientGroundColor *= mood.Room;
+            RenderSettings.ambientSkyColor *= mood.RoomColour * mood.Room;
+            RenderSettings.ambientEquatorColor *= mood.RoomColour * mood.Room;
+            RenderSettings.ambientGroundColor *= mood.RoomColour * mood.Room;
             RenderSettings.reflectionIntensity = mood.Shine;
             look.Find("Window").GetComponent<Light>().intensity *= mood.Window;
             var key = _keyLight.GetComponent<Light>();
             key.intensity *= mood.Key;
+            key.color *= mood.KeyColour;
             key.spotAngle = mood.KeyAngle;
             key.innerSpotAngle = mood.KeyCore;
             _boardLight = AddLamp("Board Light", mood.BoardFrom, Lamplight, mood.Board, 6f);
+            if (mood.BoardCone > 0f)
+            {
+                Narrow(_boardLight, new Vector3(1f, 1f, 0.28f), mood.BoardCone, mood.BoardCone * 0.5f);
+            }
 
             // From inside through the open window, so that faces can be read, and narrow enough to miss the wall.
             Light face = AddLamp("Face Light", new Vector3(-0.1f, 0.62f, -0.55f), new Color(1f, 0.92f, 0.82f), mood.Face, 2.2f);
-            face.type = LightType.Spot;
-            face.transform.localRotation = Quaternion.LookRotation(new Vector3(-0.27f, 0.48f, 0.4f) - face.transform.localPosition);
-            face.spotAngle = 44f;
-            face.innerSpotAngle = 12f;
+            Narrow(face, new Vector3(-0.27f, 0.48f, 0.4f), 44f, 12f);
+            if (mood.Night > 0f)
+            {
+                AddLamp("Night Light", new Vector3(-0.6f, 1.6f, 1.9f), new Color(0.5f, 0.72f, 0.9f), mood.Night, 4.5f);
+            }
+
             AddLamp("Left Light", new Vector3(-0.9f, 0.9f, -0.7f), Lamplight, mood.Left, 2.6f);
+        }
+
+        /// <summary>Turns a light into a cone that points at a place.</summary>
+        private static void Narrow(Light light, Vector3 at, float angle, float core)
+        {
+            light.type = LightType.Spot;
+            light.transform.localRotation = Quaternion.LookRotation(at - light.transform.localPosition);
+            light.spotAngle = angle;
+            light.innerSpotAngle = core;
         }
 
         private void BuildLampLight()
         {
-            Light bulb = AddLamp("Lamp Bulb", Vector3.zero, Lamplight, BoothMood.Now.Bulb, BoothMood.Now.BulbRange);
+            Light bulb = AddLamp("Lamp Bulb", Vector3.zero, BoothMood.Now.BulbColour, BoothMood.Now.Bulb, BoothMood.Now.BulbRange);
             bulb.transform.SetParent(_lamp.Joint("shade").transform, false);
             bulb.transform.localPosition = new Vector3(0f, -0.1f, -0.03f);
+            Transform shade = _lamp.Joint("shade").transform;
+            LampGlow.Create(shade, new Vector3(0f, -0.07f, 0f), 0.055f, 0.17f, 0.2f, new Color(1f, 0.72f, 0.36f) * BoothMood.Now.Glow);
         }
 
         private void MoveStrike(float seconds)
