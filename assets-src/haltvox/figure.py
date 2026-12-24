@@ -1,7 +1,9 @@
-"""A passenger in nine rigid parts. Each recipe picks the proportions, clothes, hat and luggage.
+"""A passenger's body in rigid parts. Each recipe picks the proportions and clothes.
 
 The hips are the root. Every other part has a joint (a point in its parent's voxels), a pivot (the
-matching point in its own) and the limits it can turn through.
+matching point in its own) and the limits it can turn through. Hats and face marks are not part of a
+body: the case decides them, and they fit every head (see haltvox.face). The right arm ends at the
+cuff, and the empty hand below it is where the screen hangs the real bag.
 """
 
 from .shapes import rounded
@@ -9,17 +11,23 @@ from .volume import Volume
 
 VOXEL_MM = 25
 
-# Degrees each part can turn around its pivot, lowest then highest.
+# Degrees each part can turn around its pivot, lowest then highest. Positive X tips the top away.
 TURNS = {
-    "torso": {"x": (-10, 15), "z": (-8, 8)},
-    "head": {"x": (-20, 25), "y": (-45, 45), "z": (-12, 12)},
-    "hat": {"x": (-8, 8), "z": (-8, 8)},
-    "arm_left": {"x": (-60, 60), "z": (-25, 5)},
-    "arm_right": {"x": (-60, 60), "z": (-5, 25)},
+    "torso": {"x": (-15, 10), "z": (-8, 8)},
+    "head": {"x": (-25, 20), "y": (-45, 45), "z": (-12, 12)},
+    "arm_left": {"x": (-45, 75), "z": (-25, 5)},
+    "arm_right": {"x": (-45, 75), "z": (-5, 25)},
     "leg_left": {"x": (-35, 35)},
     "leg_right": {"x": (-35, 35)},
     "luggage": {"x": (-30, 30), "z": (-12, 12)},
 }
+
+# The same for everyone, so that one hat point and one set of marks fit all six.
+HEAD = (14, 14, 13)
+CROWN = (7, 14, 7)
+HAND = (4, 5, 4)
+# A real bag hangs from the hand, so it needs this much room above the soles. About 35 cm.
+BAG_ROOM = 14
 
 
 def block(size, material, corner=0):
@@ -40,26 +48,32 @@ def _arm(width, height, sleeve, cuff, skin):
     arm = Volume(width, height, 8)
     arm.box((0, 5, 1), (width, height, 7), sleeve)
     arm.box((0, 5, 1), (width, 7, 7), cuff)
-    arm.box((1, 0, 2), (width - 1, 5, 6), skin)
+    if skin:
+        arm.box((1, 0, 2), (width - 1, 5, 6), skin)
     return arm
 
 
-def head(width, height, skin):
-    """A plain face: two eyes and a level mouth, the same for everyone."""
-    part = block((width, height, 13), skin, 3)
-    middle = width // 2
-    for x in (middle - 4, middle + 2):
-        part.box((x, height // 2, 0), (x + 2, height // 2 + 2, 1), "stone_dark")
-    part.box((middle - 2, 3, 0), (middle + 2, 4, 1), "leather_strap")
+def head(skin, hair):
+    """A plain face, the same for everyone, with enough hair to look finished without a hat."""
+    wide, high, deep = HEAD
+    part = block(HEAD, skin, 3)
+    for x, y, z, _ in list(part.solid()):
+        cap = y >= high - 2
+        back = z >= deep - 3 and y >= 4
+        side = (x < 1 or x >= wide - 1) and z >= 6 and y >= 6
+        if cap or back or side:
+            part.set(x, y, z, hair)
+    for x in (3, 9):
+        part.box((x, 7, 0), (x + 2, 9, 1), "stone_dark")
+    part.box((5, 3, 0), (9, 4, 1), "leather_strap")
     return part
 
 
-def figure(*, leg, torso, hips, arm, skin, trousers, boots, coat, cuff, face, hat, hat_rest, luggage, grip, skirt=None):
-    """Returns (name, volume, parent, joint, pivot, turns) for the nine parts, parents first.
+def figure(*, leg, torso, hips, arm, skin, hair, trousers, boots, coat, cuff, skirt=None):
+    """Returns (name, volume, parent, joint, pivot, turns) for the eight parts, parents first.
 
     leg is (width, height), torso and hips are (width, height, depth), arm is (width, height).
-    face is a head volume, hat is a volume, hat_rest the point of the hat that sits on the crown.
-    luggage is a volume and grip the point of it the hand holds. skirt may dress the hips.
+    skirt may dress the hips.
     """
     hip_wide, hip_high, hip_deep = hips
     chest_wide, chest_high, chest_deep = torso
@@ -70,35 +84,58 @@ def figure(*, leg, torso, hips, arm, skin, trousers, boots, coat, cuff, face, ha
     if skirt:
         skirt(pelvis)
     chest = block(torso, coat, 3)
-    head_wide, head_high, _ = face.size
     middle = hip_deep // 2
     shins = _leg(leg_wide, leg_high, 11, trousers, boots)
-    limb = _arm(arm_wide, arm_high, coat, cuff, skin)
+    hand = block(HAND, skin, 1)
     parts = [
         ("hips", pelvis, None, None, None),
         ("torso", chest, "hips", (hip_wide // 2, hip_high, middle), (chest_wide // 2, 0, chest_deep // 2)),
-        ("head", face, "torso", (chest_wide // 2, chest_high, chest_deep // 2), (head_wide // 2, 0, 7)),
-        ("hat", hat, "head", (head_wide // 2, head_high, 7), hat_rest),
-        ("arm_left", limb, "torso", (0, chest_high - 3, chest_deep // 2), (arm_wide, arm_high - 1, 4)),
-        ("arm_right", limb, "torso", (chest_wide, chest_high - 3, chest_deep // 2), (0, arm_high - 1, 4)),
+        ("head", head(skin, hair), "torso", (chest_wide // 2, chest_high, chest_deep // 2), (HEAD[0] // 2, 0, CROWN[2])),
+        ("arm_left", _arm(arm_wide, arm_high, coat, cuff, skin), "torso", (0, chest_high - 3, chest_deep // 2), (arm_wide, arm_high - 1, 4)),
+        ("arm_right", _arm(arm_wide, arm_high, coat, cuff, None), "torso", (chest_wide, chest_high - 3, chest_deep // 2), (0, arm_high - 1, 4)),
         ("leg_left", shins, "hips", (hip_wide // 4, 1, middle), (leg_wide // 2, leg_high - 1, 7)),
         ("leg_right", shins, "hips", (hip_wide - hip_wide // 4, 1, middle), (leg_wide // 2, leg_high - 1, 7)),
-        ("luggage", luggage, "arm_right", (arm_wide // 2, 1, 4), grip),
+        ("luggage", hand, "arm_right", (arm_wide // 2, 5, 4), (HAND[0] // 2, HAND[1], HAND[2] // 2)),
     ]
     return [part + (TURNS.get(part[0]),) for part in parts]
 
 
-def assemble(parts):
-    """The parts put together standing still, for review pictures."""
-    corners, placed = {}, []
-    for name, volume, parent, joint, pivot, _ in parts:
-        corner = (0, 0, 0) if parent is None else tuple(corners[parent][a] + joint[a] - pivot[a] for a in range(3))
-        corners[name] = corner
+def corners(parts):
+    """Where each part's lower corner sits when the figure stands still."""
+    at = {}
+    for name, _, parent, joint, pivot, _ in parts:
+        at[name] = (0, 0, 0) if parent is None else tuple(at[parent][a] + joint[a] - pivot[a] for a in range(3))
+    return at
+
+
+def stance_problems(person, parts):
+    """A passenger stands on their feet, with room for a bag under the hand."""
+    at = corners(parts)
+    lowest = {name: at[name][1] + min(y for _, y, _, _ in volume.solid()) for name, volume, *_ in parts}
+    soles = lowest["leg_left"]
+    problems = []
+    if lowest["leg_right"] != soles or min(lowest.values()) < soles:
+        problems.append(f"{person}: does not stand on both feet, something reaches lower")
+    if lowest["luggage"] - soles < BAG_ROOM:
+        problems.append(f"{person}: the hand is too low to carry a bag clear of the ground")
+    return problems
+
+
+def assemble(parts, extras=()):
+    """The parts put together standing still, for review pictures.
+
+    extras are (volume, corner) pairs placed relative to the head, for hats and marks.
+    """
+    at = corners(parts)
+    placed = []
+    pieces = [(volume, at[name]) for name, volume, *_ in parts]
+    pieces += [(volume, tuple(at["head"][a] + corner[a] for a in range(3))) for volume, corner in extras]
+    for volume, corner in pieces:
         for x, y, z, material in volume.solid():
             placed.append(((corner[0] + x, corner[1] + y, corner[2] + z), material))
-    low = [min(at[a] for at, _ in placed) for a in range(3)]
-    high = [max(at[a] for at, _ in placed) for a in range(3)]
+    low = [min(p[a] for p, _ in placed) for a in range(3)]
+    high = [max(p[a] for p, _ in placed) for a in range(3)]
     body = Volume(*(high[a] - low[a] + 1 for a in range(3)))
-    for at, material in placed:
-        body.set_id(*(at[a] - low[a] for a in range(3)), material)
+    for p, material in placed:
+        body.set_id(*(p[a] - low[a] for a in range(3)), material)
     return body
