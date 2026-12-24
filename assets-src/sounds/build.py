@@ -14,7 +14,12 @@ import sys
 
 import numpy as np
 
-import groups.board  # noqa: F401  (each group adds its sounds to the registry, in this order)
+# Each group adds its sounds to the registry, in this order.
+import groups.board  # noqa: F401
+import groups.desk  # noqa: F401
+import groups.falling  # noqa: F401
+import groups.room  # noqa: F401
+import groups.music  # noqa: F401
 from haltsound import checks, files
 from haltsound.registry import SOUNDS
 
@@ -43,7 +48,7 @@ def main():
     check = parser.parse_args().check
 
     made = files.make_all()
-    broken = checks.problems_in(made)
+    broken = checks.problems_in(made) + checks.missing_materials()
     for problem in broken:
         print(problem, file=sys.stderr)
     if broken:
