@@ -43,6 +43,7 @@ namespace HaltNine.Booth
         private Rect _framedFor;
         private Shot _framedShot;
         private float _framedAspect;
+        private PlayLog _log = null!;
         private Vector2? _pressedAt;
 
         /// <summary>Tests put their own storage here before the scene starts.</summary>
@@ -92,6 +93,7 @@ namespace HaltNine.Booth
 
         internal CommandResult Do(Command command)
         {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             CommandResult result = _run.Do(command);
             if (!result.Accepted)
             {
@@ -105,6 +107,7 @@ namespace HaltNine.Booth
             }
 
             Draw(atOnce: Options.ReducedMotion);
+            _log.Note(command.GetType().Name + " to new picture", watch);
             SaveView();
             return result;
         }
@@ -138,6 +141,7 @@ namespace HaltNine.Booth
             _run = new RunKeeper(
                 Rules, StorageForTests ?? new DiskSaveStorage(Path.Combine(Application.persistentDataPath, "saves")), SeedForTests ?? NewSeed);
             View = ViewState.From(_run.ViewData, Now);
+            _log = new PlayLog(Application.persistentDataPath);
             _booth = BoothSet.Create(_shelf, transform);
             _camera = new BoothCamera(boothCamera);
         }
@@ -162,6 +166,7 @@ namespace HaltNine.Booth
         private void Update()
         {
             FitScreen();
+            _log.Tick(_shape);
             _camera.Tick(Time.deltaTime);
             FrameBooth(atOnce: false);
             ReadKeys();
@@ -171,6 +176,7 @@ namespace HaltNine.Booth
         {
             if (paused)
             {
+                _log.Write();
                 SaveView();
             }
         }
