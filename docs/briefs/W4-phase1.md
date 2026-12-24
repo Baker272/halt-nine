@@ -39,6 +39,7 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 
 - Touch targets of 48 dp or more, one-handed on the cover screen. Text scales to 200 percent.
 - Suits differ by shape and texture as well as colour. Nothing is told by sound alone.
+- Colour is rare (decision 57). Follow the approved hero frames for the Board, never large bright tiles. The lamp and the passenger get the eye first. If no frame is approved yet, build with dark flaps and small accents, and keep the colours in one place.
 - Reduced motion and no-flash settings exist from the first pull request. Reduced motion replaces landings with a plain ease and switches shocks and swinging off.
 - Every number can be tapped to show where it comes from.
 - Fonts need a free licence that allows shipping them in an app, plus a row in the licence list.
@@ -51,4 +52,5 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - Killing the app in every phase, at every tool and while things are falling resumes in the same spot. Do this on the phone too, because Gate 0 could not test it yet.
 - A Play Mode test shows that skipping every landing ends in the same poses as waiting.
 - 20 minutes of play on the phone without a drop below 50 fps, if the owner has it connected.
+- The time from a cut to the new picture of the bag on the phone, in an optimised build. The desk review could only measure it on a computer.
 - Main thread and GPU times from an optimised build against Master 15. Phone numbers only if measured there.
