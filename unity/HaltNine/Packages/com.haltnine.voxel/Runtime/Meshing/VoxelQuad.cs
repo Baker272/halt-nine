@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using Halt.Core.Voxels;
 
 namespace HaltNine.Voxel.Meshing
@@ -25,12 +26,27 @@ namespace HaltNine.Voxel.Meshing
     }
 
     /// <summary>
+    /// The sides of a rectangle where the surface bends away from the viewer and use has worn the
+    /// material lighter. U and V are the two axes after the one the face looks along, in the order
+    /// X, Y, Z, X, Y.
+    /// </summary>
+    [Flags]
+    public enum WornSides : byte
+    {
+        None = 0,
+        LowU = 1,
+        HighU = 2,
+        LowV = 4,
+        HighV = 8,
+    }
+
+    /// <summary>
     /// One flat rectangle of a single material. The triangles are A, B, C and A, C, D, wound so that
     /// Unity sees the front from outside.
     /// </summary>
     public readonly struct VoxelQuad
     {
-        public VoxelQuad(VoxelCorner a, VoxelCorner b, VoxelCorner c, VoxelCorner d, FaceDirection direction, byte material)
+        public VoxelQuad(VoxelCorner a, VoxelCorner b, VoxelCorner c, VoxelCorner d, FaceDirection direction, byte material, WornSides worn)
         {
             A = a;
             B = b;
@@ -38,6 +54,7 @@ namespace HaltNine.Voxel.Meshing
             D = d;
             Direction = direction;
             Material = material;
+            Worn = worn;
         }
 
         public VoxelCorner A { get; }
@@ -51,5 +68,8 @@ namespace HaltNine.Voxel.Meshing
         public FaceDirection Direction { get; }
 
         public byte Material { get; }
+
+        /// <summary>Along the whole length of these sides. The wear reaches one voxel in.</summary>
+        public WornSides Worn { get; }
     }
 }

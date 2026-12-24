@@ -104,7 +104,25 @@ namespace HaltNine.Voxel.Tests
             Assert.That(cuts.OrderBy(c => c).ElementAt(10), Is.LessThan(8), "A cut has to fit into one frame.");
         }
 
-        private static void AssertSame(Mesh mesh, VoxelVolume volume, Vector3 pivot, string what)
+        /// <summary>How far the corner is from every worn side of its rectangle.</summary>
+        private static Color32 ToWorn(VoxelQuad quad, VoxelCorner corner)
+        {
+            int axis = (int)quad.Direction / 2;
+            int axisU = (axis + 1) % 3;
+            int axisV = (axis + 2) % 3;
+            var corners = new[] { quad.A, quad.B, quad.C, quad.D };
+            return new Color32(
+                Far(WornSides.LowU, Along(corner, axisU) - corners.Min(c => Along(c, axisU))),
+                Far(WornSides.HighU, corners.Max(c => Along(c, axisU)) - Along(corner, axisU)),
+                Far(WornSides.LowV, Along(corner, axisV) - corners.Min(c => Along(c, axisV))),
+                Far(WornSides.HighV, corners.Max(c => Along(c, axisV)) - Along(corner, axisV)));
+
+            byte Far(WornSides side, int voxels) => (byte)(voxels + ((quad.Worn & side) != 0 ? 0 : VoxelVertex.FarFromWear));
+        }
+
+        private static int Along(VoxelCorner corner, int axis) => axis == 0 ? corner.X : axis == 1 ? corner.Y : corner.Z;
+
+        private void AssertSame(Mesh mesh, VoxelVolume volume, Vector3 pivot, string what)
         {
             var grid = new ChunkGrid(volume);
             var quads = new List<VoxelQuad>();
@@ -113,19 +131,38 @@ namespace HaltNine.Voxel.Tests
                 quads.AddRange(GreedyMesher.Build(volume, grid.BoxOf(chunk)));
             }
 
-            Assert.That(mesh.GetIndexCount(0), Is.EqualTo(quads.Count * 6), what);
             using Mesh.MeshDataArray all = Mesh.AcquireReadOnlyMeshData(mesh);
             var vertices = all[0].GetVertexData<VoxelVertex>();
+            Assert.That(mesh.GetIndexCount(0), Is.LessThanOrEqualTo(vertices.Length / 4 * 6), what);
+            int drawn = (int)mesh.GetIndexCount(0) / 6 * 4;
+
+            // Chunks have room to spare. What is in it has no size and draws nothing.
+            var shown = new List<VoxelVertex>();
+            for (int first = 0; first < drawn; first += 4)
+            {
+                if (vertices[first].Position != vertices[first + 2].Position)
+                {
+                    shown.AddRange(new[] { vertices[first], vertices[first + 1], vertices[first + 2], vertices[first + 3] });
+                }
+            }
+
+            Assert.That(shown.Count, Is.EqualTo(quads.Count * 4), what);
             int at = 0;
             foreach (VoxelQuad quad in quads)
             {
+                VoxelMaterial material = _content.Rules.Materials[quad.Material];
                 foreach (VoxelCorner corner in new[] { quad.A, quad.B, quad.C, quad.D })
                 {
-                    VoxelVertex vertex = vertices[at++];
+                    VoxelVertex vertex = shown[at++];
                     Vector3 place = (vertex.Position / Metres) + pivot;
                     var expected = new Vector3(corner.X, corner.Y, corner.Z);
                     bool right = Vector3.Distance(place, expected) < 0.02f
                         && Mathf.Abs(vertex.Surface.a - (corner.Openness * 85)) <= 1
+                        && vertex.Light.r == material.Light.Red && vertex.Light.g == material.Light.Green && vertex.Light.b == material.Light.Blue
+                        && vertex.ToWorn.Equals(ToWorn(quad, corner))
+                        && vertex.U == Along(corner, ((int)quad.Direction / 2 + 1) % 3)
+                        && vertex.V == Along(corner, ((int)quad.Direction / 2 + 2) % 3)
+                        && vertex.Depth == Along(corner, (int)quad.Direction / 2)
                         && vertex.Normal == ((int)quad.Direction % 2 == 0 ? 127u : 129u) << ((int)quad.Direction / 2 * 8);
                     if (!right)
                     {
