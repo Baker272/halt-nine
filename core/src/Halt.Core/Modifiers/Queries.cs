@@ -27,7 +27,7 @@ namespace Halt.Core.Modifiers
             return ResolvedValue.Of(start, modifiers, lowest, highest);
         }
 
-        private static (long Lowest, long Highest) RangeOf(QueryKind kind) => kind switch
+        internal static (long Lowest, long Highest) RangeOf(QueryKind kind) => kind switch
         {
             QueryKind.TrainPressure => (0, MostPressure),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), "Give " + kind + " a range."),

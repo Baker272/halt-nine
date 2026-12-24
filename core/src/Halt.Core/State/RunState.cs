@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Halt.Core.Areas;
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Flow;
@@ -40,18 +39,18 @@ namespace Halt.Core.State
         public void Write(StateWriter writer)
         {
             writer.WriteULong(Seed);
-            WriteSection(writer, AreaId.Flow, FlowState.LayoutVersion, Flow.Write);
-            WriteSection(writer, AreaId.Desk, DeskState.LayoutVersion, Desk.Write);
-            WriteSection(writer, AreaId.Board, FlapStock.LayoutVersion, Flaps.Write);
+            WriteSection(writer, StatePart.Flow, FlowState.LayoutVersion, Flow.Write);
+            WriteSection(writer, StatePart.Desk, DeskState.LayoutVersion, Desk.Write);
+            WriteSection(writer, StatePart.Flaps, FlapStock.LayoutVersion, Flaps.Write);
         }
 
         public static RunState Read(StateReader reader)
         {
             ulong seed = reader.ReadULong();
-            var sections = new Dictionary<AreaId, byte[]>();
+            var sections = new Dictionary<StatePart, byte[]>();
             while (reader.Remaining > 0)
             {
-                var id = (AreaId)reader.ReadUShort();
+                var id = (StatePart)reader.ReadUShort();
                 if (!sections.TryAdd(id, reader.ReadBytes()))
                 {
                     throw new DataFormatException("A part of the state is there twice.");
@@ -60,9 +59,9 @@ namespace Halt.Core.State
 
             var state = new RunState(
                 seed,
-                ReadSection(sections, AreaId.Flow, FlowState.LayoutVersion, FlowState.Read),
-                ReadSection(sections, AreaId.Desk, DeskState.LayoutVersion, DeskState.Read),
-                ReadSection(sections, AreaId.Board, FlapStock.LayoutVersion, FlapStock.Read));
+                ReadSection(sections, StatePart.Flow, FlowState.LayoutVersion, FlowState.Read),
+                ReadSection(sections, StatePart.Desk, DeskState.LayoutVersion, DeskState.Read),
+                ReadSection(sections, StatePart.Flaps, FlapStock.LayoutVersion, FlapStock.Read));
             if (sections.Count > 0)
             {
                 throw new DataFormatException("The state has a part that nothing reads.");
@@ -71,7 +70,7 @@ namespace Halt.Core.State
             return state;
         }
 
-        private static void WriteSection(StateWriter writer, AreaId id, ushort layoutVersion, Action<StateWriter> write)
+        private static void WriteSection(StateWriter writer, StatePart id, ushort layoutVersion, Action<StateWriter> write)
         {
             var section = new StateWriter();
             section.WriteUShort(layoutVersion);
@@ -80,7 +79,7 @@ namespace Halt.Core.State
             writer.WriteBytes(section.ToArray());
         }
 
-        private static T ReadSection<T>(Dictionary<AreaId, byte[]> sections, AreaId id, ushort layoutVersion, Func<StateReader, T> read)
+        private static T ReadSection<T>(Dictionary<StatePart, byte[]> sections, StatePart id, ushort layoutVersion, Func<StateReader, T> read)
         {
             if (!sections.Remove(id, out byte[]? bytes))
             {

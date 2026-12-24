@@ -34,7 +34,7 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 
 ## Adding state
 
-Put it in the area's state class and in its `Write` and `Read`. Refuse impossible values in `Read` with `DataFormatException`. Sort dictionary keys before writing. Raise the class's `LayoutVersion` whenever `Write` changes.
+Put it in the area's state class and in its `Write` and `Read`. Refuse impossible values in `Read` with `DataFormatException`. Sort dictionary keys before writing. Raise the class's `LayoutVersion` whenever `Write` changes. A new state class gets its own `StatePart` and is wired up in `RunState`.
 
 When the state holds a content id, override `CheckLoaded` in the area and refuse ids that no longer exist. Otherwise a run saved by an older build fails in the middle of a command.
 
@@ -51,7 +51,8 @@ A number that a seal, job, building, condition, Auditor or deal can change goes 
 ## Voxels
 
 - X is right, Y is up, Z is away from the viewer. `.vox` files have Z up, and `VoxFile` turns them.
+- `Cutter` cuts and `SurfaceView` tells what a side shows. Places on a side are the U and V of `FaceFrame`. Store the box that `Cut` returns and repeat it with `Fill`.
 - Lower corners are included and higher corners are not.
-- `Scale.Grams` weighs, `XRayPlate` makes the X-ray image, `VoxelVolume.Fill` with `Air` cuts. Nothing else may decide what a bag weighs or shows.
+- `Scale.Grams` weighs, `XRayPlate` makes the X-ray image. Nothing else may decide what a bag weighs or shows.
 - Models in the rules are shared and frozen. `Clone` a volume to change it.
 - Never write whole volumes into the state. Store what to build and which boxes were cut.
