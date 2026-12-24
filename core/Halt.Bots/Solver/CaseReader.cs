@@ -118,11 +118,11 @@ namespace Halt.Bots.Solver
             {
                 foreach ((FactField field, TellKind kind) in Spoken)
                 {
-                    Fact? said = Said(field);
-                    Fact? written = passenger.Documents.Select(d => On(d, field)).FirstOrDefault(f => f != null);
-                    if (said != null && written != null && !said.Value.Equals(written.Value))
+                    List<Fact> written = passenger.Documents.Select(d => On(d, field)).OfType<Fact>().ToList();
+                    if (Said(field) is { } said && written.Count > 0 &&
+                        written.Count(w => w.Value.Equals(said.Value)) < Needed(FactField.PapersToBackAStory).Value.Number)
                     {
-                        Word(kind, said, written);
+                        Word(kind, said, written.First(w => !w.Value.Equals(said.Value)));
                     }
                 }
 
