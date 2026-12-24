@@ -308,6 +308,28 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator OnlyTheFirstRunEverTeaches()
+    {
+        yield return _rehearsal.Open(21, isFirstRun: true);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        int papers = Day.Now.Desk.Passenger!.Documents.Count;
+        yield return _rehearsal.Open(21);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        Assert.That(papers, Is.LessThan(Day.Now.Desk.Passenger!.Documents.Count), "the first person ever brings few papers");
+
+        yield return _rehearsal.Open(21, isFirstRun: true);
+        ((IDesk)Day).StartAgain();
+        Must(Day.Do(new OpenPlatform()));
+        Assert.That(IsMarked(), Is.False, "starting over at once is still the first run");
+        Must(Day.Do(new SendTrain()));
+        Assert.That(IsMarked(), Is.True);
+
+        bool IsMarked() => _rehearsal.Storage.Read("played-before") != null;
+    }
+
+    [UnityTest]
     public IEnumerator TheTrainAsksOnceWhilePeopleWait()
     {
         yield return AtTheDesk();

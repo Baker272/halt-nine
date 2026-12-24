@@ -29,9 +29,15 @@ internal sealed class Rehearsal
     /// <summary>The folder for frames, or null when nobody asked for them.</summary>
     public static string? FrameFolder => Environment.GetEnvironmentVariable("HALT_FRAMES") is { Length: > 0 } folder ? folder : null;
 
-    public IEnumerator Open(ulong seed)
+    /// <param name="isFirstRun">Whether nobody has ever played on this device.</param>
+    public IEnumerator Open(ulong seed, bool isFirstRun = false)
     {
         Storage = new MemoryStorage();
+        if (!isFirstRun)
+        {
+            RunKeeper.MarkAsPlayed(Storage);
+        }
+
         DayScene.SeedForTests = seed;
         yield return Reopen();
     }

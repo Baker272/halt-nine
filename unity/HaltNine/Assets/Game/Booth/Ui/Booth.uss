@@ -282,7 +282,7 @@
 .case-right { border-left-color: var(--verdigris); }
 .case-title { font-size: var(--text-title); -unity-font-style: bold; }
 .tell { flex-direction: row; margin-top: 6px; margin-bottom: 4px; }
-.tell-mark { width: 74px; flex-shrink: 0; font-size: var(--text-body); color: var(--red); -unity-font-style: bold; }
+.tell-mark { width: 92px; flex-shrink: 0; font-size: var(--text-body); color: var(--red); -unity-font-style: bold; }
 .tell-found > .tell-mark { color: var(--verdigris); }
 .tell-name { font-size: var(--text-value); -unity-font-style: bold; }
 .earned { margin-top: 6px; }
