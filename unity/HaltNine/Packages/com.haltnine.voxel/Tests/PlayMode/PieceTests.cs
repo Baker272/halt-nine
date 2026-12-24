@@ -126,6 +126,37 @@ namespace HaltNine.Voxel.Tests
         }
 
         [UnityTest]
+        public IEnumerator PiecesComeBackWhereTheyLay()
+        {
+            PiecePool pool = PoolOf(48);
+            VoxelVolume whole = _bag.Volume;
+            VoxelBox removed = CutFront(pool, 48, 40, 4);
+            _steps.SettleNow();
+            yield return null;
+            Dictionary<int, Pose> places = pool.InUse.ToDictionary(p => p.Number, p => new Pose(p.transform.position, p.transform.rotation));
+            Dictionary<int, float> masses = pool.InUse.ToDictionary(p => p.Number, p => p.Body.mass);
+            pool.Clear();
+            Assert.That(pool.InUse, Is.Empty);
+
+            int before = _steps.StepsTaken;
+            pool.Lay(_bag, whole.CopyOf(removed), 4, number => places.TryGetValue(number, out Pose pose) ? pose : (Pose?)null);
+            for (int i = 0; i < 5; i++)
+            {
+                yield return null;
+            }
+
+            Assert.That(pool.InUse.Count(), Is.EqualTo(places.Count));
+            foreach (Piece piece in pool.InUse)
+            {
+                Assert.That(piece.Cut, Is.EqualTo(4));
+                Assert.That(Vector3.Distance(piece.transform.position, places[piece.Number].position), Is.LessThan(0.0005f));
+                Assert.That(piece.Body.mass, Is.EqualTo(masses[piece.Number]).Within(0.0001f), "It has to be the same piece.");
+            }
+
+            Assert.That(_steps.StepsTaken, Is.EqualTo(before), "Pieces that are laid out lie still.");
+        }
+
+        [UnityTest]
         public IEnumerator ReportsWhatACutCosts()
         {
             PiecePool pool = PoolOf(48);

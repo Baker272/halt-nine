@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Booth Look
   m_EditorClassIdentifier: HaltNine.Voxel::HaltNine.Voxel.Look.BoothLook
   voxelMaterial: {fileID: 2100000, guid: d72c653ce04ad45d09b1625510f11101, type: 2}
+  xrayMaterial: {fileID: 2100000, guid: 3cf4191107b3449bdbfc682b587c1b4d, type: 2}
   picture: {fileID: 11400000, guid: 175e5a6bc0e784b96b90be6edc5200ca, type: 2}
   room: {fileID: 8900000, guid: da29afa0af7854f9794d2279a066a2d9, type: 2}
   lampColour: {r: 1, g: 0.91764706, b: 0.8117647, a: 1}
