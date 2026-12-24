@@ -63,14 +63,13 @@ namespace Halt.Tests
             Assert.All(forbidden, g => Assert.Contains(fits, bag => bag.Contains(g.Term.Id)));
             Assert.All(Rules.Bags, bag => Assert.True(fits[bag.Id].Count() >= 3, bag.Id));
 
-            // The back wall of the doctor's bag is only 2 voxels deep. Take it off this list once the model has more room.
             IEnumerable<string> useless =
                 from bag in Rules.Bags
                 let interior = Rules.EmptyBag(bag.Id)
                 from place in Enumerable.Range(0, interior.HidingRooms.Count)
                 where forbidden.TrueForAll(goods => Packer.PackHidden(interior.HidingRooms[place], goods, RandomStream.Create(1, 1)) == null)
                 select bag.Id + " " + interior.HidingSpaces[place].Name;
-            Assert.Equal(new[] { "model.doctor_bag back_wall" }, useless);
+            Assert.Empty(useless);
         }
 
         /// <summary>
