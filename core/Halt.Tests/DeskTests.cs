@@ -118,8 +118,11 @@ namespace Halt.Tests
         {
             Simulation run = AtTheCounter();
             run.Execute(new TakeXRay());
+            Assert.Equal(0, run.Observe().Desk.Passenger!.Plate!.AfterCuts);
             run.Execute(new Cut(FaceDirection.Toward, 12, 10));
+            Assert.Equal(0, run.Observe().Desk.Passenger!.Plate!.AfterCuts);
             Assert.True(run.Execute(new TakeXRay()).Accepted);
+            Assert.Equal(1, run.Observe().Desk.Passenger!.Plate!.AfterCuts);
         }
 
         [Fact]
