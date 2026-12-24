@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Halt.Core.Randomness;
+using Halt.Core.Rules;
 using Halt.Core.Voxels;
 using Halt.Core.World;
 
@@ -59,6 +60,40 @@ namespace Halt.Core.Desk.Bags
                     int x = room.LowX + random.Range(0, spareX + 1);
                     int y = room.LowY + random.Range(0, spareY + 1);
                     return At(item, turn, x, y, room.LowZ + random.Range(0, spareZ + 1));
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Lays one thing in a hiding place where it pulls the bag to no side by more than this many
+        /// grams. Null when there is no such place.
+        /// </summary>
+        public static PackedItem? PackLevel(BagInterior interior, VoxelBox room, GoodsDefinition item, int mostLean, GameRules rules, RandomStream random)
+        {
+            Lean before = BagContents.LeanOf(interior, interior.Moment);
+            foreach (int turn in ShuffledTurns(random))
+            {
+                (int sizeX, int sizeY, int sizeZ) = Turns.SizeOf(item.Model.Volume, turn);
+                var places = new List<PackedItem>();
+                for (int x = room.LowX; x + sizeX <= room.HighX; x++)
+                {
+                    for (int z = room.LowZ; z + sizeZ <= room.HighZ && room.LowY + sizeY <= room.HighY; z++)
+                    {
+                        PackedItem place = At(item, turn, x, room.LowY, z);
+                        Lean after = BagContents.LeanOf(interior, BagContents.MomentOf(interior, new[] { place }, rules));
+                        if (Math.Abs(after.X - before.X) <= mostLean && Math.Abs(after.Z - before.Z) <= mostLean)
+                        {
+                            places.Add(place);
+                        }
+                    }
+                }
+
+                if (places.Count > 0)
+                {
+                    PackedItem chosen = random.Pick(places);
+                    return At(item, turn, chosen.X, random.Range(room.LowY, room.HighY - sizeY + 1), chosen.Z);
                 }
             }
 

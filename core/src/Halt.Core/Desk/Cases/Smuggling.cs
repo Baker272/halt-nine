@@ -12,37 +12,91 @@ namespace Halt.Core.Desk.Cases
 {
     /// <summary>
     /// Puts one forbidden thing into an honest bag. Most hide it. Some just pack it with their
-    /// clothes, and some leave other things at home so that the waybill still fits.
+    /// clothes, some leave other things at home so that the waybill still fits, and the careful ones
+    /// also lay it where the bag stays level.
     /// </summary>
     internal static class Smuggling
     {
-        private const int WaysToCarry = 4;
+        private const int WaysToCarry = 6;
+        private const int WaysToBeCareful = 2;
+        private const int InPlainSight = 2;
+        private const int WithFittingWaybill = 3;
 
-        public static void Plant(CaseDraft draft, RandomStream random, GameRules rules)
+        public static void Plant(CaseDraft draft, int today, bool needsSlip, RandomStream random, GameRules rules)
         {
             BagInterior interior = rules.EmptyBag(draft.BagModelId);
             List<GoodsDefinition> forbidden = ShuffleForbidden(random, rules);
             int way = random.Range(0, WaysToCarry);
             draft.Planted.Add(TellKind.ForbiddenGoods);
-            draft.Planted.Add(TellKind.WeightMismatch);
-            if (way == 0 && PackInPlainSight(draft, interior, forbidden, random, rules))
+            bool isCareful = way < WaysToBeCareful && PackLevel(draft, interior, forbidden, random, rules);
+            if (!isCareful && !(way == InPlainSight && PackInPlainSight(draft, interior, forbidden, random, rules)))
             {
+                PackHidden(draft, interior, forbidden, fitsWaybill: way == WithFittingWaybill, random, rules);
+            }
+
+            // The scale says nothing about careful people, so something that costs nothing to see has to.
+            if (isCareful || CaseBuilder.RollExtraTell(random))
+            {
+                PlantFreeTell(draft, today, needsSlip, random, rules);
+            }
+        }
+
+        /// <summary>
+        /// Something wrong with the papers or the story. It calls for the same stamp as the goods, so
+        /// that nobody who finds only this gets punished for it.
+        /// </summary>
+        private static void PlantFreeTell(CaseDraft draft, int today, bool needsSlip, RandomStream random, GameRules rules)
+        {
+            if (draft.Items.Exists(item => rules.World.GoodsById(item.GoodsId).Contraband == ContrabandClass.A))
+            {
+                Lies.Plant(draft, 1, random, rules);
                 return;
             }
 
-            draft.Items.Add(Hide(interior, forbidden, random));
-            draft.Planted.Add(TellKind.SomethingHidden);
-            if (Shows(draft, interior, rules))
+            PaperFaults.Plant(draft, 1, today, needsSlip, random, rules);
+            if (!draft.Has(DocumentKind.FreightWaybill))
             {
-                draft.Planted.Add(TellKind.LeanMismatch);
-                if (way == 1)
-                {
-                    // The weight fits now, so the lean has to be there to give it away.
-                    draft.Paper(DocumentKind.FreightWaybill)[FactField.Weight] = CaseBuilder.Declared(CaseBuilder.Weigh(draft, rules));
-                    draft.Planted.Remove(TellKind.WeightMismatch);
-                }
+                draft.Planted.Remove(TellKind.WeightMismatch);
             }
         }
+
+        private static bool PackLevel(CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
+        {
+            PackedItem? hidden = HideLevel(interior, forbidden, random, rules);
+            if (hidden == null)
+            {
+                return false;
+            }
+
+            draft.Items.Add(hidden);
+            draft.Planted.Add(TellKind.SomethingHidden);
+            FitWaybill(draft, rules);
+            return true;
+        }
+
+        private static void PackHidden(
+            CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, bool fitsWaybill, RandomStream random, GameRules rules)
+        {
+            draft.Items.Add(Hide(interior, forbidden, random));
+            draft.Planted.Add(TellKind.SomethingHidden);
+            bool leans = Shows(draft, interior, rules);
+            if (leans)
+            {
+                draft.Planted.Add(TellKind.LeanMismatch);
+            }
+
+            if (leans && fitsWaybill)
+            {
+                FitWaybill(draft, rules);
+            }
+            else
+            {
+                draft.Planted.Add(TellKind.WeightMismatch);
+            }
+        }
+
+        private static void FitWaybill(CaseDraft draft, GameRules rules) =>
+            draft.Paper(DocumentKind.FreightWaybill)[FactField.Weight] = CaseBuilder.Declared(CaseBuilder.Weigh(draft, rules));
 
         /// <summary>First one class, then the other, so that both are equally common in every bag they fit in.</summary>
         private static List<GoodsDefinition> ShuffleForbidden(RandomStream random, GameRules rules)
@@ -74,11 +128,30 @@ namespace Halt.Core.Desk.Cases
                 if (packed.Count == all.Count)
                 {
                     draft.Items = packed;
+                    draft.Planted.Add(TellKind.WeightMismatch);
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>Null when nothing forbidden can lie level in this bag.</summary>
+        private static PackedItem? HideLevel(BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
+        {
+            foreach (GoodsDefinition contraband in forbidden)
+            {
+                foreach (VoxelBox room in interior.HidingRooms)
+                {
+                    PackedItem? hidden = Packer.PackLevel(interior, room, contraband, rules.Desk.Allowances.Lean - 1, rules, random);
+                    if (hidden != null)
+                    {
+                        return hidden;
+                    }
+                }
+            }
+
+            return null;
         }
 
         private static PackedItem Hide(BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random)
