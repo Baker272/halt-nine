@@ -9,6 +9,7 @@ using Halt.Core.Board;
 using Halt.Core.Commands;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
+using Halt.Core.State;
 using Xunit;
 
 namespace Halt.Tests
@@ -19,7 +20,11 @@ namespace Halt.Tests
     /// </summary>
     public class StoredNumberTests
     {
-        private static readonly Type[] StoredEnums = { typeof(AreaId), typeof(Phase), typeof(Suit), typeof(RollPurpose) };
+        private static readonly Type[] StoredEnums =
+        {
+            typeof(AreaId), typeof(StatePart), typeof(Phase), typeof(Suit), typeof(RollPurpose),
+            typeof(BoardStage), typeof(PatternKind), typeof(ScoreStepKind),
+        };
 
         [Fact]
         public void The_numbers_match_the_checked_in_list()
@@ -34,6 +39,13 @@ namespace Halt.Tests
             List<(string Name, ushort Number)> commands = Commands().ToList();
             Assert.Equal(commands.Count, commands.Select(c => c.Number).Distinct().Count());
             Assert.All(commands, c => Assert.True(Enum.IsDefined(typeof(AreaId), (ushort)(c.Number / 100)), c.Name));
+        }
+
+        [Fact]
+        public void Every_roll_purpose_and_state_part_belongs_to_an_area()
+        {
+            IEnumerable<int> numbers = Enum.GetValues<RollPurpose>().Select(p => (int)p).Concat(Enum.GetValues<StatePart>().Select(p => (int)p));
+            Assert.All(numbers, n => Assert.True(Enum.IsDefined(typeof(AreaId), (ushort)(n / 100)), n.ToString()));
         }
 
         private static IEnumerable<string> Actual()

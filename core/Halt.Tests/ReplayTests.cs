@@ -5,6 +5,7 @@ using Halt.Core;
 using Halt.Core.Desk;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
+using Halt.Core.Rules;
 using Xunit;
 
 namespace Halt.Tests
@@ -24,7 +25,7 @@ namespace Halt.Tests
         {
             var known = new Dictionary<int, ulong>
             {
-                [2] = 0x4d58c362064b7acbUL,
+                [5] = 0x24976a1754c63bfdUL,
             };
             Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
         }
@@ -32,9 +33,11 @@ namespace Halt.Tests
         [Fact]
         public void A_rule_that_fails_halfway_stops_the_run()
         {
-            // Four passengers with this much Pressure each is more than a whole number can hold.
-            Simulation run = Simulation.StartRun(1, TestRules.With(int.MaxValue, 0, 1));
-            Assert.Throws<OverflowException>(() => run.Execute(new OpenPlatform()));
+            // Rules without a desk stand in for a bug that throws after the phase has changed.
+            GameRules good = TestRules.Default();
+            var broken = new GameRules(null!, good.Board, good.Materials, good.Models, good.Seals, good.ContentHash);
+            Simulation run = Simulation.StartRun(1, broken);
+            Assert.Throws<NullReferenceException>(() => run.Execute(new OpenPlatform()));
             Assert.Throws<InvalidOperationException>(() => run.Execute(new OpenPlatform()));
             Assert.Throws<InvalidOperationException>(() => run.TakeSnapshot());
         }
@@ -58,8 +61,8 @@ namespace Halt.Tests
         [Fact]
         public void Different_seeds_bring_different_passengers() =>
             Assert.NotEqual(
-                new Rolls(1).For(RollPurpose.Cases, 1, 0).NextULong(),
-                new Rolls(2).For(RollPurpose.Cases, 1, 0).NextULong());
+                new Rolls(1).For(RollPurpose.CaseSeed, 1, 0).NextULong(),
+                new Rolls(2).For(RollPurpose.CaseSeed, 1, 0).NextULong());
 
         [Fact]
         public void A_snapshot_restores_the_exact_state()

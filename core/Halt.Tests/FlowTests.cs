@@ -42,9 +42,11 @@ namespace Halt.Tests
         {
             Simulation run = TestRules.AtTheDesk();
             run.Execute(new Halt.Core.Desk.SendTrain());
+            TestRules.PlayBoard(run);
             PhaseStarted started = run.Execute(new EndDay()).Events.OfType<PhaseStarted>().Single();
             Assert.Equal(2, started.Day);
             Assert.Equal(Phase.Dawn, started.Phase);
+            Assert.Equal(0, run.Observe().Desk.PassengersOnTrain);
         }
 
         [Fact]

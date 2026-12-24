@@ -1,0 +1,62 @@
+{
+  "id": "model.doctor_bag",
+  "voxel_mm": 5,
+  "spaces": [
+    {
+      "name": "main",
+      "kind": "items",
+      "low": [
+        12,
+        10,
+        6
+      ],
+      "high": [
+        64,
+        38,
+        31
+      ]
+    },
+    {
+      "name": "false_bottom",
+      "kind": "hiding",
+      "low": [
+        8,
+        4,
+        4
+      ],
+      "high": [
+        68,
+        10,
+        31
+      ]
+    },
+    {
+      "name": "back_wall",
+      "kind": "hiding",
+      "low": [
+        12,
+        10,
+        31
+      ],
+      "high": [
+        64,
+        32,
+        33
+      ]
+    },
+    {
+      "name": "front_pocket",
+      "kind": "hiding",
+      "low": [
+        20,
+        10,
+        3
+      ],
+      "high": [
+        56,
+        32,
+        6
+      ]
+    }
+  ]
+}

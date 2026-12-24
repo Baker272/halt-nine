@@ -61,6 +61,7 @@ Cut anything that serves none of them.
 dotnet test core/HaltNine.sln
 dotnet run --project core/Halt.Cli -- check-content
 python3 assets-src/build.py --check
+python3 tools/check_schemas.py        (needs jsonschema; add new content files to its list)
 ```
 
 If Microsoft's download hosts are blocked in the cloud, `apt-get install -y dotnet-sdk-10.0` works on Ubuntu 24.04.

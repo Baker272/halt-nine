@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core.Voxels;
 
@@ -13,32 +14,40 @@ namespace HaltNine.Voxel.Meshing
     {
         private const int Directions = 6;
 
-        public static List<VoxelQuad> Build(VoxelVolume volume)
+        public static List<VoxelQuad> Build(VoxelVolume volume) => Build(volume, volume.Bounds);
+
+        /// <summary>
+        /// Meshes only the voxels inside the box. What lies around the box still hides faces and
+        /// darkens corners, so boxes that share an edge fit together without a seam. The corners
+        /// are places in the whole volume.
+        /// </summary>
+        public static List<VoxelQuad> Build(VoxelVolume volume, VoxelBox box)
         {
             var quads = new List<VoxelQuad>();
+            VoxelBox inside = box.ClippedTo(volume.Bounds);
+            if (inside.IsEmpty)
+            {
+                return quads;
+            }
+
+            var voxels = new PaddedVoxels(volume, inside);
             for (int direction = 0; direction < Directions; direction++)
             {
-                BuildDirection(volume, (FaceDirection)direction, quads);
+                BuildDirection(new Plane(voxels, (FaceDirection)direction), quads);
             }
 
             return quads;
         }
 
-        private static void BuildDirection(VoxelVolume volume, FaceDirection direction, List<VoxelQuad> quads)
+        private static void BuildDirection(Plane plane, List<VoxelQuad> quads)
         {
-            var plane = new Plane(volume, direction);
             var faces = new Face[plane.SizeU * plane.SizeV];
             for (int depth = 0; depth < plane.Depth; depth++)
             {
-                for (int v = 0; v < plane.SizeV; v++)
+                if (plane.FindFaces(depth, faces))
                 {
-                    for (int u = 0; u < plane.SizeU; u++)
-                    {
-                        faces[u + (v * plane.SizeU)] = plane.FaceAt(u, v, depth);
-                    }
+                    MergeFaces(plane, faces, depth, quads);
                 }
-
-                MergeFaces(plane, faces, depth, quads);
             }
         }
 
@@ -50,7 +59,7 @@ namespace HaltNine.Voxel.Meshing
                 while (u < plane.SizeU)
                 {
                     Face face = faces[u + (v * plane.SizeU)];
-                    if (face.Material == VoxelVolume.Air)
+                    if (face.IsNone)
                     {
                         u++;
                         continue;
@@ -70,7 +79,7 @@ namespace HaltNine.Voxel.Meshing
 
                     for (int row = 0; row < height; row++)
                     {
-                        System.Array.Clear(faces, u + ((v + row) * plane.SizeU), width);
+                        Array.Clear(faces, u + ((v + row) * plane.SizeU), width);
                     }
 
                     quads.Add(plane.MakeQuad(face, u, v, width, height, depth));
@@ -92,51 +101,97 @@ namespace HaltNine.Voxel.Meshing
             return true;
         }
 
-        /// <summary>One voxel face with the openness of its four corners.</summary>
+        /// <summary>
+        /// One voxel face with the openness of its four corners, packed into one number: the
+        /// material in the low 8 bits, then 2 bits for each corner. 0 means no face.
+        /// </summary>
         private readonly struct Face
         {
-            public readonly byte Material;
-            public readonly byte LowLow;
-            public readonly byte HighLow;
-            public readonly byte HighHigh;
-            public readonly byte LowHigh;
+            private readonly int _packed;
 
-            public Face(byte material, byte lowLow, byte highLow, byte highHigh, byte lowHigh)
+            public Face(byte material, int lowLow, int highLow, int highHigh, int lowHigh)
             {
-                Material = material;
-                LowLow = lowLow;
-                HighLow = highLow;
-                HighHigh = highHigh;
-                LowHigh = lowHigh;
+                _packed = material | (lowLow << 8) | (highLow << 10) | (highHigh << 12) | (lowHigh << 14);
             }
+
+            public bool IsNone => _packed == 0;
+
+            public byte Material => (byte)_packed;
+
+            public byte LowLow => (byte)((_packed >> 8) & 3);
+
+            public byte HighLow => (byte)((_packed >> 10) & 3);
+
+            public byte HighHigh => (byte)((_packed >> 12) & 3);
+
+            public byte LowHigh => (byte)((_packed >> 14) & 3);
 
             // Stretching a face along an axis is only right when the shading does not change along it.
             public bool IsEvenAlongU => LowLow == HighLow && LowHigh == HighHigh;
 
             public bool IsEvenAlongV => LowLow == LowHigh && HighLow == HighHigh;
 
-            public bool Matches(Face other) =>
-                Material == other.Material && LowLow == other.LowLow && HighLow == other.HighLow &&
-                HighHigh == other.HighHigh && LowHigh == other.LowHigh;
+            public bool Matches(Face other) => _packed == other._packed;
         }
 
-        /// <summary>Maps the flat U, V and depth of one direction onto the volume.</summary>
-        private readonly struct Plane
+        /// <summary>
+        /// A copy of the box with one more voxel on every side. Looking at a neighbour is then one
+        /// step in an array, with no question whether it is still inside the volume.
+        /// </summary>
+        private sealed class PaddedVoxels
         {
-            private readonly VoxelVolume _volume;
+            public readonly VoxelBox Box;
+            public readonly byte[] Voxels;
+            private readonly int _strideY;
+            private readonly int _strideZ;
+
+            public PaddedVoxels(VoxelVolume volume, VoxelBox box)
+            {
+                Box = box;
+                _strideY = box.HighX - box.LowX + 2;
+                _strideZ = _strideY * (box.HighY - box.LowY + 2);
+                Voxels = new byte[_strideZ * (box.HighZ - box.LowZ + 2)];
+
+                VoxelBox around = new VoxelBox(box.LowX - 1, box.LowY - 1, box.LowZ - 1, box.HighX + 1, box.HighY + 1, box.HighZ + 1)
+                    .ClippedTo(volume.Bounds);
+                for (int z = around.LowZ; z < around.HighZ; z++)
+                {
+                    for (int y = around.LowY; y < around.HighY; y++)
+                    {
+                        int at = Start + (around.LowX - box.LowX) + ((y - box.LowY) * _strideY) + ((z - box.LowZ) * _strideZ);
+                        volume.Row(y, z).Slice(around.LowX, around.HighX - around.LowX).CopyTo(Voxels.AsSpan(at));
+                    }
+                }
+            }
+
+            /// <summary>Where the low corner of the box is.</summary>
+            public int Start => 1 + _strideY + _strideZ;
+
+            public int Stride(int axis) => axis == 0 ? 1 : axis == 1 ? _strideY : _strideZ;
+
+            public int Low(int axis) => axis == 0 ? Box.LowX : axis == 1 ? Box.LowY : Box.LowZ;
+
+            public int Size(int axis) =>
+                axis == 0 ? Box.HighX - Box.LowX : axis == 1 ? Box.HighY - Box.LowY : Box.HighZ - Box.LowZ;
+        }
+
+        /// <summary>Maps the flat U, V and depth of one direction onto the box.</summary>
+        private sealed class Plane
+        {
+            private readonly PaddedVoxels _voxels;
             private readonly FaceDirection _direction;
             private readonly int _axis;
             private readonly int _step;
 
-            public Plane(VoxelVolume volume, FaceDirection direction)
+            public Plane(PaddedVoxels voxels, FaceDirection direction)
             {
-                _volume = volume;
+                _voxels = voxels;
                 _direction = direction;
                 _axis = (int)direction / 2;
                 _step = (int)direction % 2 == 0 ? 1 : -1;
-                Depth = Size(volume, _axis);
-                SizeU = Size(volume, (_axis + 1) % 3);
-                SizeV = Size(volume, (_axis + 2) % 3);
+                Depth = voxels.Size(_axis);
+                SizeU = voxels.Size(AxisU);
+                SizeV = voxels.Size(AxisV);
             }
 
             public int Depth { get; }
@@ -145,21 +200,43 @@ namespace HaltNine.Voxel.Meshing
 
             public int SizeV { get; }
 
-            public Face FaceAt(int u, int v, int depth)
+            private int AxisU => (_axis + 1) % 3;
+
+            private int AxisV => (_axis + 2) % 3;
+
+            /// <summary>Writes every face of one layer. False when the layer has none.</summary>
+            public bool FindFaces(int depth, Face[] faces)
             {
-                byte material = VoxelAt(u, v, depth);
-                int front = depth + _step;
-                if (material == VoxelVolume.Air || VoxelAt(u, v, front) != VoxelVolume.Air)
+                byte[] voxels = _voxels.Voxels;
+                int alongU = _voxels.Stride(AxisU);
+                int alongV = _voxels.Stride(AxisV);
+                int toFront = _voxels.Stride(_axis) * _step;
+                int layer = _voxels.Start + (depth * _voxels.Stride(_axis));
+                bool any = false;
+                for (int v = 0; v < SizeV; v++)
                 {
-                    return default;
+                    int at = layer + (v * alongV);
+                    for (int u = 0; u < SizeU; u++, at += alongU)
+                    {
+                        byte material = voxels[at];
+                        int front = at + toFront;
+                        if (material == VoxelVolume.Air || voxels[front] != VoxelVolume.Air)
+                        {
+                            faces[u + (v * SizeU)] = default;
+                            continue;
+                        }
+
+                        any = true;
+                        faces[u + (v * SizeU)] = new Face(
+                            material,
+                            Openness(voxels, front, -alongU, -alongV),
+                            Openness(voxels, front, alongU, -alongV),
+                            Openness(voxels, front, alongU, alongV),
+                            Openness(voxels, front, -alongU, alongV));
+                    }
                 }
 
-                return new Face(
-                    material,
-                    Openness(u, v, front, -1, -1),
-                    Openness(u, v, front, 1, -1),
-                    Openness(u, v, front, 1, 1),
-                    Openness(u, v, front, -1, 1));
+                return any;
             }
 
             public VoxelQuad MakeQuad(Face face, int u, int v, int width, int height, int depth)
@@ -184,34 +261,24 @@ namespace HaltNine.Voxel.Meshing
                     : new VoxelQuad(highLow, lowLow, lowHigh, highHigh, _direction, face.Material);
             }
 
-            private byte Openness(int u, int v, int front, int stepU, int stepV)
+            private static int Openness(byte[] voxels, int front, int stepU, int stepV)
             {
-                int sideU = VoxelAt(u + stepU, v, front) != VoxelVolume.Air ? 1 : 0;
-                int sideV = VoxelAt(u, v + stepV, front) != VoxelVolume.Air ? 1 : 0;
+                int sideU = voxels[front + stepU] != VoxelVolume.Air ? 1 : 0;
+                int sideV = voxels[front + stepV] != VoxelVolume.Air ? 1 : 0;
                 if (sideU + sideV == 2)
                 {
                     return 0;
                 }
 
-                int corner = VoxelAt(u + stepU, v + stepV, front) != VoxelVolume.Air ? 1 : 0;
-                return (byte)(3 - sideU - sideV - corner);
-            }
-
-            private byte VoxelAt(int u, int v, int depth)
-            {
-                switch (_axis)
-                {
-                    case 0:
-                        return _volume[depth, u, v];
-                    case 1:
-                        return _volume[v, depth, u];
-                    default:
-                        return _volume[u, v, depth];
-                }
+                int corner = voxels[front + stepU + stepV] != VoxelVolume.Air ? 1 : 0;
+                return 3 - sideU - sideV - corner;
             }
 
             private VoxelCorner Corner(int u, int v, int depth, byte openness)
             {
+                u += _voxels.Low(AxisU);
+                v += _voxels.Low(AxisV);
+                depth += _voxels.Low(_axis);
                 switch (_axis)
                 {
                     case 0:
@@ -222,9 +289,6 @@ namespace HaltNine.Voxel.Meshing
                         return new VoxelCorner(u, v, depth, openness);
                 }
             }
-
-            private static int Size(VoxelVolume volume, int axis) =>
-                axis == 0 ? volume.SizeX : axis == 1 ? volume.SizeY : volume.SizeZ;
         }
     }
 }

@@ -10,23 +10,25 @@ namespace Halt.Core.Voxels
     public sealed class XRayPlate
     {
         // Density added up from the front to the slice before z, so any range is one subtraction.
-        private readonly int[] _sums;
+        // The deepest ray adds 255 for each of 256 voxels, which just fits.
+        private readonly ushort[] _sums;
 
         public XRayPlate(VoxelVolume volume, MaterialTable materials)
         {
             Width = volume.SizeX;
             Height = volume.SizeY;
             Slices = volume.SizeZ;
-            _sums = new int[Width * Height * (Slices + 1)];
+            _sums = new ushort[Width * Height * (Slices + 1)];
             for (int z = 0; z < Slices; z++)
             {
                 for (int y = 0; y < Height; y++)
                 {
-                    for (int x = 0; x < Width; x++)
+                    ReadOnlySpan<byte> voxels = volume.Row(y, z);
+                    ReadOnlySpan<ushort> before = _sums.AsSpan(IndexOf(0, y, z), Width);
+                    Span<ushort> after = _sums.AsSpan(IndexOf(0, y, z + 1), Width);
+                    for (int x = 0; x < voxels.Length; x++)
                     {
-                        byte voxel = volume[x, y, z];
-                        int density = voxel == VoxelVolume.Air ? 0 : materials[voxel].Density;
-                        _sums[IndexOf(x, y, z + 1)] = _sums[IndexOf(x, y, z)] + density;
+                        after[x] = (ushort)(before[x] + materials.DensityOf(voxels[x]));
                     }
                 }
             }

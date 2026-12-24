@@ -1,0 +1,76 @@
+{
+  "id": "model.instrument_case",
+  "voxel_mm": 5,
+  "spaces": [
+    {
+      "name": "body",
+      "kind": "items",
+      "low": [
+        6,
+        10,
+        7
+      ],
+      "high": [
+        62,
+        46,
+        26
+      ]
+    },
+    {
+      "name": "neck",
+      "kind": "items",
+      "low": [
+        66,
+        16,
+        7
+      ],
+      "high": [
+        112,
+        38,
+        26
+      ]
+    },
+    {
+      "name": "lining_floor",
+      "kind": "hiding",
+      "low": [
+        12,
+        5,
+        4
+      ],
+      "high": [
+        56,
+        10,
+        26
+      ]
+    },
+    {
+      "name": "lid_lining",
+      "kind": "hiding",
+      "low": [
+        8,
+        10,
+        4
+      ],
+      "high": [
+        60,
+        44,
+        7
+      ]
+    },
+    {
+      "name": "rosin_box",
+      "kind": "hiding",
+      "low": [
+        68,
+        16,
+        4
+      ],
+      "high": [
+        104,
+        38,
+        7
+      ]
+    }
+  ]
+}

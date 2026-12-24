@@ -1,14 +1,21 @@
 #nullable enable
 namespace Halt.Core.Randomness
 {
-    /// <summary>What a roll is for. The numbers decide every run, so never reuse or renumber one.</summary>
+    /// <summary>
+    /// What a roll is for. Every use gets its own, numbered in the hundreds of its area like
+    /// commands, because two uses that share one also share their luck. The numbers decide every
+    /// run, so never reuse or renumber one.
+    /// </summary>
     public enum RollPurpose
     {
-        Cases = 1,
-        Board = 2,
-        Shop = 3,
-        Events = 4,
-        Names = 5,
+        /// <summary>The case seed of each passenger. The index is their place on the train.</summary>
+        CaseSeed = 201,
+
+        /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
+        BoardLever = 301,
+
+        /// <summary>The flaps of each re-flip. The index holds the pull and the re-flip.</summary>
+        BoardReflip = 302,
     }
 
     /// <summary>

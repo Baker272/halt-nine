@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Board rules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pulls_per_train", "reflips_per_pull", "pins_per_pull", "true_suit_bonus", "duty_by_circuit", "duty_by_day_of_circuit", "patterns"],
+  "properties": {
+    "pulls_per_train": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "reflips_per_pull": { "type": "integer", "minimum": 0, "maximum": 20 },
+    "pins_per_pull": { "type": "integer", "minimum": 0, "maximum": 15 },
+    "true_suit_bonus": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "duty_by_circuit": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": { "type": "integer", "minimum": 1, "maximum": 100000000 },
+      "description": "The Duty of a Local train"
+    },
+    "duty_by_day_of_circuit": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "integer", "minimum": 1000, "maximum": 10000 },
+      "description": "In thousandths of the Local Duty: Local, Freight, Auditor"
+    },
+    "patterns": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "description": "Each pattern exactly once",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pattern", "proof", "weight"],
+        "properties": {
+          "pattern": { "enum": ["trio", "quad", "through_line", "stack", "slant", "clean_sheet", "crossing"] },
+          "proof": { "type": "integer", "minimum": 0, "maximum": 100000 },
+          "weight": { "type": "integer", "minimum": 1, "maximum": 100000 }
+        }
+      }
+    }
+  }
+}
