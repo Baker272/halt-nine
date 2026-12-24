@@ -4,7 +4,7 @@ Model and effort: Opus 5.6, High.
 
 **Goal.** Four strangers step up, each one can be judged fairly from what the player can see, and a bot proves it 10,000 times.
 
-**Read first.** `CLAUDE.md`, `docs/briefs/PHASE-1.md`, `docs/CORE.md`, decisions 19 to 27, Master sections 3, 5, 17 and 24, and Appendix C. Findings 1, 2 and 3 of the architecture review explain why this brief looks the way it does.
+**Read first.** `CLAUDE.md`, `docs/briefs/PHASE-1.md`, `docs/CORE.md`, decisions 19 to 27 and 33 to 36, sections 1, 4 and 5 of `docs/PHYSICS.md`, Master sections 3, 5, 17 and 24, and Appendix C. Findings 1, 2 and 3 of the architecture review explain why this brief looks the way it does.
 
 **You may touch.** `core/src/Halt.Core` except `Board`, `Voxels` and `Modifiers`. `core/Halt.Bots/Solver` (you create the project), your own files in `Halt.Content`, `Halt.Cli` and `Halt.Tests`, and new folders in `/content` with their schemas.
 
@@ -23,8 +23,8 @@ Model and effort: Opus 5.6, High.
 | Number | Command | Pressure | What it does |
 |---|---|---|---|
 | 201, 202 | Call, send the train | | Exist already. Calling the next person needs a stamp on the current one |
-| 203 | `Weigh` | 1 | Reveals the bag's weight from `Scale.Grams` |
-| 204 | `OpenBag` | 1 | Shows the bag without its front, so what lies in the open can be seen |
+| 203 | `Weigh` | 1 | Reveals the bag's weight from `Scale.Grams` and its lean from `Balance.Lean`. Both ignore cuts, because cut pieces stay on the plate |
+| 204 | `OpenBag` | 1 | Shows the bag without its front and every item in the open room, also one behind another. Nothing from hiding places |
 | 205 | `TakeXRay` | 3 | Reveals the `XRayPlate`. Moving through the slices is free |
 | 206 | `Cut(face, u, v)` | 2 | Removes a patch at that place. See W3's `Cutter` |
 | 207 | `Ask(fact, fact)` | 1 | Two facts that clash. The answer is a new fact |
@@ -36,13 +36,18 @@ Costs go in `content/rules/desk.json` and through `Queries.Resolve`, since later
 
 A stamp gives one event with the verdict, whether it was right, the flaps earned, and **every tell in the case with its facts**, found or missed. That is Contract point 6. Papers and rulebook are free to read and need no command.
 
+The cut event carries the removed boxes, so that falling pieces are the real voxels.
+
+**What the player has not seen is not in the Observation.** Before `OpenBag` that means no packed volume and no list of contents. Hidden things show up only through a cut or on the plate. Unity simulates what the Observation holds, so a hidden weight in there could be felt for free.
+
 ## Tells
 
 A tell is a detector: a small class that looks at facts and voxels the player can look at and reports a clash with the facts that prove it. It never reads the truth. The generator decides what to plant, then the detectors must find exactly that.
 
 - **Paper:** at least 6 of the 12 paper tells. Skip the UV one.
-- **Goods:** weight against the waybill with the allowance from the rulebook, something in a hiding place on the plate, contraband in plain sight once the bag is open or cut.
+- **Goods:** weight against the waybill with the allowance from the rulebook, the lean of the bag against the lean that the visible things explain, something in a hiding place on the plate, contraband in plain sight once the bag is open or cut.
 - **Word:** at least 3. The clash between papers and speech must be there before Ask, so that Ask confirms it.
+- **Lean:** after `Weigh` and `OpenBag`, every passenger has a free fact "expected lean": `Balance` of the empty catalogue bag plus the open items at their places. `lean_mismatch` fires when the measured lean differs by more than `lean_allowance_grams` on X or Z (start with 150). For a clean bag both are equal to the gram. It does not count as independent of the weight tell, unless goods were taken out to make the weight fit. See `docs/PHYSICS.md` 5.2.
 - **Clean:** no detector fires. Some clean people carry one odd but legal detail that a rulebook line clears.
 
 A correct citation is one whose facts match a tell. Pay out by decision 25, values by Master 5.4.
@@ -51,6 +56,8 @@ A correct citation is one whose facts match a tell. Pay out by decision 25, valu
 
 - On arrival, roll the types for the whole train, then build each case from its seed plus a frozen `DeskContext` (day, tools owned, bulletin). Allow for a queue of people that another system wants on the train.
 - Store each case as a record under a `PersonId` that is unique in the run. No voxels in the state: store the bag model, what is packed where and turned how, and the cuts. Rebuild the volume when needed and keep it in memory.
+- Bags are packed from your own list of items. Never scan all models, since booth props and people are models too.
+- A passenger's looks are a rig id such as `rig.porter`, from a list in your content.
 - Run the fairness check on arrival. If a case fails, build it again with the next index. More than a few tries is a bug, so throw.
 
 ## Pull requests, in this order

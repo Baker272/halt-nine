@@ -214,11 +214,11 @@ With an allowance of 150 everything here shows on Z, and light medicine only jus
 
 - **Secrecy.** Before `OpenBag` the Observation must not hold the packed volume. The view draws the closed bag from the catalogue model plus the cut boxes and what `SurfaceView` shows through them. Otherwise Unity could feel hidden mass for free, which breaks law 2.
 - **The cut event carries the removed boxes**, so offcuts are made of the voxels that were really there.
-- **View data beside the save:**
+- **View data beside the save** (built by the Lead). It has its own call, because papers move without a command:
 
 ```csharp
-public void Save(GameSession session, byte[]? viewData = null);   // SaveSlot
-public byte[]? ViewData { get; }                                   // LoadedRun
+public void SaveViewData(GameSession session, byte[] viewData);   // SaveSlot
+public byte[]? ViewData { get; }                                  // LoadedRun
 ```
 
   At most 64 KB, stored under its own name, stamped with the state hash and a checksum. Null on load when missing, damaged or stamped differently. The stamp is the state hash and not the command count, because two different runs can have the same count. Never part of `StateHash`. A test proves that a run saved with and without view data has the same hash and Observation.

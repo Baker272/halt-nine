@@ -29,7 +29,7 @@ Model and effort: Opus 5.6, Medium.
 - A pull shuffles the pool with a roll of its own. Before a re-flip, the flaps that will flip go back into the pool. Say in the pull request what happens when the pool runs short.
 - Soot has no suit and no value and breaks every pattern.
 - Pulls, re-flips, pins and the Duty go through `Queries.Resolve`.
-- What is not pinned stays as Evidence for the next day.
+- When the Board phase ends, Evidence that was neither pinned nor filed is archived (decision 39).
 
 ## Scoring
 
