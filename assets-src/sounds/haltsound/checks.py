@@ -27,6 +27,9 @@ def problems_in(made):
         for name, take in zip(files.names(sound), takes):
             if not sound.loop and measure.ending(take) < 22:
                 found.append(f"{name}: is cut off while it still sounds")
+            sharp = measure.burst(take) + measure.decibels(volume / 100)
+            if sharp > measure.MOST_BURST + 0.5:
+                found.append(f"{name}: has a spike of {sharp:.0f} in the mix")
             if measure.on_phone(take) > MOST_LOST:
                 found.append(f"{name}: loses {measure.on_phone(take):.0f} dB on a phone speaker")
         if sound.order == "rising":

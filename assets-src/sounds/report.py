@@ -16,14 +16,14 @@ from haltsound.registry import SOUNDS
 
 
 def table(made):
-    yield "| File | Length s | Peak dB | Loudness LUFS | Volume % | In the mix LUFS | Starts ms | Lost on phone dB | Middle pitch Hz |"
-    yield "|---|---|---|---|---|---|---|---|---|"
+    yield "| File | Length s | Peak dB | Loudness LUFS | Volume % | In the mix LUFS | Sharpest 10 ms in the mix | Starts ms | Lost on phone dB | Middle pitch Hz |"
+    yield "|---|---|---|---|---|---|---|---|---|---|"
     for id, (takes, volume, _) in made.items():
         for name, take in zip(files.names(SOUNDS[id]), takes):
             loud = measure.loudness(take)
             start = "loop" if SOUNDS[id].loop else f"{measure.start(take):.1f}"
             yield (f"| {name} | {len(take) / synth.RATE:.2f} | {measure.peak(take):.1f} | {loud:.1f} | {volume} "
-                   f"| {loud + measure.decibels(volume / 100):.1f} | {start} | {measure.on_phone(take):.1f} | {measure.brightness(take):.0f} |")
+                   f"| {loud + measure.decibels(volume / 100):.1f} | {measure.burst(take) + measure.decibels(volume / 100):.1f} | {start} | {measure.on_phone(take):.1f} | {measure.brightness(take):.0f} |")
 
 
 def seams(made):

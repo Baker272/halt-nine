@@ -61,9 +61,9 @@ def paper(take):
                        (0, 0.3 * solid("paper", take, 290, 5, 0.8, (90, 0.05), 0.8, 1.2, 0.08))), 0.1)
 
 
-@fall("glass", "Clean, far apart lines above 2 kHz that ring for 0.2 s. The purest of the set.")
+@fall("glass", "Clean, far apart lines above 1.6 kHz that ring for 0.2 s. The purest of the set.", -37)
 def glass(take):
-    high = 1980 * (1 + 0.09 * take)
+    high = 1620 * (1 + 0.09 * take)
     tones = [(high, 1, 0.075), (high * 1.007, 0.4, 0.06), (high * 2.32, 0.6, 0.04), (high * 4.25, 0.35, 0.018)]
     return booth(place(0.3, (0, level(strike(tones, 0.26, 0.2))), (0, 0.3 * solid("glass", take, 300, 5, 0.6, (60, 0.05), 0.7, 0.8, 0.08))), 0.15)
 
