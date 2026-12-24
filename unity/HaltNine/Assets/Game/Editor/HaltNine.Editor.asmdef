@@ -5,6 +5,7 @@
     "Halt.Core",
     "Halt.Content",
     "HaltNine.Stage",
+    "HaltNine.Booth",
     "HaltNine.Voxel",
     "HaltNine.Voxel.Editor"
   ],

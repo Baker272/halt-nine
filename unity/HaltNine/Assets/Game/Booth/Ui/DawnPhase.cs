@@ -1,0 +1,46 @@
+#nullable enable
+using Halt.Content;
+using Halt.Core.Board;
+using Halt.Core.Flow;
+using UnityEngine.UIElements;
+
+namespace HaltNine.Booth
+{
+    /// <summary>Before the train: today's duty, one seal to take, and time to read the rulebook.</summary>
+    internal static class DawnPhase
+    {
+        public static PhaseContent Build(IDesk desk)
+        {
+            var content = new PhaseContent { Docked = DeskPhase.RulebookPage(desk) };
+            content.Pages.Add(new Page("bulletin", desk.Words.Game.NameOf(Phase.Dawn), () => Bulletin(desk)));
+            content.Controls.Add(Make.Button(desk.Words.Ui("open_platform"), () => desk.Do(new OpenPlatform()), "main"));
+            return content;
+        }
+
+        private static VisualElement Bulletin(IDesk desk)
+        {
+            BoardView board = desk.Now.Board;
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(Phase.Dawn), "sheet-title"));
+            foreach (TextLine line in desk.Words.Game.Bulletin(desk.Now))
+            {
+                sheet.Add(Make.Text(line.ToString(), "body"));
+            }
+
+            for (int i = 0; i < board.Offer.Count; i++)
+            {
+                int index = i;
+                sheet.Add(BoardPhase.SealCard(board.Offer[i], () => desk.Do(new TakeSeal(index))));
+            }
+
+            if (board.Offer.Count == 0)
+            {
+                foreach (SealDefinition seal in board.Rack)
+                {
+                    sheet.Add(BoardPhase.SealCard(seal, null));
+                }
+            }
+
+            return sheet;
+        }
+    }
+}

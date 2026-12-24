@@ -1,0 +1,54 @@
+#nullable enable
+using System.Collections.Generic;
+using Halt.Core.Board;
+using Halt.Core.Voxels;
+using UnityEngine;
+
+namespace HaltNine.Booth
+{
+    /// <summary>
+    /// The signs for suits, stamps and tools. They are drawn by assets-src/signs, white on clear, and
+    /// ProjectSetup copies them here. One dot of a sign is two pixels.
+    /// </summary>
+    internal static class Signs
+    {
+        private const string Folder = "Signs/";
+        private const int PixelsPerDot = 2;
+
+        private static readonly Dictionary<string, Texture2D> Loaded = new Dictionary<string, Texture2D>();
+
+        public static Texture2D Of(Suit suit) => Get("suit_" + suit.ToString().ToLowerInvariant());
+
+        public static Texture2D Get(string name)
+        {
+            if (!Loaded.TryGetValue(name, out Texture2D? sign) || sign == null)
+            {
+                sign = Resources.Load<Texture2D>(Folder + name);
+                if (sign == null)
+                {
+                    throw new MissingReferenceException("There is no sign called " + name + ".");
+                }
+
+                Loaded[name] = sign;
+            }
+
+            return sign;
+        }
+
+        /// <summary>Lays a sign into the front layer of a volume, one voxel for each dot.</summary>
+        public static void Paint(VoxelVolume volume, Texture2D sign, int atX, int atY, byte material)
+        {
+            Color32[] pixels = sign.GetPixels32();
+            for (int y = 0; y < sign.height / PixelsPerDot; y++)
+            {
+                for (int x = 0; x < sign.width / PixelsPerDot; x++)
+                {
+                    if (pixels[(x * PixelsPerDot) + (y * PixelsPerDot * sign.width)].a > 127)
+                    {
+                        volume[atX + x, atY + y, 0] = material;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -45,7 +45,7 @@ namespace HaltNine.Editor
             Directory.CreateDirectory(folder);
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { Environment.GetEnvironmentVariable("HALT_SCENE") is { Length: > 0 } scene ? scene : ProjectSetup.ScenePath },
+                scenes = new[] { Environment.GetEnvironmentVariable("HALT_SCENE") is { Length: > 0 } scene ? scene : DaySetup.ScenePath },
                 locationPathName = Path.Combine(folder, fileName),
                 target = target,
                 options = BuildOptions.StrictMode,

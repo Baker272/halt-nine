@@ -18,6 +18,7 @@ __pycache__/
 /unity/HaltNine/MemoryCaptures/
 /unity/HaltNine/Recordings/
 /unity/HaltNine/.utmp/
+/unity/HaltNine/Assets/InitTestScene*
 /unity/HaltNine/build/
 /unity/HaltNine/*.csproj
 /unity/HaltNine/*.sln
