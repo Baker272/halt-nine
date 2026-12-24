@@ -47,3 +47,7 @@ keystore.properties
 .DS_Store
 .vscode/
 .idea/
+
+# Packed from /content by the Editor
+/unity/HaltNine/Assets/Game/Resources/content.bytes
+/unity/HaltNine/Assets/Game/Resources/content.bytes.meta
