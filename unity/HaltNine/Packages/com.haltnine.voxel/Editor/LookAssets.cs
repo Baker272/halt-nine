@@ -1,5 +1,6 @@
 #nullable enable
 using System.IO;
+using HaltNine.Voxel.Bodies;
 using HaltNine.Voxel.Look;
 using UnityEditor;
 using UnityEditor.Build;
@@ -49,6 +50,7 @@ namespace HaltNine.Voxel.Editor
             }
 
             MakeQualityLevels();
+            NameLayers();
             AssetDatabase.SaveAssets();
         }
 
@@ -244,6 +246,18 @@ namespace HaltNine.Voxel.Editor
             }
 
             fields.FindProperty("m_CurrentQuality").intValue = (int)QualityPreset.Mac;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void NameLayers()
+        {
+            var fields = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            SerializedProperty layers = fields.FindProperty("layers");
+            for (int i = 0; i < StageLayers.Names.Length; i++)
+            {
+                layers.GetArrayElementAtIndex(StageLayers.First + i).stringValue = StageLayers.Names[i];
+            }
+
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 

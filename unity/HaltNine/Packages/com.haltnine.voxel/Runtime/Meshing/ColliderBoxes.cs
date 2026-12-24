@@ -20,7 +20,8 @@ namespace HaltNine.Voxel.Meshing
         // Joining boxes compares all pairs, so a very ragged shape starts from larger cells instead.
         private const int MostToJoin = 160;
 
-        public static List<VoxelBox> Build(VoxelVolume volume)
+        /// <param name="most">Fewer boxes are cheaper and fit less well. At least 1.</param>
+        public static List<VoxelBox> Build(VoxelVolume volume, int most = MostBoxes)
         {
             int cellSide = CellSide;
             List<VoxelBox> boxes = CoverCells(volume, cellSide);
@@ -30,7 +31,7 @@ namespace HaltNine.Voxel.Meshing
                 boxes = CoverCells(volume, cellSide);
             }
 
-            while (boxes.Count > MostBoxes)
+            while (boxes.Count > Math.Max(1, most))
             {
                 JoinCheapestPair(boxes);
             }
@@ -51,40 +52,13 @@ namespace HaltNine.Voxel.Meshing
                     {
                         if (cells.AreFull(x, y, z, x + 1, y + 1, z + 1))
                         {
-                            boxes.Add(ShrinkToSolid(volume, cells.TakeBoxFrom(x, y, z)));
+                            boxes.Add(volume.ShrinkToSolid(cells.TakeBoxFrom(x, y, z)));
                         }
                     }
                 }
             }
 
             return boxes;
-        }
-
-        private static VoxelBox ShrinkToSolid(VoxelVolume volume, VoxelBox box)
-        {
-            int lowX = box.HighX, lowY = box.HighY, lowZ = box.HighZ;
-            int highX = box.LowX, highY = box.LowY, highZ = box.LowZ;
-            for (int z = box.LowZ; z < box.HighZ; z++)
-            {
-                for (int y = box.LowY; y < box.HighY; y++)
-                {
-                    ReadOnlySpan<byte> row = volume.Row(y, z);
-                    for (int x = box.LowX; x < box.HighX; x++)
-                    {
-                        if (row[x] != VoxelVolume.Air)
-                        {
-                            lowX = Math.Min(lowX, x);
-                            lowY = Math.Min(lowY, y);
-                            lowZ = Math.Min(lowZ, z);
-                            highX = Math.Max(highX, x + 1);
-                            highY = Math.Max(highY, y + 1);
-                            highZ = Math.Max(highZ, z + 1);
-                        }
-                    }
-                }
-            }
-
-            return new VoxelBox(lowX, lowY, lowZ, highX, highY, highZ);
         }
 
         /// <summary>Replaces the two boxes that waste the least space together with one box around both.</summary>

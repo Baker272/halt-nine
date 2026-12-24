@@ -74,7 +74,12 @@ namespace HaltNine.Voxel.Tests
         {
             Scene before = SceneManager.GetActiveScene();
             SceneManager.SetActiveScene(SceneManager.CreateScene("Empty " + Time.frameCount));
-            yield return SceneManager.UnloadSceneAsync(before);
+
+            // The test runner lives in its own scene. Closing that one would leave it waiting forever.
+            if (!before.name.StartsWith("InitTestScene", StringComparison.Ordinal))
+            {
+                yield return SceneManager.UnloadSceneAsync(before);
+            }
         }
 
         public ModelDefinition Model(string name) => Content.Rules.Models.Single(m => m.Id == "model." + name);
