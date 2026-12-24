@@ -1,0 +1,101 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Halt.Bots.Solver;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Rules;
+
+namespace Halt.Cli
+{
+    /// <summary>Lets the solver play many cases and prints what it cost and where it and the game disagree, as Markdown.</summary>
+    internal static class CaseReport
+    {
+        private const int MostShown = 10;
+
+        /// <summary>The balance table plays this part of the cases for each of its rows.</summary>
+        private const int BalanceShare = 5;
+
+        /// <returns>False when any case breaks the Fairness Contract.</returns>
+        public static bool Print(GameRules rules, int cases)
+        {
+            FairnessAudit audit = FairnessAudit.Run(rules, cases);
+            Console.WriteLine(audit.Sensible.Count + " cases. The solver stamped " + audit.Sensible.Count(c => c.Result.WasRight) +
+                " right when it stopped as soon as it was sure, and " + audit.Thorough.Count(c => c.Result.WasRight) + " when it looked at everything.");
+            Console.WriteLine();
+            PrintTypes(audit);
+            PrintTells(audit);
+            PrintBalance(rules, cases / BalanceShare);
+            PrintDisagreements(audit.Disagreements);
+            return audit.Disagreements.Count == 0;
+        }
+
+        private static void PrintTypes(FairnessAudit audit)
+        {
+            Console.WriteLine("| Passenger | Cases | Pressure to settle | Most | Cheapest tell | Most |");
+            Console.WriteLine("|---|---|---|---|---|---|");
+            foreach (IGrouping<PassengerType, SolvedCase> type in audit.Sensible.GroupBy(c => c.Result.Type).OrderBy(g => g.Key))
+            {
+                List<int> cheapest = audit.Thorough.Where(c => c.Result.Type == type.Key && c.Findings.Count > 0)
+                    .Select(c => c.Findings.Min(f => f.Cost)).ToList();
+                Console.WriteLine("| " + type.Key + " | " + type.Count() + " | " + Text(type.Average(c => c.Spent)) + " | " + type.Max(c => c.Spent) + " | " +
+                    (cheapest.Count == 0 ? "none | none" : Text(cheapest.Average()) + " | " + cheapest.Max()) + " |");
+            }
+
+            Console.WriteLine();
+        }
+
+        private static void PrintTells(FairnessAudit audit)
+        {
+            Console.WriteLine("| Tell | Cases with it | Found when looking at everything | Cited when stopping early | Pressure it costs |");
+            Console.WriteLine("|---|---|---|---|---|");
+            foreach (TellKind kind in Enum.GetValues<TellKind>())
+            {
+                List<SolvedCase> with = audit.Thorough.Where(c => c.Result.Tells.Any(t => t.Kind == kind)).ToList();
+                List<Finding> found = with.SelectMany(c => c.Findings.Where(f => c.Result.Tells.Any(t => t.Kind == kind && FairnessAudit.Proves(f, t))).Take(1)).ToList();
+                int cited = audit.Sensible.Count(c => c.Result.Tells.Any(t => t.Kind == kind && t.WasFound));
+                Console.WriteLine("| " + kind + " | " + with.Count + " | " + found.Count + " | " + cited + " | " +
+                    (found.Count == 0 ? "none" : Text(found.Average(f => f.Cost))) + " |");
+            }
+
+            Console.WriteLine();
+        }
+
+        /// <summary>What happens to a player with less Pressure, or one who never takes a plate of an ordinary bag.</summary>
+        private static void PrintBalance(GameRules rules, int cases)
+        {
+            Console.WriteLine("| Player | Pressure for each passenger | Cases | Wrong stamps | Pressure used |");
+            Console.WriteLine("|---|---|---|---|---|");
+            foreach (int pressure in new[] { 11, 10, 9, 8 })
+            {
+                Row("Sensible", Care.Sensible, pressure);
+            }
+
+            Row("Never takes a plate of an ordinary bag", Care.WithoutPlates, 11);
+            Console.WriteLine();
+
+            void Row(string player, Care care, int pressure)
+            {
+                IReadOnlyList<SolvedCase> played = FairnessAudit.Play(rules, cases, care, pressure);
+                double wrong = 100.0 * played.Count(c => !c.Result.WasRight) / played.Count;
+                Console.WriteLine("| " + player + " | " + pressure + " | " + played.Count + " | " + Text(wrong) + "% | " + Text(played.Average(c => c.Spent)) + " |");
+            }
+        }
+
+        private static void PrintDisagreements(IReadOnlyList<Disagreement> all)
+        {
+            Console.WriteLine(all.Count + " disagreements between the solver and the game.");
+            foreach (IGrouping<int, Disagreement> point in all.GroupBy(d => d.Point).OrderBy(g => g.Key))
+            {
+                Console.WriteLine("Contract point " + point.Key + ": " + point.Count() + ". The first ones:");
+                foreach (Disagreement one in point.Take(MostShown))
+                {
+                    Console.WriteLine("  " + one);
+                }
+            }
+        }
+
+        private static string Text(double number) => number.ToString("0.0", CultureInfo.InvariantCulture);
+    }
+}
