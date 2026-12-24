@@ -29,6 +29,7 @@ namespace HaltNine.Stage
         private readonly FrameMeter _meter = new FrameMeter();
         private readonly string[] _lines = new string[5];
         private GameRules _rules = null!;
+        private VoxelPalette _palette = null!;
         private Transform _suitcase = null!;
         private MeshFilter _letters = null!;
         private Bounds _view;
@@ -43,6 +44,7 @@ namespace HaltNine.Stage
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             _rules = LoadedContent.Load().Rules;
+            _palette = new VoxelPalette(_rules.Materials);
             _letterId = IdOf(LetterMaterial);
             _sameRun = DeviceChecks.PlaysTheSameRun();
             _savesWork = DeviceChecks.SavesSurviveStorage(_rules);
@@ -68,6 +70,8 @@ namespace HaltNine.Stage
                 WritePlate();
             }
         }
+
+        private void OnDestroy() => _palette.Dispose();
 
         private void BuildSuitcase()
         {
@@ -126,7 +130,7 @@ namespace HaltNine.Stage
 
             VoxelVolume letters = PixelLettering.Build(_lines, PlateColumns, _letterId);
             _letters.sharedMesh = VoxelMeshBuilder.Build(
-                letters, _rules.Materials, LetterMetres, new Vector3(letters.SizeX / 2f, letters.SizeY, 0f));
+                letters, _palette, LetterMetres, new Vector3(letters.SizeX / 2f, letters.SizeY, 0f));
         }
 
         private static string NameOf(FoldPosture posture) => posture switch
@@ -156,7 +160,7 @@ namespace HaltNine.Stage
         {
             var result = new GameObject(objectName, typeof(MeshFilter), typeof(MeshRenderer));
             result.transform.SetParent(transform, false);
-            result.GetComponent<MeshFilter>().sharedMesh = VoxelMeshBuilder.Build(volume, _rules.Materials, voxelMetres, pivot);
+            result.GetComponent<MeshFilter>().sharedMesh = VoxelMeshBuilder.Build(volume, _palette, voxelMetres, pivot);
             result.GetComponent<MeshRenderer>().sharedMaterial = voxelMaterial;
             return result;
         }

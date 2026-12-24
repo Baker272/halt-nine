@@ -12,6 +12,7 @@ import sys
 
 import people
 import recipes
+import signs
 from haltvox import figure
 from haltvox.vox import to_vox
 from haltvox.checks import problems_in
@@ -19,6 +20,7 @@ from haltvox.volume import ROOT
 
 MODELS = ROOT / "content" / "models"
 RIGS = ROOT / "content" / "rigs"
+SIGNS = ROOT / "assets-src" / "signs" / "png"
 
 
 def _modules(package):
@@ -35,10 +37,12 @@ class _Part:
 
 
 def build_all():
-    """Every model as name to (recipe, volume), and every rig as name to its list of parts."""
-    built, rigs, hung = {}, {}, {}
+    """Every model as name to (recipe, volume), every rig as name to its parts, and what is wrong."""
+    built, rigs, hung, worn, problems = {}, {}, {}, [], []
     for name, recipe in _modules(recipes):
         built[name] = (recipe, recipe.build())
+        if hasattr(recipe, "WORN"):
+            worn.append((name, *recipe.WORN))
         if hasattr(recipe, "PARENT"):
             hung.setdefault(recipe.PARENT, []).append((name, recipe.HANGS))
 
@@ -52,12 +56,18 @@ def build_all():
 
     for person, recipe in _modules(people):
         parts = []
-        for part, volume, parent, joint, pivot, turns in recipe.parts():
+        made = recipe.parts()
+        problems += figure.stance_problems(person, made)
+        for part, volume, parent, joint, pivot, turns in made:
             model = f"person_{person}_{part}"
             built[model] = (_Part, volume)
             parts.append(_part(part, model, parent, joint, pivot, turns))
         rigs[person] = parts
-    return dict(sorted(built.items())), rigs
+    # Every hat and face mark, hung on one head. The screen takes the ones the case names.
+    face = [{"name": "head", "model": "model.person_porter_head"}]
+    face += [_part(part, model, "head", joint, pivot, turns) for model, part, joint, pivot, turns in worn]
+    rigs["face"] = face
+    return dict(sorted(built.items())), rigs, problems
 
 
 def _part(name, model, parent, joint, pivot, turns):
@@ -79,6 +89,8 @@ def outputs(built, rigs):
         ]
         facts = {"id": f"model.{name}", "voxel_mm": recipe.VOXEL_MM, "spaces": spaces}
         yield MODELS / f"{name}.json", (json.dumps(facts, indent=2) + "\n").encode()
+    for name in sorted(signs.SIGNS):
+        yield SIGNS / f"{name}.png", signs.png(name)
     for name, parts in sorted(rigs.items()):
         # One line a part, so a change reads well in a diff.
         lines = ",\n".join(f"    {json.dumps(part)}" for part in parts)
@@ -90,8 +102,8 @@ def main():
     parser.add_argument("--check", action="store_true")
     check = parser.parse_args().check
 
-    built, rigs = build_all()
-    broken = problems_in(built)
+    built, rigs, broken = build_all()
+    broken += problems_in(built)
     for problem in broken:
         print(problem, file=sys.stderr)
     if broken:
@@ -100,13 +112,14 @@ def main():
     if not check:
         MODELS.mkdir(parents=True, exist_ok=True)
         RIGS.mkdir(parents=True, exist_ok=True)
+        SIGNS.mkdir(parents=True, exist_ok=True)
         for path, data in expected.items():
             path.write_bytes(data)
         print(f"Wrote {len(expected)} files.")
         return 0
 
     problems = [f"{p.name} is out of date" for p, data in expected.items() if not p.exists() or p.read_bytes() != data]
-    stored = set(MODELS.glob("*")) | set(RIGS.glob("*"))
+    stored = set(MODELS.glob("*")) | set(RIGS.glob("*")) | set(SIGNS.glob("*"))
     problems += [f"{p.name} has no recipe" for p in sorted(stored - expected.keys())]
     for problem in problems:
         print(problem, file=sys.stderr)
