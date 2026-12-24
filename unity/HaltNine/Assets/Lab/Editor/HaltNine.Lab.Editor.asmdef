@@ -1,0 +1,7 @@
+{
+  "name": "HaltNine.Lab.Editor",
+  "rootNamespace": "HaltNine.Lab.Editor",
+  "references": ["HaltNine.Lab", "HaltNine.Voxel", "HaltNine.Voxel.Editor"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

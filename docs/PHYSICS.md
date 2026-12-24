@@ -77,7 +77,7 @@ Unity's skill index has no guide for designing physics, only `fix-3d-physics-col
 
 ### 3.2 Stepping
 
-- `Physics.simulationMode = SimulationMode.Script`, set once at start, and one place calls `Physics.Simulate`.
+- `Physics.simulationMode = SimulationMode.Script`, set once at start, and one place calls `Physics.Simulate`: the `StepLoop`. There is only ever one, in the scene that holds the desk. A second one reports an error and switches itself off.
 - Fixed step of 1/60 s. At most 2 steps in a frame, then drop the rest.
 - **No step at all while every body sleeps and no landing is running.** The game is turn-based and sits still most of the time, so physics should cost nothing most of the time. This matters most for the 20 minute heat test.
 - Checked on the Mac: `Rigidbody.interpolation` does not smooth motion evenly under script stepping at 120 Hz. So a step is as long as a frame, down to 1/120 s, and the cap stays.
@@ -106,7 +106,7 @@ These sit inside Master 15. The main thread has 6 ms for everything.
 | Physics on the main thread while something moves | 0.5 ms | 1.0 ms | 1.0 ms | 1.5 ms |
 | Physics while nothing moves | 0 | 0 | 0 | 0 |
 | Bodies awake at once | 32 | 64 | 128 | 256 |
-| Offcut pool | 24 | 48 | 128 | 256 |
+| Offcut pool | 24 | 80 | 128 | 256 |
 | Offcuts collide with each other | No | Yes | Yes | Yes |
 | Snow, steam and dust particles | 400 | 1,200 | 4,000 | 12,000 |
 | Particles collide with the world | No | No | Planes only | Yes |

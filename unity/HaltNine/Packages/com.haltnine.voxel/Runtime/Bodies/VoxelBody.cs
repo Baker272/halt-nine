@@ -30,18 +30,31 @@ namespace HaltNine.Voxel.Bodies
         public static Rigidbody Add(
             GameObject target, VoxelVolume shape, MassMoment moment, int mostBoxes, int voxelMillimetres, Vector3 pivot, string soundSet)
         {
-            float metres = voxelMillimetres / 1000f;
-            PhysicsMaterial feel = SurfaceFeel.Of(soundSet);
-            List<VoxelBox> boxes = ColliderBoxes.Build(shape, mostBoxes);
-            foreach (VoxelBox box in boxes)
-            {
-                SetBox(target.AddComponent<BoxCollider>(), box, pivot, metres, feel);
-            }
-
+            SetShape(target, shape, mostBoxes, voxelMillimetres, pivot, soundSet);
             Rigidbody body = target.TryGetComponent(out Rigidbody existing) ? existing : target.AddComponent<Rigidbody>();
             SetWeight(body, moment, new Vector3(shape.SizeX, shape.SizeY, shape.SizeZ), voxelMillimetres, pivot);
             body.interpolation = RigidbodyInterpolation.None;
             return body;
+        }
+
+        /// <summary>
+        /// Fits the boxes to another shape, for example when the front of the bag came off. Wake the
+        /// pieces afterwards.
+        /// </summary>
+        public static void SetShape(GameObject target, VoxelVolume shape, int mostBoxes, int voxelMillimetres, Vector3 pivot, string soundSet)
+        {
+            PhysicsMaterial feel = SurfaceFeel.Of(soundSet);
+            List<VoxelBox> boxes = ColliderBoxes.Build(shape, mostBoxes);
+            BoxCollider[] colliders = target.GetComponents<BoxCollider>();
+            for (int i = 0; i < Mathf.Max(boxes.Count, colliders.Length); i++)
+            {
+                BoxCollider collider = i < colliders.Length ? colliders[i] : target.AddComponent<BoxCollider>();
+                collider.enabled = i < boxes.Count;
+                if (collider.enabled)
+                {
+                    SetBox(collider, boxes[i], pivot, voxelMillimetres / 1000f, feel);
+                }
+            }
         }
 
         /// <summary>Changes the weight of a body, for example after the bag was weighed.</summary>

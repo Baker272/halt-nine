@@ -42,7 +42,8 @@ namespace Halt.Bots.Solver
         /// <summary>Plays full runs, one per seed from 0, until there are at least this many cases.</summary>
         public static FairnessAudit Run(GameRules rules, int cases)
         {
-            FairnessAudit[] parts = Seeds(rules, cases).Select(seed => PlayRun(seed, rules)).ToArray();
+            var catalogue = new Catalogue(rules);
+            FairnessAudit[] parts = Seeds(rules, cases).Select(seed => PlayRun(seed, rules, catalogue)).ToArray();
             return new FairnessAudit(
                 parts.SelectMany(p => p.Sensible).ToList(),
                 parts.SelectMany(p => p.Thorough).ToList(),
@@ -50,13 +51,16 @@ namespace Halt.Bots.Solver
         }
 
         /// <summary>Plays the same runs once with one kind of solver. For balance reports.</summary>
-        public static IReadOnlyList<SolvedCase> Play(GameRules rules, int cases, Care care, int? pressurePerPassenger = null) =>
-            Seeds(rules, cases).SelectMany(seed =>
+        public static IReadOnlyList<SolvedCase> Play(GameRules rules, int cases, Care care, int? pressurePerPassenger = null)
+        {
+            var catalogue = new Catalogue(rules);
+            return Seeds(rules, cases).SelectMany(seed =>
             {
                 var solved = new List<SolvedCase>();
-                PlayDays(seed, rules, run => solved.AddRange(new CaseSolver(care, pressurePerPassenger).PlayTrain(run)));
+                PlayDays(seed, rules, run => solved.AddRange(new CaseSolver(catalogue, care, pressurePerPassenger).PlayTrain(run)));
                 return solved;
             }).ToList();
+        }
 
         /// <summary>True when the game accepts these facts as proof of that tell.</summary>
         public static bool Proves(Finding finding, Tell tell)
@@ -71,7 +75,7 @@ namespace Halt.Bots.Solver
                 (against.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(finding.Wrong)));
         }
 
-        private static FairnessAudit PlayRun(ulong seed, GameRules rules)
+        private static FairnessAudit PlayRun(ulong seed, GameRules rules, Catalogue catalogue)
         {
             var sensible = new List<SolvedCase>();
             var thorough = new List<SolvedCase>();
@@ -79,12 +83,12 @@ namespace Halt.Bots.Solver
             PlayDays(seed, rules, run =>
             {
                 Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), rules);
-                IReadOnlyList<SolvedCase> train = new CaseSolver(Care.Sensible).PlayTrain(run);
+                IReadOnlyList<SolvedCase> train = new CaseSolver(catalogue, Care.Sensible).PlayTrain(run);
                 foreach (SolvedCase solved in train)
                 {
                     sensible.Add(solved);
                     CheckStamp(solved, Report(solved));
-                    SolvedCase whole = LookAtEverything(copy, solved);
+                    SolvedCase whole = LookAtEverything(copy, solved, catalogue);
                     thorough.Add(whole);
                     CheckTells(whole, Report(whole));
                     if (whole != solved)
@@ -120,11 +124,11 @@ namespace Halt.Bots.Solver
         }
 
         /// <summary>Someone in whom the solver found nothing was looked at with every tool the first time already.</summary>
-        private static SolvedCase LookAtEverything(Simulation copy, SolvedCase first)
+        private static SolvedCase LookAtEverything(Simulation copy, SolvedCase first, Catalogue catalogue)
         {
             if (first.Findings.Count > 0)
             {
-                return new CaseSolver(Care.Thorough).PlayNext(copy);
+                return new CaseSolver(catalogue, Care.Thorough).PlayNext(copy);
             }
 
             Do(copy, new CallNextPassenger());
@@ -153,6 +157,11 @@ namespace Halt.Bots.Solver
             foreach (Tell tell in tells.Where(t => !solved.Findings.Any(f => Proves(f, t))))
             {
                 report(5, "The solver could not find " + tell.Kind + " at " + tell.Fact.Ref + " from the rulebook.");
+            }
+
+            if (solved.Lean is { GameAgrees: false })
+            {
+                report(5, "The solver expects the bag to lean another way than the game says.");
             }
 
             foreach (Finding cited in solved.Cited.Where(f => tells.Any(t => Proves(f, t) && !t.WasFound)))

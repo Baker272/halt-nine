@@ -55,7 +55,7 @@ namespace Halt.Tests
         {
             for (ulong seed = 0; seed < 6; seed++)
             {
-                IReadOnlyList<SolvedCase> solved = new CaseSolver(Care.Thorough).PlayTrain(TestRules.AtTheDesk(seed, RealContent.Rules));
+                IReadOnlyList<SolvedCase> solved = new CaseSolver(new Catalogue(RealContent.Rules), Care.Thorough).PlayTrain(TestRules.AtTheDesk(seed, RealContent.Rules));
                 Simulation careless = TestRules.AtTheDesk(seed, RealContent.Rules);
                 foreach (SolvedCase right in solved)
                 {
@@ -66,6 +66,18 @@ namespace Halt.Tests
                     Assert.All(right.Findings, f => Assert.Contains(wrong.Tells, t => FairnessAudit.Proves(f, t)));
                 }
             }
+        }
+
+        /// <summary>
+        /// A gap of 20% means that the best limit on the lean sorts honest and careful people of one
+        /// bag model right in 60 of 100 tries, where a coin gets 50.
+        /// </summary>
+        [Fact]
+        public void A_careful_smugglers_bag_leans_like_an_honest_one()
+        {
+            List<LeanSpread> compared = LeanSpread.Of(_audit.Thorough).Where(b => b.Rows.Count > 0).ToList();
+            Assert.NotEmpty(compared);
+            Assert.All(compared.SelectMany(b => b.Rows), r => Assert.InRange(r.Gap, 0, 0.2));
         }
 
         [Fact]
