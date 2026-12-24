@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Halt.Core;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Flow;
 using Halt.Core.Saves;
 using Halt.Core.Serialization;
@@ -33,7 +34,7 @@ namespace Halt.Tests
         public void Refused_commands_are_not_saved()
         {
             GameSession session = SessionAfter(6);
-            Assert.Equal(1 + 4, session.ToSave().CommandCount);
+            Assert.Equal(1 + (4 * 2), session.ToSave().CommandCount);
         }
 
         [Fact]
@@ -141,7 +142,7 @@ namespace Halt.Tests
             slot.SaveCheckpoint(session);
             for (int i = 0; i < 4; i++)
             {
-                session.Execute(new CallNextPassenger());
+                Step(session);
                 slot.SaveCheckpoint(session);
             }
 
@@ -174,7 +175,7 @@ namespace Halt.Tests
                     done = 0;
                     for (int i = 1; i <= 4; i++)
                     {
-                        session.Execute(new CallNextPassenger());
+                        Step(session);
                         slot.Save(session);
                         done = i;
                         slot.SaveCheckpoint(session);
@@ -198,7 +199,7 @@ namespace Halt.Tests
                 var slot = new SaveSlot(new DiskSaveStorage(folder), Slot);
                 GameSession session = SessionAfter(1);
                 slot.SaveCheckpoint(session);
-                session.Execute(new CallNextPassenger());
+                Step(session);
                 slot.Save(session);
                 Assert.Equal(session.StateHash(), slot.Load(TestRules.Default())!.Session.StateHash());
                 Assert.Equal(new[] { Current }, Array.ConvertAll(Directory.GetFiles(folder), f => Path.GetFileName(f)!));
@@ -228,10 +229,17 @@ namespace Halt.Tests
             session.Execute(new OpenPlatform());
             for (int i = 0; i < commands; i++)
             {
-                session.Execute(new CallNextPassenger());
+                Step(session);
             }
 
             return session;
+        }
+
+        /// <summary>Calls and stamps one passenger, which is refused once nobody is left.</summary>
+        private static void Step(GameSession session)
+        {
+            session.Execute(new CallNextPassenger());
+            session.Execute(new Stamp(Verdict.Pass));
         }
 
         private sealed class KilledException : Exception

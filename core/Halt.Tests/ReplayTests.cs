@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Halt.Core;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
 using Halt.Core.Rules;
@@ -25,7 +26,7 @@ namespace Halt.Tests
         {
             var known = new Dictionary<int, ulong>
             {
-                [6] = 0xe0aae216d8a4cb7dUL,
+                [7] = 0x5847425f43fd9c2dUL,
             };
             Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
         }
@@ -33,9 +34,9 @@ namespace Halt.Tests
         [Fact]
         public void A_rule_that_fails_halfway_stops_the_run()
         {
-            // Rules without a desk stand in for a bug that throws after the phase has changed.
+            // Rules without materials stand in for a bug that throws after the phase has changed.
             GameRules good = TestRules.Default();
-            var broken = new GameRules(null!, good.Board, good.Materials, good.Models, good.Seals, good.ContentHash);
+            var broken = new GameRules(good.Desk, good.World, good.Board, null!, good.Models, good.Seals, good.ContentHash);
             Simulation run = Simulation.StartRun(1, broken);
             Assert.Throws<NullReferenceException>(() => run.Execute(new OpenPlatform()));
             Assert.Throws<InvalidOperationException>(() => run.Execute(new OpenPlatform()));
@@ -49,11 +50,11 @@ namespace Halt.Tests
             {
                 Simulation first = TestRules.AtTheDesk(seed);
                 Simulation second = TestRules.AtTheDesk(seed);
-                for (int step = 0; step < 6; step++)
+                for (int step = 0; step < 4; step++)
                 {
                     Assert.Equal(first.StateHash(), second.StateHash());
-                    first.Execute(new CallNextPassenger());
-                    second.Execute(new CallNextPassenger());
+                    TestRules.Process(first);
+                    TestRules.Process(second);
                 }
             }
         }
@@ -71,8 +72,8 @@ namespace Halt.Tests
             run.Execute(new CallNextPassenger());
             Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Default());
             Assert.Equal(run.StateHash(), copy.StateHash());
-            run.Execute(new CallNextPassenger());
-            copy.Execute(new CallNextPassenger());
+            run.Execute(new Stamp(Verdict.Pass));
+            copy.Execute(new Stamp(Verdict.Pass));
             Assert.Equal(run.StateHash(), copy.StateHash());
         }
     }

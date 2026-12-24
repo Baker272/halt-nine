@@ -7,9 +7,12 @@ using System.Reflection;
 using Halt.Core.Areas;
 using Halt.Core.Board;
 using Halt.Core.Commands;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
 using Halt.Core.State;
+using Halt.Core.Voxels;
 using Xunit;
 
 namespace Halt.Tests
@@ -24,6 +27,8 @@ namespace Halt.Tests
         {
             typeof(AreaId), typeof(StatePart), typeof(Phase), typeof(Suit), typeof(RollPurpose),
             typeof(BoardStage), typeof(PatternKind), typeof(ScoreStepKind),
+            typeof(PassengerType), typeof(Verdict), typeof(TellKind), typeof(DocumentKind), typeof(Reply),
+            typeof(FactSource), typeof(FactField), typeof(FactKind), typeof(FaceDirection),
         };
 
         [Fact]

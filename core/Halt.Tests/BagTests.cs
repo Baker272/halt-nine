@@ -1,0 +1,142 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Halt.Core.Desk.Bags;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Randomness;
+using Halt.Core.Rules;
+using Halt.Core.Voxels;
+using Halt.Core.World;
+using Xunit;
+
+namespace Halt.Tests
+{
+    public class BagTests
+    {
+        private static GameRules Rules => RealContent.Rules;
+
+        private static byte Panel => Rules.Materials.ByKey(Rules.Desk.PanelMaterial).Id;
+
+        public static IEnumerable<object[]> Bags() => RealContent.Rules.Bags.Select(b => new object[] { b.Id });
+
+        /// <summary>Nothing about a bag may tell whether a hiding place is in use until someone looks inside.</summary>
+        [Theory]
+        [MemberData(nameof(Bags))]
+        public void Hiding_places_stay_out_of_sight_and_open_rooms_come_into_view(string bagId)
+        {
+            BagInterior interior = BagInterior.Of(Rules.ModelById(bagId), Panel);
+            Assert.True(interior.HidingRooms.Count >= 2);
+
+            // Fill every room with a lump, so that reaching a room shows.
+            VoxelVolume closed = interior.Volume.Clone();
+            foreach (VoxelBox room in interior.HidingRooms.Concat(interior.Rooms))
+            {
+                Assert.False(room.IsEmpty);
+                closed.Fill(room, Panel);
+            }
+
+            VoxelVolume opened = closed.Clone();
+            foreach (VoxelBox room in interior.Rooms)
+            {
+                opened.Fill(BagInterior.LidOf(room), VoxelVolume.Air);
+            }
+
+            var outside = new Exposure(closed);
+            var inside = new Exposure(opened);
+            Assert.All(interior.Rooms, room => Assert.Equal(0, outside.CountExposed(room)));
+            Assert.All(interior.Rooms, room => Assert.True(inside.CountExposed(room) > 0));
+            Assert.All(interior.HidingRooms, room => Assert.Equal(0, outside.CountExposed(room)));
+            Assert.All(interior.HidingRooms, room => Assert.Equal(0, inside.CountExposed(room)));
+        }
+
+        [Fact]
+        public void Every_forbidden_thing_can_hide_somewhere_and_every_bag_can_hide_several()
+        {
+            List<GoodsDefinition> forbidden = Rules.World.Goods.Where(g => g.Contraband != ContrabandClass.None).ToList();
+            ILookup<string, string> fits = (
+                from bag in Rules.Bags
+                from room in BagInterior.Of(bag, Panel).HidingRooms
+                from goods in forbidden
+                where Packer.PackHidden(room, goods, RandomStream.Create(1, 1)) != null
+                select (bag.Id, goods.Term.Id)).Distinct().ToLookup(p => p.Item1, p => p.Item2);
+            Assert.All(forbidden, g => Assert.Contains(fits, bag => bag.Contains(g.Term.Id)));
+            Assert.All(Rules.Bags, bag => Assert.True(fits[bag.Id].Count() >= 3, bag.Id));
+        }
+
+        [Fact]
+        public void Packed_things_never_overlap_and_all_show_from_the_front()
+        {
+            for (int id = 1; id <= 100; id++)
+            {
+                PersonRecord person = Person(id);
+                var bag = new BagContents(person.Bag, Rules);
+                Assert.NotEmpty(person.Bag.Items);
+                VoxelVolume opened = bag.Opened(bag.Whole);
+                var exposure = new Exposure(opened);
+                var front = new SurfaceView(opened, FaceDirection.Toward);
+                for (int i = 0; i < person.Bag.Items.Count; i++)
+                {
+                    VoxelBox box = bag.BoxOf(i);
+                    VoxelVolume alone = Turns.Turned(Rules.World.GoodsById(person.Bag.Items[i].GoodsId).Model.Volume, person.Bag.Items[i].Turn);
+                    Assert.Equal(alone.CountSolid(), bag.Whole.CountSolid(box));
+                    Assert.Contains(Cells(box), at => front.Depth(at.X, at.Y) >= box.LowZ && front.Depth(at.X, at.Y) < box.HighZ);
+                    Assert.True(bag.CanRecognise(i, exposure));
+                }
+            }
+        }
+
+        [Fact]
+        public void Turning_keeps_every_voxel_and_never_mirrors()
+        {
+            // An L with one odd voxel looks different from its mirror image from every side.
+            var shape = new VoxelVolume(3, 4, 5);
+            shape.Fill(new VoxelBox(0, 0, 0, 3, 1, 1), 1);
+            shape.Fill(new VoxelBox(0, 0, 0, 1, 4, 1), 2);
+            shape.Fill(new VoxelBox(0, 0, 0, 1, 1, 5), 3);
+            for (int turn = 0; turn < Turns.Count; turn++)
+            {
+                VoxelVolume turned = Turns.Turned(shape, turn);
+                Assert.Equal((turned.SizeX, turned.SizeY, turned.SizeZ), Turns.SizeOf(shape, turn));
+                Assert.Equal(shape.CountSolid(), turned.CountSolid());
+
+                // The three arms point along the same corner, so their directions give the handedness.
+                Assert.Equal(1, Handedness(Arm(turned, 1), Arm(turned, 2), Arm(turned, 3)));
+            }
+        }
+
+        [Fact]
+        public void The_view_of_a_closed_bag_says_nothing_about_its_inside()
+        {
+            var empty = new BagOnDesk(1, new BagRecord("model.suitcase_oxblood", Array.Empty<PackedItem>()), Rules);
+            PersonRecord packed = Enumerable.Range(1, 100).Select(Person).First(p => p.Bag.ModelId == "model.suitcase_oxblood");
+            var full = new BagOnDesk(2, packed.Bag, Rules);
+            Assert.Equal(empty.Seen(false, Array.Empty<BagCut>()), full.Seen(false, Array.Empty<BagCut>()));
+            Assert.NotEqual(empty.Seen(true, Array.Empty<BagCut>()), full.Seen(true, Array.Empty<BagCut>()));
+        }
+
+        private static PersonRecord Person(int id) =>
+            CaseBuilder.Build(id, PassengerType.Clean, Calendar.DateOfDay(1), RandomStream.Create((ulong)id, 1), Rules);
+
+        private static IEnumerable<(int X, int Y)> Cells(VoxelBox box) =>
+            Enumerable.Range(box.LowY, box.HighY - box.LowY).SelectMany(y => Enumerable.Range(box.LowX, box.HighX - box.LowX).Select(x => (x, y)));
+
+        /// <summary>The direction in which the arm of this material leaves the shared corner.</summary>
+        private static int[] Arm(VoxelVolume volume, byte material)
+        {
+            var all = (from z in Enumerable.Range(0, volume.SizeZ)
+                       from y in Enumerable.Range(0, volume.SizeY)
+                       from x in Enumerable.Range(0, volume.SizeX)
+                       where volume[x, y, z] != VoxelVolume.Air
+                       select (P: new[] { x, y, z }, M: volume[x, y, z])).ToList();
+
+            // The corner is the one voxel that shares two coordinates with every other one.
+            int[] corner = all.Select(a => a.P).Single(c => all.All(o => Enumerable.Range(0, 3).Count(i => o.P[i] == c[i]) >= 2));
+            int[] end = all.First(a => a.M == material && !a.P.SequenceEqual(corner)).P;
+            return Enumerable.Range(0, 3).Select(i => Math.Sign(end[i] - corner[i])).ToArray();
+        }
+
+        private static int Handedness(int[] a, int[] b, int[] c) =>
+            (a[0] * ((b[1] * c[2]) - (b[2] * c[1]))) - (a[1] * ((b[0] * c[2]) - (b[2] * c[0]))) + (a[2] * ((b[0] * c[1]) - (b[1] * c[0])));
+    }
+}

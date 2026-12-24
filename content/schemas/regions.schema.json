@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Regions that issue passports",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "regions"
+  ],
+  "properties": {
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "seal_shape",
+          "closed_weekday",
+          "serial_multiple"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^region\\."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seal_shape": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^shape\\."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "closed_weekday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "serial_multiple": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 9,
+            "description": "The digits of a real serial number add up to a multiple of this"
+          }
+        }
+      }
+    }
+  }
+}

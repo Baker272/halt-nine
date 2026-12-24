@@ -1,5 +1,11 @@
 {
   "pressure_per_passenger": 11,
-  "call_passenger_cost": 2,
-  "passengers_by_circuit": [4, 5, 5, 6, 6, 6]
+  "passengers_by_circuit": [4, 5, 5, 6, 6, 6],
+  "costs": {"call": 2, "weigh": 1, "open_bag": 1, "xray": 3, "cut": 2, "ask": 1},
+  "weight_allowance_grams": 100,
+  "panel_material": "lining_linen",
+  "belongings": [2, 5],
+  "evidence_value": [4, 7],
+  "coin_value": [4, 6],
+  "value_bonus_by_circuit": [0, 0, 1, 1, 2, 2]
 }

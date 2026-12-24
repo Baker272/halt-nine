@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Halt.Core.Desk;
 
 namespace Halt.Content
 {
@@ -88,6 +89,50 @@ namespace Halt.Content
 
             return result;
         }
+
+        /// <summary>A pair of numbers, low then high.</summary>
+        public NumberRange Range(string name, int min, int max)
+        {
+            IReadOnlyList<int> ends = Numbers(name, 2, min, max);
+            if (ends[1] >= ends[0])
+            {
+                return new NumberRange(ends[0], ends[1]);
+            }
+
+            Report("\"" + name + "\" must go from low to high.");
+            return new NumberRange(ends[0], ends[0]);
+        }
+
+        /// <summary>The texts in a list that must not be empty.</summary>
+        public IReadOnlyList<string> Texts(string name)
+        {
+            var result = new List<string>();
+            JsonValue? value = Find(name, JsonKind.List, required: true);
+            if (value != null)
+            {
+                foreach (JsonValue item in value.Items)
+                {
+                    if (item.Kind != JsonKind.Text || item.Text.Trim().Length == 0)
+                    {
+                        Report(item.Line, "\"" + name + "\" may only hold texts that are not empty.");
+                        continue;
+                    }
+
+                    result.Add(item.Text);
+                }
+
+                if (value.Items.Count == 0)
+                {
+                    Report(value.Line, "\"" + name + "\" needs at least one entry.");
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>An object inside this one.</summary>
+        public ObjectReader Object(string name) =>
+            new ObjectReader(Find(name, JsonKind.Object, required: true) ?? new JsonValue(JsonKind.Object, _source.Line), _file, _problems);
 
         /// <summary>The objects in a list that must not be empty.</summary>
         public IReadOnlyList<ObjectReader> Objects(string name)

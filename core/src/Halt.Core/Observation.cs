@@ -18,7 +18,7 @@ namespace Halt.Core
             Day = state.Flow.Day;
             Circuit = state.Flow.Circuit;
             Phase = state.Flow.Phase;
-            Desk = new DeskView(state.Desk);
+            Desk = new DeskView(state, rules);
             Flaps = new FlapsView(state.Flaps);
             Board = new BoardView(state, rules);
         }

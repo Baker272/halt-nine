@@ -1,0 +1,16 @@
+{
+  "purposes": [
+    {"id": "purpose.lamp_repairs", "name": "lamp repairs", "work": true},
+    {"id": "purpose.boiler_fitting", "name": "boiler fitting", "work": true},
+    {"id": "purpose.sign_painting", "name": "sign painting", "work": true},
+    {"id": "purpose.clock_mending", "name": "clock mending", "work": true},
+    {"id": "purpose.track_inspection", "name": "track inspection", "work": true},
+    {"id": "purpose.bakery_work", "name": "bakery work", "work": true},
+    {"id": "purpose.family_visit", "name": "a family visit", "work": false},
+    {"id": "purpose.wedding", "name": "a wedding", "work": false},
+    {"id": "purpose.funeral", "name": "a funeral", "work": false},
+    {"id": "purpose.choir_contest", "name": "a choir contest", "work": false},
+    {"id": "purpose.house_sale", "name": "a house sale", "work": false},
+    {"id": "purpose.old_friend", "name": "seeing an old friend", "work": false}
+  ]
+}

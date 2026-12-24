@@ -3,15 +3,129 @@
   "title": "Desk rules",
   "type": "object",
   "additionalProperties": false,
-  "required": ["pressure_per_passenger", "call_passenger_cost", "passengers_by_circuit"],
+  "required": [
+    "pressure_per_passenger",
+    "passengers_by_circuit",
+    "costs",
+    "weight_allowance_grams",
+    "panel_material",
+    "belongings",
+    "evidence_value",
+    "coin_value",
+    "value_bonus_by_circuit"
+  ],
   "properties": {
-    "pressure_per_passenger": { "type": "integer", "minimum": 1, "maximum": 1000 },
-    "call_passenger_cost": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "pressure_per_passenger": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
     "passengers_by_circuit": {
       "type": "array",
       "minItems": 6,
       "maxItems": 6,
-      "items": { "type": "integer", "minimum": 1, "maximum": 20 }
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20
+      }
+    },
+    "costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "call",
+        "weigh",
+        "open_bag",
+        "xray",
+        "cut",
+        "ask"
+      ],
+      "properties": {
+        "call": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "weigh": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "open_bag": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "xray": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "cut": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "ask": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "description": "In Pressure"
+    },
+    "weight_allowance_grams": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "How far a waybill may be off"
+    },
+    "panel_material": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Key of the voxel material that closes off compartments in bags"
+    },
+    "belongings": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "description": "Fewest and most things in a bag"
+    },
+    "evidence_value": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      }
+    },
+    "coin_value": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      }
+    },
+    "value_bonus_by_circuit": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000
+      }
     }
   }
 }

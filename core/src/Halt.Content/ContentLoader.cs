@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.Text;
 using Halt.Core.Board;
 using Halt.Core.Desk;
-using Halt.Core.Flow;
 using Halt.Core.Rules;
 using Halt.Core.Serialization;
 using Halt.Core.Voxels;
+using Halt.Core.World;
 
 namespace Halt.Content
 {
@@ -41,6 +41,7 @@ namespace Halt.Content
             Dictionary<string, string>? strings = null;
             var seals = new List<SealDefinition>();
             var models = new List<ModelDefinition>();
+            var world = new WorldReader();
             foreach (string path in paths)
             {
                 if (path.EndsWith(VoxEnding, StringComparison.Ordinal))
@@ -58,7 +59,7 @@ namespace Halt.Content
 
                 if (path == DeskRulesPath)
                 {
-                    desk = ReadDeskRules(new ObjectReader(root, path, problems));
+                    desk = DeskRulesReader.Read(new ObjectReader(root, path, problems));
                 }
                 else if (path == BoardRulesPath)
                 {
@@ -71,6 +72,10 @@ namespace Halt.Content
                 else if (path == StringsPath)
                 {
                     strings = ReadStrings(root, path, problems);
+                }
+                else if (path.StartsWith(WorldReader.Folder, StringComparison.Ordinal))
+                {
+                    world.Read(path, new ObjectReader(root, path, problems));
                 }
                 else if (path.StartsWith(SealsFolder, StringComparison.Ordinal))
                 {
@@ -94,12 +99,36 @@ namespace Halt.Content
             RequireFile(BoardRulesPath, files, problems);
             RequireFile(MaterialsPath, files, problems);
             RequireFile(StringsPath, files, problems);
-            if (problems.Count > 0 || desk == null || board == null || materials == null || strings == null)
+            foreach (string path in WorldReader.Paths)
+            {
+                RequireFile(path, files, problems);
+            }
+
+            WorldDefinition? builtWorld = materials == null || problems.Count > 0 ? null : world.Build(models, materials);
+            if (desk != null && materials != null && !HasMaterial(materials, desk.PanelMaterial))
+            {
+                problems.Add(DeskRulesPath + ":1: There is no material \"" + desk.PanelMaterial + "\".");
+            }
+
+            if (problems.Count > 0 || desk == null || builtWorld == null || board == null || materials == null || strings == null)
             {
                 throw new ContentException(problems);
             }
 
-            return new GameContent(new GameRules(desk, board, materials, models, seals, HashRules(paths, files)), strings);
+            return new GameContent(new GameRules(desk, builtWorld, board, materials, models, seals, HashRules(paths, files)), strings);
+        }
+
+        private static bool HasMaterial(MaterialTable materials, string key)
+        {
+            try
+            {
+                materials.ByKey(key);
+                return true;
+            }
+            catch (KeyNotFoundException)
+            {
+                return false;
+            }
         }
 
         private static JsonValue? Parse(string path, string text, List<string> problems)
@@ -126,15 +155,6 @@ namespace Halt.Content
             {
                 problems.Add(path + ":1: The file is missing.");
             }
-        }
-
-        private static DeskRules ReadDeskRules(ObjectReader reader)
-        {
-            int pressure = reader.Number("pressure_per_passenger", 1, 1000);
-            int callCost = reader.Number("call_passenger_cost", 0, 1000);
-            IReadOnlyList<int> passengers = reader.Numbers("passengers_by_circuit", RunLayout.Circuits, 1, 20);
-            reader.Finish();
-            return new DeskRules(pressure, callCost, passengers);
         }
 
         private static Dictionary<string, string> ReadStrings(JsonValue root, string path, List<string> problems)

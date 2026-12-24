@@ -25,6 +25,15 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 - `FlapStock` is the one shared part. The Desk adds flaps after a verdict, the Board uses them.
 - When a phase is done, its area calls `FlowArea.FinishPhase`. To do something when a phase begins, override `PhaseStarted`.
 
+## The desk in one minute
+
+- A **fact** is one detail with a `FactRef` that says where it is: a paper, the rulebook, the scale, the bag, the plate, an answer or the face. Its value is typed. Names of ids come from `WorldDefinition.NameOf`.
+- Papers, face and first words are free. Tools and questions add facts to `Knowledge`. `PassengerView` shows exactly these.
+- `CaseFacts` is the only place that makes references. A new kind of fact needs a `FactField`, a line there, and for tools the reveal in `DeskArea`.
+- A reference or a list must never look different because someone is guilty. Every bag has all its compartments and the plate lists all of them. Goods are numbered by where they lie.
+- `BagView` holds the bag as it looks from outside. Whatever is out of sight is filled with one material, so it cannot be read from the volume.
+- `CaseResult` is the end of a case, with every tell and whether it was cited. It stays until the next Dawn.
+
 ## Adding a command
 
 1. Write the class with the next free `StoredNumber`, and `WriteFields` if it has fields.
