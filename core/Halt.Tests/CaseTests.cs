@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Halt.Core;
 using Halt.Core.Board;
@@ -160,40 +161,76 @@ namespace Halt.Tests
 
         /// <summary>
         /// Weighing and opening must not tell a careful smuggler from an honest person. This compares
-        /// how the two are spread, for each kind of bag and each side. The distance is the biggest
-        /// difference between the shares of people below any number of grams.
+        /// how the two are spread, for each kind of bag and all that anyone can read or add up. The
+        /// distance is the biggest difference between the shares of people below any number.
         /// </summary>
         [Fact]
-        public void Careful_smugglers_lean_like_honest_people()
+        public void Careful_smugglers_have_bags_like_honest_people()
         {
-            var gaps = new ConcurrentBag<(string Bag, bool Careful, long Side, long Depth)>();
+            string[] names = { "side lean", "depth lean", "weight", "weight that no open thing explains", "number of open things" };
+            var readings = new ConcurrentBag<(string Bag, PassengerType Type, bool Careful, long[] Numbers)>();
             Parallel.For(0, 6 * Streams, i =>
             {
                 CaseDraft draft = Draft(i % 4 == 0 ? PassengerType.Clean : PassengerType.Smuggler, i);
-                if (draft.Type == PassengerType.Clean || IsCareful(draft))
-                {
-                    Lean gap = BagContents.LeanGapOf(Rules.EmptyBag(draft.BagModelId), draft.Items, Rules);
-                    gaps.Add((draft.BagModelId, draft.Type != PassengerType.Clean, gap.X, gap.Z));
-                }
+                readings.Add((draft.BagModelId, draft.Type, IsCareful(draft), ReadingsOf(draft)));
             });
 
-            // The instrument case has no hiding place across its middle, so nobody careful uses it.
-            var bags = gaps.GroupBy(g => g.Bag).Where(b => b.Any(g => g.Careful)).ToList();
-            Assert.Equal(2, bags.Count);
-            foreach (var bag in bags)
+            foreach (var bag in readings.GroupBy(r => r.Bag))
             {
-                foreach ((string side, Func<(string Bag, bool Careful, long Side, long Depth), long> read) in new (string, Func<(string, bool, long Side, long Depth), long>)[]
-                    { ("side", g => g.Side), ("depth", g => g.Depth) })
+                var honest = bag.Where(r => r.Type == PassengerType.Clean).Select(r => r.Numbers).ToList();
+                var careful = bag.Where(r => r.Careful).Select(r => r.Numbers).ToList();
+                Assert.InRange(careful.Count, bag.Count(r => r.Type == PassengerType.Smuggler) * 28 / 100, bag.Count(r => r.Type == PassengerType.Smuggler) * 40 / 100);
+                for (int n = 0; n < names.Length; n++)
                 {
-                    long[] honest = bag.Where(g => !g.Careful).Select(read).ToArray();
-                    long[] careful = bag.Where(g => g.Careful).Select(read).ToArray();
-                    double distance = honest.Concat(careful).Distinct().Max(grams => Math.Abs(ShareUpTo(honest, grams) - ShareUpTo(careful, grams)));
-                    Assert.True(distance < 0.2, bag.Key + " " + side + ": " + distance + " with " + honest.Length + " and " + careful.Length);
-                    Assert.True(honest.Count(g => Math.Abs(g) > 10) > honest.Length / 3, bag.Key + " " + side + " hardly ever leans.");
+                    long[] a = honest.Select(r => r[n]).ToArray();
+                    long[] b = careful.Select(r => r[n]).ToArray();
+                    double distance = a.Concat(b).Distinct().Max(number => Math.Abs(ShareUpTo(a, number) - ShareUpTo(b, number)));
+                    Assert.True(distance < 0.2, bag.Key + " " + names[n] + ": " + distance + " with " + a.Length + " and " + b.Length);
                 }
+
+                Assert.True(honest.Count(r => Math.Abs(r[0]) > 10) > honest.Count / 3, bag.Key + " hardly ever leans.");
+                Assert.True(honest.Max(r => r[3]) - honest.Min(r => r[3]) > 2 * Rules.Desk.Allowances.Weight, bag.Key + " has clothes that anyone can weigh by eye.");
             }
 
-            static double ShareUpTo(long[] some, long grams) => some.Count(g => g <= grams) / (double)some.Length;
+            static long[] ReadingsOf(CaseDraft draft)
+            {
+                BagInterior interior = Rules.EmptyBag(draft.BagModelId);
+                List<PackedItem> open = IsCareful(draft) ? draft.Items.SkipLast(1).ToList() : draft.Items;
+                Lean gap = BagContents.LeanGapOf(interior, Clothes.MomentOf(draft.Clothes, Rules), draft.Items, Rules);
+                long grams = CaseBuilder.Weigh(draft, Rules);
+                return new[] { gap.X, gap.Z, grams, grams - BagContents.MomentOf(interior, default, open, Rules).Grams(interior.Model.VoxelMillimetres), open.Count };
+            }
+
+            static double ShareUpTo(long[] some, long number) => some.Count(n => n <= number) / (double)some.Length;
+        }
+
+        /// <summary>
+        /// The same stream gives the same person with and without trouble. A careful smuggler has to
+        /// look the same with the bag open, down to the voxel, and must not move the scale.
+        /// </summary>
+        [Fact]
+        public void Only_the_folds_out_of_sight_get_lighter_for_a_careful_smuggler()
+        {
+            int careful = 0;
+            Parallel.For(0, 200, i =>
+            {
+                CaseDraft smuggler = Draft(PassengerType.Smuggler, i);
+                if (!IsCareful(smuggler))
+                {
+                    return;
+                }
+
+                Interlocked.Increment(ref careful);
+                CaseDraft honest = Draft(PassengerType.Clean, i);
+                var before = new BagOnDesk(1, honest.ToRecord(1).Bag, Rules);
+                var after = new BagOnDesk(1, smuggler.ToRecord(1).Bag, Rules);
+                Assert.Equal(before.Seen(true, Array.Empty<BagCut>()), after.Seen(true, Array.Empty<BagCut>()));
+                Assert.InRange(after.Contents.Grams - before.Contents.Grams, -2, 2);
+                Assert.InRange(after.Contents.Lean.X - before.Contents.Lean.X, -25, 25);
+                Assert.InRange(after.Contents.Lean.Z - before.Contents.Lean.Z, -25, 25);
+                Assert.True(smuggler.Clothes.Sum(c => c.Unseen) < honest.Clothes.Sum(c => c.Unseen));
+            });
+            Assert.True(careful > 40);
         }
 
         /// <summary>The allowance and an honest rounding must never hide something forbidden.</summary>

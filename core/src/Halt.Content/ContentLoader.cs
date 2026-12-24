@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Halt.Core.Board;
 using Halt.Core.Desk;
@@ -113,9 +114,15 @@ namespace Halt.Content
             }
 
             WorldDefinition? builtWorld = materials == null || problems.Count > 0 ? null : world.Build(models, rigs, materials);
-            if (desk != null && materials != null && !HasMaterial(materials, desk.PanelMaterial))
+            if (desk != null && materials != null)
             {
-                problems.Add(DeskRulesPath + ":1: There is no material \"" + desk.PanelMaterial + "\".");
+                foreach (string key in desk.Clothes.Covers.Append(desk.Clothes.Light).Append(desk.Clothes.Heavy).Append(desk.PanelMaterial))
+                {
+                    if (!HasMaterial(materials, key))
+                    {
+                        problems.Add(DeskRulesPath + ":1: There is no material \"" + key + "\".");
+                    }
+                }
             }
 
             if (problems.Count > 0 || desk == null || builtWorld == null || board == null || materials == null || strings == null)

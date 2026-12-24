@@ -87,7 +87,7 @@ namespace Halt.Tests
                     RandomStream random = RandomStream.Create((ulong)id, 2);
                     var goods = new List<GoodsDefinition>(Rules.World.Goods);
                     random.Shuffle(goods);
-                    record = new BagRecord(record.ModelId, Packer.PackRooms(Rules.EmptyBag(record.ModelId).Rooms, goods, goods.Count, random));
+                    record = new BagRecord(record.ModelId, record.Clothes, Packer.PackRooms(Rules.EmptyBag(record.ModelId).Rooms, record.Clothes, goods, goods.Count, random));
                 }
 
                 var bag = new BagContents(record, Rules);
@@ -103,6 +103,37 @@ namespace Halt.Tests
                     Assert.Contains(Cells(box), at => front.Depth(at.X, at.Y) >= box.LowZ && front.Depth(at.X, at.Y) < box.HighZ);
                     Assert.True(bag.CanRecognise(i, exposure));
                 }
+            }
+        }
+
+        [Fact]
+        public void Clothes_weigh_what_their_folds_say_and_things_lie_on_top()
+        {
+            int heaviest = Rules.Materials.DensityOf(Rules.HeavyCloth);
+            for (int id = 1; id <= 100; id++)
+            {
+                BagRecord record = Person(id).Bag;
+                var bag = new BagContents(record, Rules);
+                Assert.NotEmpty(record.Clothes);
+                foreach (FoldedCloth piece in record.Clothes)
+                {
+                    long shell = piece.With(0).MomentIn(Rules).Mass;
+                    Assert.InRange(shell + piece.Unseen - piece.MomentIn(Rules).Mass, 0, heaviest);
+                    Assert.Equal(shell + (long)piece.MostUnseen(Rules), piece.With(piece.MostUnseen(Rules)).MomentIn(Rules).Mass);
+                    Assert.All(Enumerable.Range(0, record.Items.Count), item => Assert.True(bag.BoxOf(item).ClippedTo(piece.Box).IsEmpty));
+                    Assert.True(piece.FitsInto(bag.Interior, Rules));
+                    Assert.False(piece.With(piece.MostUnseen(Rules) + 1).FitsInto(bag.Interior, Rules));
+                }
+            }
+        }
+
+        /// <summary>Or a careful smuggler could only be someone with heavy clothes.</summary>
+        [Fact]
+        public void The_lightest_clothes_can_make_up_for_something_of_each_forbidden_class()
+        {
+            foreach (IGrouping<ContrabandClass, GoodsDefinition> goods in Rules.World.Goods.Where(g => g.Contraband != ContrabandClass.None).GroupBy(g => g.Contraband))
+            {
+                Assert.True(goods.Min(g => Scale.Grams(g.Model.Volume, g.Model.VoxelMillimetres, Rules.Materials)) < Rules.Desk.Clothes.UnseenGrams.Low, goods.Key.ToString());
             }
         }
 
@@ -128,7 +159,7 @@ namespace Halt.Tests
         [Fact]
         public void The_view_of_a_closed_bag_says_nothing_about_its_inside()
         {
-            var empty = new BagOnDesk(1, new BagRecord("model.suitcase_oxblood", Array.Empty<PackedItem>()), Rules);
+            var empty = new BagOnDesk(1, new BagRecord("model.suitcase_oxblood", Array.Empty<FoldedCloth>(), Array.Empty<PackedItem>()), Rules);
             PersonRecord packed = Enumerable.Range(1, 100).Select(Person).First(p => p.Bag.ModelId == "model.suitcase_oxblood");
             var full = new BagOnDesk(2, packed.Bag, Rules);
             Assert.Equal(empty.Seen(false, Array.Empty<BagCut>()), full.Seen(false, Array.Empty<BagCut>()));
@@ -151,7 +182,7 @@ namespace Halt.Tests
         public void Things_inside_the_box_of_another_thing_are_refused()
         {
             BagRecord bag = Person(1).Bag;
-            BagRecord twice = new BagRecord(bag.ModelId, bag.Items.Append(bag.Items[0]).ToArray());
+            BagRecord twice = new BagRecord(bag.ModelId, bag.Clothes, bag.Items.Append(bag.Items[0]).ToArray());
             Assert.Throws<InvalidOperationException>(() => new BagContents(twice, Rules));
         }
 

@@ -57,6 +57,15 @@ namespace Halt.Tests
             Assert.Equal(4, e.Problems.Count);
         }
 
+        [Fact]
+        public void Clothes_need_materials_that_exist()
+        {
+            Dictionary<string, byte[]> files = RealFiles();
+            files["rules/desk.json"] = Bytes(Encoding.UTF8.GetString(files["rules/desk.json"]).Replace("oilcloth_teal", "oilcloth_tael"));
+            var e = Assert.Throws<ContentException>(() => ContentLoader.Load(files));
+            Assert.Contains("There is no material \"oilcloth_tael\".", Assert.Single(e.Problems));
+        }
+
         [Theory]
         [InlineData("goods.json", "model.boots", "model.boot", "There is no model \"model.boot\"")]
         [InlineData("goods.json", "model.boots", "model.doctor_bag", "is a bag")]

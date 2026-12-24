@@ -62,6 +62,8 @@ namespace Halt.Core.Desk.Cases
 
         public string BagModelId { get; }
 
+        public List<FoldedCloth> Clothes { get; set; } = new List<FoldedCloth>();
+
         public List<PackedItem> Items { get; set; } = new List<PackedItem>();
 
         /// <summary>The work order or the letter, whichever they carry.</summary>
@@ -96,7 +98,7 @@ namespace Halt.Core.Desk.Cases
                 documents.Add(new Document(kind, sheet.Details));
             }
 
-            return new PersonRecord(id, Type, BodyId, Face.Details, documents, Statement.Details, new BagRecord(BagModelId, Items));
+            return new PersonRecord(id, Type, BodyId, Face.Details, documents, Statement.Details, new BagRecord(BagModelId, Clothes, Items));
         }
 
         private static int PlaceOf(DocumentKind kind) => (int)kind;
