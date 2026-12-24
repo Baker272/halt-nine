@@ -30,7 +30,7 @@ namespace HaltNine.Voxel.Bodies
             holder.AddComponent<MeshRenderer>().sharedMaterial = material;
             piece._shape = holder.AddComponent<BoxCollider>();
             piece.Body = holder.AddComponent<Rigidbody>();
-            piece.Body.angularDamping = 0.4f;
+            piece.Body.angularDamping = 2.5f;
             piece.Body.maxDepenetrationVelocity = 0.6f;
             return piece;
         }

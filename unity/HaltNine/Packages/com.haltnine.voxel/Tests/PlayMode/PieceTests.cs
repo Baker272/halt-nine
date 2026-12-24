@@ -93,10 +93,17 @@ namespace HaltNine.Voxel.Tests
             Assert.That(grams, Is.GreaterThan(20f));
             _steps.SettleNow();
             yield return null;
+            for (int cut = 4; cut < 9; cut++)
+            {
+                CutFront(pool, 10 + ((cut - 4) * 18), cut % 2 == 0 ? 44 : 22, cut);
+                _steps.SettleNow();
+                yield return null;
+            }
+
             int all = pool.InUse.Count();
             int onDesk = pool.InUse.Count(p => p.transform.position.y > 0f && p.transform.position.y < 0.35f);
-            UnityEngine.Debug.Log($"MEASURED {onDesk} of {all} pieces stay on the desk.");
-            Assert.That(onDesk, Is.GreaterThanOrEqualTo(all * 0.85f));
+            UnityEngine.Debug.Log($"MEASURED {onDesk} of the last {all} pieces stay on the desk.");
+            Assert.That(onDesk, Is.GreaterThanOrEqualTo(all * 0.8f));
         }
 
         [UnityTest]

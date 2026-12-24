@@ -25,7 +25,7 @@ namespace HaltNine.Voxel.Bodies
         private const float SideReach = 0.16f;
 
         // Pieces aim this far inside the edge of the desk, because they still slide a little.
-        private const float EdgeMargin = 0.03f;
+        private const float EdgeMargin = 0.045f;
 
         private readonly List<Piece> _pieces = new List<Piece>();
         private VoxelPalette _palette = null!;
@@ -86,7 +86,7 @@ namespace HaltNine.Voxel.Bodies
                 Vector3 start = prop.ToScene(CornerOf(removed) + MiddleOf(boxes[i])) + clear;
                 Put(piece, start, rotation);
                 piece.Body.linearVelocity = Toss(start, LandingPlace(start, outward, random), Between(random, 0.1f, 0.75f));
-                piece.Body.angularVelocity = new Vector3(Between(random, -13f, 13f), Between(random, -13f, 13f), Between(random, -13f, 13f));
+                piece.Body.angularVelocity = new Vector3(Between(random, -10f, 10f), Between(random, -10f, 10f), Between(random, -10f, 10f));
                 piece.Body.WakeUp();
             }
         }
