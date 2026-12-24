@@ -449,6 +449,7 @@ namespace HaltNine.Booth
             PassengerView? person = Now.Desk.Passenger;
             _booth.Show(person, View, atOnce);
             _booth.Board.Show(Now.Board, CellsThatScore(), atOnce);
+            _booth.Outside.Show(Now, atOnce);
             _booth.Tray.Show(Now.Flaps.Evidence, Now.Board, atOnce);
             FrameBooth(atOnce);
         }

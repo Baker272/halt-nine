@@ -42,6 +42,7 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class Papers : MonoBehaviour
     {
+        private const int PaperMillimetres = 7;
         private const float Thickness = 0.0016f;
         private const float SlideFriction = 2.6f;
         private const float TurnFriction = 620f;
@@ -191,7 +192,7 @@ namespace HaltNine.Booth
             }
 
             Transform paper = _sheets[_sheets.Count - 1].Prop.transform;
-            VoxelProp mark = _shelf.Put("Ink", ink, 4, new Vector3(ink.SizeX / 2f, 0f, ink.SizeZ / 2f), paper, new Vector3(0f, 0.0052f, 0f));
+            VoxelProp mark = _shelf.Put("Ink", ink, 5, new Vector3(ink.SizeX / 2f, 0f, ink.SizeZ / 2f), paper, new Vector3(0f, 0.0072f, 0f));
             mark.transform.localScale = new Vector3(1f, 0.1f, 1f);
         }
 
@@ -277,7 +278,7 @@ namespace HaltNine.Booth
             for (int i = passenger.Documents.Count - 1; i >= 0; i--)
             {
                 float part = passenger.Documents.Count == 1 ? 0.5f : (float)i / (passenger.Documents.Count - 1);
-                var target = new Vector2(Mathf.Lerp(-0.36f, -0.08f, part), Between(random, -0.2f, -0.1f));
+                var target = new Vector2(Mathf.Lerp(-0.36f, -0.08f, part), Between(random, -0.27f, -0.13f));
                 Sheet sheet = Add(passenger.Documents[i], WindowSill, Between(random, -10f, 10f));
                 Vector2 way = target - WindowSill;
                 sheet.Speed = way.normalized * Mathf.Sqrt(2f * SlideFriction * way.magnitude);
@@ -292,9 +293,9 @@ namespace HaltNine.Booth
         {
             VoxelVolume drawing = PaperDrawing.Of(document.Kind, _shelf);
             VoxelProp prop = _shelf.Put(
-                document.Kind.ToString(), drawing, 5, new Vector3(drawing.SizeX / 2f, 0f, drawing.SizeZ / 2f), transform, Vector3.zero);
+                document.Kind.ToString(), drawing, PaperMillimetres, new Vector3(drawing.SizeX / 2f, 0f, drawing.SizeZ / 2f), transform, Vector3.zero);
             prop.gameObject.layer = StageLayers.Paper;
-            var sheet = new Sheet(document.Index, prop, new Vector2(drawing.SizeX, drawing.SizeZ) * Shelf.Voxel) { Place = place, Turn = turn };
+            var sheet = new Sheet(document.Index, prop, new Vector2(drawing.SizeX, drawing.SizeZ) * PaperMillimetres / 1000f) { Place = place, Turn = turn };
             _sheets.Add(sheet);
             return sheet;
         }
@@ -337,7 +338,7 @@ namespace HaltNine.Booth
             sheet.Prop.transform.localRotation = Quaternion.Euler(0f, sheet.Turn, 0f);
 
             // A sheet is one voxel thick. Real paper is thinner.
-            sheet.Prop.transform.localScale = new Vector3(1f, Thickness / Shelf.Voxel, 1f);
+            sheet.Prop.transform.localScale = new Vector3(1f, Thickness * 1000f / PaperMillimetres, 1f);
         }
 
         private Sheet? Under(Ray ray)
