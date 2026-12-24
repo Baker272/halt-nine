@@ -20,6 +20,7 @@ namespace HaltNine.Editor
 
         private const string MaterialPath = "Assets/Game/Stage/Voxel.mat";
         private const string ProfilePath = "Assets/Game/Stage/StageVolume.asset";
+        private const string ReflectionPath = "Assets/Game/Stage/RoomReflection.asset";
         private const string VoxelShader = "Halt Nine/Voxel Lit";
 
         private static readonly Color Night = Hex("#1B2430");
@@ -72,6 +73,9 @@ namespace HaltNine.Editor
             RenderSettings.ambientSkyColor = Steel;
             RenderSettings.ambientEquatorColor = Color.Lerp(Night, Steel, 0.45f);
             RenderSettings.ambientGroundColor = Color.Lerp(Night, Wood, 0.35f);
+            // Metal shows what is around it. With no skybox that is black, so brass needs a room to reflect.
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = RoomReflection();
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = Night;
@@ -92,6 +96,42 @@ namespace HaltNine.Editor
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        /// <summary>A small painted room: a warm ceiling, steel walls, a wooden floor and a bright front.</summary>
+        private static Cubemap RoomReflection()
+        {
+            const int Size = 32;
+            var room = new Cubemap(Size, TextureFormat.RGBAHalf, mipChain: true);
+            foreach (CubemapFace face in new[]
+            {
+                CubemapFace.PositiveX, CubemapFace.NegativeX, CubemapFace.PositiveY,
+                CubemapFace.NegativeY, CubemapFace.PositiveZ, CubemapFace.NegativeZ,
+            })
+            {
+                var pixels = new Color[Size * Size];
+                for (int y = 0; y < Size; y++)
+                {
+                    float height = y / (Size - 1f);
+                    Color colour = 1.6f * face switch
+                    {
+                        CubemapFace.PositiveY => Lamp.linear * 1.4f,
+                        CubemapFace.NegativeY => Wood.linear,
+                        CubemapFace.NegativeZ => Color.Lerp(Lamp.linear * 1.6f, Fog.linear, height),
+                        _ => Color.Lerp(Fog.linear, Steel.linear, height),
+                    };
+                    for (int x = 0; x < Size; x++)
+                    {
+                        pixels[(y * Size) + x] = colour;
+                    }
+                }
+
+                room.SetPixels(pixels, face);
+            }
+
+            room.Apply(updateMipmaps: true);
+            AssetDatabase.CreateAsset(room, ReflectionPath);
+            return room;
         }
 
         private static Camera AddCamera()
@@ -139,6 +179,7 @@ namespace HaltNine.Editor
             var colours = Add<ColorAdjustments>(profile);
             colours.saturation.Override(8f);
             colours.contrast.Override(5f);
+            colours.postExposure.Override(0.6f);
 
             var volume = new GameObject("Look").AddComponent<Volume>();
             volume.isGlobal = true;

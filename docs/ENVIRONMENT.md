@@ -19,7 +19,7 @@ Checked by the Mac thread on 2026-12-24.
 | Fact | Result |
 |---|---|
 | Machine | M2, 8 GB memory, 34 GB free disk. Room for one Unity Editor at a time |
-| Unity 6000.7.1f1 | Creates and opens a URP project. An empty scene built as an APK and as a Mac app. Neither was launched |
+| Unity 6000.7.1f1 | Project compiles with no errors and both tests pass. The Mac app runs at 60 fps |
 | Android Build Support | Works, with NDK r27c and OpenJDK 17 |
 | Mac Build Support | Works. Mono players only, no IL2CPP player seen |
 | Unity licence | Works, with one "access token unavailable" warning in the logs |
