@@ -136,6 +136,72 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void A_cut_says_what_to_draw_again()
+        {
+            Simulation run = AtTheCounter();
+            var closed = (BagWasCut)run.Execute(new Cut(FaceDirection.Toward, 12, 10)).Events[0];
+            Assert.False(closed.ChangedInClosed.IsEmpty);
+            Assert.Null(closed.ChangedInOpened);
+
+            run.Execute(new OpenBag());
+            var open = (BagWasCut)run.Execute(new Cut(FaceDirection.Away, 12, 10)).Events[0];
+            BagView bag = run.Observe().Desk.Passenger!.Bag;
+            Assert.Equal((bag.ChangedInClosed, bag.ChangedInOpened), (open.ChangedInClosed, open.ChangedInOpened));
+            Assert.False(open.ChangedInOpened!.Value.IsEmpty);
+        }
+
+        /// <summary>
+        /// Taps every side of every voxel that shows, on the closed bag, on the open one and on the
+        /// front lying on the desk. The cut must be legal and go through the place that was tapped.
+        /// </summary>
+        [Fact]
+        public void Every_tap_on_the_bag_means_a_cut_through_that_place()
+        {
+            Simulation run = AtTheCounter();
+            run.Execute(new OpenBag());
+            BagView bag = run.Observe().Desk.Passenger!.Bag;
+            VoxelBox lid = bag.Front[0];
+            int behind = 0;
+            foreach (VoxelVolume volume in new[] { bag.Closed, bag.Opened! })
+            {
+                for (int z = 0; z < volume.SizeZ; z += 3)
+                {
+                    for (int y = 0; y < volume.SizeY; y += 3)
+                    {
+                        for (int x = 0; x < volume.SizeX; x += 3)
+                        {
+                            for (var side = FaceDirection.Right; volume[x, y, z] != VoxelVolume.Air && side <= FaceDirection.Toward; side++)
+                            {
+                                Cut cut = bag.CutAt(x, y, z, side);
+                                var frame = new FaceFrame(bag.Closed, cut.Face);
+                                VoxelBox column = frame.Box(cut.U, cut.V, 0, cut.U + 1, cut.V + 1, frame.Depth);
+                                Assert.True(column.Contains(new VoxelBox(x, y, z, x + 1, y + 1, z + 1)));
+                                Assert.True(cut.Face == side || (int)cut.Face / 2 == (int)side / 2);
+                                behind += cut.Face == side ? 0 : 1;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Assert.True(behind > 0);
+
+            // The middle of the front from its outer side and from its inner side, which lies face up on the desk.
+            (int middleX, int middleY) = ((lid.LowX + lid.HighX) / 2, (lid.LowY + lid.HighY) / 2);
+            int outer = Enumerable.Range(0, lid.HighZ).First(z => bag.Closed[middleX, middleY, z] != VoxelVolume.Air);
+            foreach ((int z, FaceDirection side) in new[] { (outer, FaceDirection.Toward), (lid.HighZ - 1, FaceDirection.Away) })
+            {
+                Cut cut = bag.CutAt(middleX, middleY, z, side);
+                Assert.Equal((FaceDirection.Toward, middleX, middleY), (cut.Face, cut.U, cut.V));
+            }
+
+            // The inside of the back wall means the back of the bag.
+            Assert.Equal(FaceDirection.Away, bag.CutAt(middleX, middleY, bag.Closed.SizeZ - 1, FaceDirection.Toward).Face);
+            Assert.True(run.Execute(bag.CutAt(middleX, middleY, bag.Closed.SizeZ - 1, FaceDirection.Toward)).Accepted);
+            Assert.Throws<ArgumentException>(() => bag.CutAt(-1, 0, 0, FaceDirection.Toward));
+        }
+
+        [Fact]
         public void The_lean_to_expect_comes_up_once_the_bag_was_weighed_and_opened()
         {
             foreach (bool weighFirst in new[] { true, false })

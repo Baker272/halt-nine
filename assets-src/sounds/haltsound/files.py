@@ -11,7 +11,7 @@ from . import measure, synth
 from .registry import SOUNDS
 
 PEAK = 10 ** (-3 / 20)      # The loudest file of every sound peaks at 3 dB below full scale.
-QUIET = 10 ** (-66 / 20)    # What is left of a tail below this is cut off.
+QUIET = 10 ** (-60 / 20)    # What is left of a tail below this is cut off.
 
 
 def make(id):
@@ -30,6 +30,8 @@ def make(id):
 def _finish(sound, take):
     if sound.loop:
         take = synth.highpass(take - np.mean(take), 25, ring=True)
+        if sound.together:
+            return take
         # Start where the wave crosses zero on its way up, near the quietest moment, so that
         # starting the loop does not click either.
         level = np.convolve(np.concatenate([take[-240:], take, take[:240]]) ** 2, np.ones(481) / 481, "valid")

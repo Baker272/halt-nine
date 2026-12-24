@@ -62,6 +62,15 @@ namespace Halt.Tests
                 select (bag.Id, goods.Term.Id)).Distinct().ToLookup(p => p.Item1, p => p.Item2);
             Assert.All(forbidden, g => Assert.Contains(fits, bag => bag.Contains(g.Term.Id)));
             Assert.All(Rules.Bags, bag => Assert.True(fits[bag.Id].Count() >= 3, bag.Id));
+
+            // The back wall of the doctor's bag is only 2 voxels deep. Take it off this list once the model has more room.
+            IEnumerable<string> useless =
+                from bag in Rules.Bags
+                let interior = Rules.EmptyBag(bag.Id)
+                from place in Enumerable.Range(0, interior.HidingRooms.Count)
+                where forbidden.TrueForAll(goods => Packer.PackHidden(interior.HidingRooms[place], goods, RandomStream.Create(1, 1)) == null)
+                select bag.Id + " " + interior.HidingSpaces[place].Name;
+            Assert.Equal(new[] { "model.doctor_bag back_wall" }, useless);
         }
 
         /// <summary>
@@ -125,6 +134,78 @@ namespace Halt.Tests
             var full = new BagOnDesk(2, packed.Bag, Rules);
             Assert.Equal(empty.Seen(false, Array.Empty<BagCut>()), full.Seen(false, Array.Empty<BagCut>()));
             Assert.NotEqual(empty.Seen(true, Array.Empty<BagCut>()), full.Seen(true, Array.Empty<BagCut>()));
+        }
+
+        /// <summary>A piece of the front that hangs over the edge of a hiding place would show it when the bag is opened.</summary>
+        [Theory]
+        [MemberData(nameof(Bags))]
+        public void Hiding_places_lie_wholly_in_the_front_or_wholly_out_of_it(string bagId)
+        {
+            BagInterior interior = Rules.EmptyBag(bagId);
+            foreach (VoxelBox lid in interior.Rooms.Select(BagInterior.LidOf))
+            {
+                Assert.All(interior.HidingRooms, room => Assert.True(room.ClippedTo(lid).IsEmpty || lid.Contains(room)));
+            }
+        }
+
+        [Fact]
+        public void Things_inside_the_box_of_another_thing_are_refused()
+        {
+            BagRecord bag = Person(1).Bag;
+            BagRecord twice = new BagRecord(bag.ModelId, bag.Items.Append(bag.Items[0]).ToArray());
+            Assert.Throws<InvalidOperationException>(() => new BagContents(twice, Rules));
+        }
+
+        /// <summary>
+        /// The view draws only the reported box again, so nothing may change outside of it. Asked in any
+        /// order, the desk must give the same bag as when it is built from nothing.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(Bags))]
+        public void Cuts_change_the_seen_bag_only_in_the_reported_box(string bagId)
+        {
+            BagRecord record = Enumerable.Range(1, 100).Select(id => Person(id).Bag).First(b => b.ModelId == bagId);
+            var desk = new BagOnDesk(1, record, Rules);
+            var cuts = new List<BagCut>();
+            int far = 0;
+            foreach (FaceDirection face in new[] { FaceDirection.Toward, FaceDirection.Toward, FaceDirection.Left, FaceDirection.Up, FaceDirection.Away, FaceDirection.Away })
+            {
+                VoxelVolume closed = desk.Closed(cuts, cuts.Count);
+                var frame = new FaceFrame(closed, face);
+                VoxelVolume[] before = { desk.Seen(false, cuts), desk.Seen(true, cuts) };
+                (int u, int v) = (frame.SizeU / 2, frame.SizeV / 2);
+                cuts.Add(new BagCut(face, u, v, Cutter.Find(closed, Rules.Materials, face, u, v)));
+                foreach (bool open in new[] { false, true })
+                {
+                    VoxelBox changed = desk.ChangedByNewest(open, cuts);
+                    VoxelVolume now = desk.Seen(open, cuts);
+                    Assert.Equal(new BagOnDesk(2, record, Rules).Seen(open, cuts), now);
+                    Assert.Equal(changed, new BagOnDesk(2, record, Rules).ChangedByNewest(open, cuts));
+                    VoxelVolume patched = before[open ? 1 : 0].Clone();
+                    for (int z = changed.LowZ; z < changed.HighZ; z++)
+                    {
+                        for (int y = changed.LowY; y < changed.HighY; y++)
+                        {
+                            for (int x = changed.LowX; x < changed.HighX; x++)
+                            {
+                                patched[x, y, z] = now[x, y, z];
+                            }
+                        }
+                    }
+
+                    Assert.Equal(now, patched);
+                    far += cuts[cuts.Count - 1].Removed.Contains(changed) ? 0 : 1;
+                }
+            }
+
+            Assert.True(far > 0, "No cut opened a room.");
+            Assert.Equal(new BagOnDesk(2, record, Rules).Closed(cuts, 2), desk.Closed(cuts, 2));
+            Assert.Equal(Enumerable.Range(0, cuts.Count).Select(i => new BagOnDesk(2, record, Rules).PiecesOf(cuts, i)), Enumerable.Range(0, cuts.Count).Select(i => desk.PiecesOf(cuts, i)));
+            for (int i = 0; i < cuts.Count; i++)
+            {
+                VoxelBox box = cuts[i].Removed;
+                Assert.Equal(desk.Closed(cuts, i).CountSolid(box), desk.PiecesOf(cuts, i).CountSolid());
+            }
         }
 
         private static PersonRecord Person(int id) =>
