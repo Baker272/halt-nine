@@ -9,7 +9,7 @@ KIND = "prop"
 # Where it hangs: (name, joint in the parent, pivot in itself, turn limits in degrees).
 PARENT = "booth_scale"
 HANGS = (
-    ("needle", (36, 56, 38), (3, 3, 1), {"z": (-300, 30)}),
+    ("needle", (36, 98, 38), (3, 3, 1), {"z": (-300, 30)}),
 )
 
 
