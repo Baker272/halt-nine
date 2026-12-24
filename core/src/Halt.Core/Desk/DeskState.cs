@@ -119,7 +119,7 @@ namespace Halt.Core.Desk
                 }
             }
 
-            return new TallyView(closed, open);
+            return new TallyView(closed, open, Context.Tools);
         }
 
         /// <summary>Keeps what the fairness check already found out.</summary>

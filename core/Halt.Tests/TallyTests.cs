@@ -85,6 +85,28 @@ namespace Halt.Tests
             }
         }
 
+        /// <summary>Phase 1 has every tool. Later a count must never promise a hunt that cannot succeed.</summary>
+        [Fact]
+        public void What_no_tool_of_today_can_find_does_not_count()
+        {
+            var hidden = new List<IReadOnlyList<Tell>>();
+            var open = new List<IReadOnlyList<Tell>>();
+            for (int stream = 0; stream < 200; stream++)
+            {
+                CaseTests.Smuggler(stream, out IReadOnlyList<Tell> tells, out _);
+                List<Tell> goods = tells.Where(t => t.Suit == Suit.Goods).ToList();
+                (goods.Any(t => t.Kind == TellKind.ForbiddenGoods && !t.WasHidden) ? open : hidden).Add(goods);
+            }
+
+            Assert.Equal((hidden.Count, open.Count), (Count(hidden, DeskTools.All), Count(open, DeskTools.All)));
+            Assert.Equal((0, open.Count), (Count(hidden, DeskTools.Bag), Count(open, DeskTools.Bag)));
+            Assert.Equal((hidden.Count, 0), (Count(hidden, DeskTools.XRay), Count(open, DeskTools.XRay)));
+            Assert.Equal((0, 0), (Count(hidden, DeskTools.PryBar), Count(open, DeskTools.PryBar)));
+
+            static int Count(IReadOnlyList<IReadOnlyList<Tell>> people, DeskTools owned) =>
+                new TallyView(new IReadOnlyList<Tell>[0], people, owned).Rows.Single(r => r.Suit == Suit.Goods).Left;
+        }
+
         [Fact]
         public void A_claim_on_something_hidden_always_earns_the_most()
         {

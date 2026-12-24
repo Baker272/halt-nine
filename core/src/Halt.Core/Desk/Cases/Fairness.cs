@@ -1,7 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Halt.Core.Desk.Bags;
+using System.Linq;
 using Halt.Core.Desk.Facts;
 
 namespace Halt.Core.Desk.Cases
@@ -14,7 +14,7 @@ namespace Halt.Core.Desk.Cases
 
         private const int FewestTells = 2;
 
-        public static bool IsFair(PassengerType type, IReadOnlyList<Tell> tells, BagContents bag, DeskTools owned, DeskCosts costs)
+        public static bool IsFair(PassengerType type, IReadOnlyList<Tell> tells, DeskTools owned, DeskCosts costs)
         {
             if (type == PassengerType.Clean)
             {
@@ -25,9 +25,9 @@ namespace Halt.Core.Desk.Cases
             int cheapest = int.MaxValue;
             foreach (Tell tell in tells)
             {
-                if (CostToFind(tell, bag, owned, costs) is { } cost)
+                if (CostToFind(tell, owned, costs) is { } cost)
                 {
-                    independent.Add(CauseOf(tell, bag));
+                    independent.Add(CauseOf(tell));
                     cheapest = Math.Min(cheapest, cost);
                 }
             }
@@ -35,14 +35,22 @@ namespace Halt.Core.Desk.Cases
             return independent.Count >= FewestTells && cheapest <= MostForFirstTell;
         }
 
-        /// <summary>The least Pressure that brings up a proof of this tell. Null when the tools for it are missing.</summary>
-        public static int? CostToFind(Tell tell, BagContents bag, DeskTools owned, DeskCosts costs)
+        /// <summary>True when somebody with these tools can prove this tell.</summary>
+        public static bool CanBeFound(Tell tell, DeskTools owned)
         {
-            DeskTools first = ToolsFor(tell.Fact, bag);
+            return IsEnough(tell.Fact) && (tell.EnoughAlone || tell.Against.Any(IsEnough));
+
+            bool IsEnough(Fact fact) => (ToolsFor(fact) & ~owned) == 0;
+        }
+
+        /// <summary>The least Pressure that brings up a proof of this tell. Null when the tools for it are missing.</summary>
+        public static int? CostToFind(Tell tell, DeskTools owned, DeskCosts costs)
+        {
+            DeskTools first = ToolsFor(tell.Fact);
             int? cheapest = tell.EnoughAlone ? CostOf(first) : null;
             foreach (Fact other in tell.Against)
             {
-                int? cost = CostOf(first | ToolsFor(other, bag));
+                int? cost = CostOf(first | ToolsFor(other));
                 cheapest = cheapest == null || cost < cheapest ? cost : cheapest;
             }
 
@@ -66,14 +74,14 @@ namespace Halt.Core.Desk.Cases
         /// Weight and lean come from the same thing in the bag, and so do a shadow and the goods that
         /// come out from under it. Each of these pairs counts once.
         /// </summary>
-        private static TellKind CauseOf(Tell tell, BagContents bag) => tell.Kind switch
+        private static TellKind CauseOf(Tell tell) => tell.Kind switch
         {
             TellKind.LeanMismatch => TellKind.WeightMismatch,
-            TellKind.ForbiddenGoods when ToolsFor(tell.Fact, bag) != DeskTools.Bag => TellKind.SomethingHidden,
+            TellKind.ForbiddenGoods when tell.WasHidden => TellKind.SomethingHidden,
             _ => tell.Kind,
         };
 
-        private static DeskTools ToolsFor(Fact fact, BagContents bag)
+        private static DeskTools ToolsFor(Fact fact)
         {
             switch (fact.Ref.Source)
             {
@@ -82,16 +90,8 @@ namespace Halt.Core.Desk.Cases
                 case FactSource.Plate:
                     return DeskTools.XRay;
                 case FactSource.Bag:
-                    for (int i = 0; i < bag.Record.Items.Count; i++)
-                    {
-                        if (bag.Record.Items[i].FactIndex == fact.Ref.Index && bag.LiesOpen(i))
-                        {
-                            return DeskTools.Bag;
-                        }
-                    }
-
-                    // Nobody cuts a bag at random. The plate says where.
-                    return DeskTools.XRay | DeskTools.PryBar;
+                    // The subject is the hiding place. Nobody cuts a bag at random. The plate says where.
+                    return fact.Subject.Length == 0 ? DeskTools.Bag : DeskTools.XRay | DeskTools.PryBar;
                 default:
                     return DeskTools.None;
             }
