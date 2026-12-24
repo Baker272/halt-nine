@@ -12,10 +12,10 @@ NECK_LOW, NECK_HIGH = 12, 42
 
 SPACES = (
     ("body", "items", (6, 10, 7), (62, 46, 26)),
-    ("neck", "items", (66, 16, 7), (112, 38, 26)),
+    ("neck", "items", (66, 16, 9), (112, 38, 26)),
     ("lining_floor", "hiding", (12, 5, 4), (56, 10, 26)),
     ("lid_lining", "hiding", (8, 10, 4), (60, 44, 7)),
-    ("rosin_box", "hiding", (68, 16, 4), (104, 38, 7)),
+    ("rosin_box", "hiding", (68, 16, 4), (104, 38, 9)),
 )
 
 
