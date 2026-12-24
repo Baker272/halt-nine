@@ -1,0 +1,8 @@
+{
+  "id": "rig.booth_scale",
+  "parts": [
+    {"name": "base", "model": "model.booth_scale"},
+    {"name": "needle", "model": "model.booth_scale_needle", "parent": "base", "joint": [36, 56, 38], "pivot": [3, 3, 1], "turns": {"z": [-300, 30]}},
+    {"name": "platform", "model": "model.booth_scale_platform", "parent": "base", "joint": [36, 10, 21], "pivot": [34, 0, 19]}
+  ]
+}

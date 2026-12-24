@@ -6,8 +6,11 @@ from haltvox.volume import Volume
 VOXEL_MM = 5
 SPACES = ()
 KIND = "prop"
-# Where it hangs: JOINT in the parent's voxels meets PIVOT in its own.
-PARENT, JOINT, PIVOT = "booth_bell_bracket", (6, 0, 2), (10, 24, 10)
+# Where it hangs: (name, joint in the parent, pivot in itself, turn limits in degrees).
+PARENT = "booth_bell_bracket"
+HANGS = (
+    ("bell", (6, 0, 2), (10, 24, 10), {"x": (-35, 35), "z": (-35, 35)}),
+)
 
 
 def build():

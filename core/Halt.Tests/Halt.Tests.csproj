@@ -9,6 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Halt.Bots/Halt.Bots.csproj" />
     <ProjectReference Include="../src/Halt.Core/Halt.Core.csproj" />
     <ProjectReference Include="../src/Halt.Content/Halt.Content.csproj" />
   </ItemGroup>

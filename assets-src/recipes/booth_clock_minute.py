@@ -5,8 +5,11 @@ from haltvox.volume import Volume
 VOXEL_MM = 5
 SPACES = ()
 KIND = "prop"
-# Where it hangs: JOINT in the parent's voxels meets PIVOT in its own.
-PARENT, JOINT, PIVOT = "booth_clock", (24, 32, 1), (1, 1, 0)
+# Where it hangs: (name, joint in the parent, pivot in itself, turn limits in degrees).
+PARENT = "booth_clock"
+HANGS = (
+    ("minute", (24, 32, 1), (1, 1, 0), {"z": (-360, 360)}),
+)
 
 
 def build():

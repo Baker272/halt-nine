@@ -5,6 +5,7 @@
     <AssemblyName>halt</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Halt.Bots/Halt.Bots.csproj" />
     <ProjectReference Include="../src/Halt.Core/Halt.Core.csproj" />
     <ProjectReference Include="../src/Halt.Content/Halt.Content.csproj" />
   </ItemGroup>

@@ -7,6 +7,9 @@ namespace Halt.Core.Board
     /// <summary>Works out what a board is worth. See Master 6.4. Uses no luck and changes nothing.</summary>
     public static class Scoring
     {
+        /// <summary>One list for each cell, so that a step for a single flap needs no new one.</summary>
+        private static readonly int[][] SingleCells = BuildSingleCells();
+
         /// <param name="board">All 15 cells, row by row.</param>
         /// <param name="rack">The seals from left to right. They only act when there is a pattern.</param>
         public static ScoreSheet Score(IReadOnlyList<CellFlap> board, IReadOnlyList<SealDefinition> rack, ScoreContext context)
@@ -30,7 +33,7 @@ namespace Halt.Core.Board
                 tally.Add(ScoreStepKind.Pattern, pattern.Kind, null, pattern.Cells, value.Proof, value.Weight);
                 foreach (int cell in pattern.Cells)
                 {
-                    tally.Add(ScoreStepKind.Flap, pattern.Kind, null, new[] { cell }, board[cell].Flap!.Value.Value, 0);
+                    tally.Add(ScoreStepKind.Flap, pattern.Kind, null, SingleCells[cell], board[cell].Flap!.Value.Value, 0);
                 }
             }
 
@@ -39,6 +42,17 @@ namespace Halt.Core.Board
             AddSeals(ScorePass.AddWeight, rack, pull, tally);
             AddSeals(ScorePass.Multiply, rack, pull, tally);
             return tally.ToSheet();
+        }
+
+        private static int[][] BuildSingleCells()
+        {
+            var cells = new int[BoardGrid.Cells][];
+            for (int cell = 0; cell < cells.Length; cell++)
+            {
+                cells[cell] = new[] { cell };
+            }
+
+            return cells;
         }
 
         private static void AddSeals(ScorePass pass, IReadOnlyList<SealDefinition> rack, ScoredPull pull, Tally tally)
@@ -78,7 +92,7 @@ namespace Halt.Core.Board
                 if (board[cell].Flap is { } flap && flap.Value > highest)
                 {
                     highest = flap.Value;
-                    at = new[] { cell };
+                    at = SingleCells[cell];
                 }
             }
 

@@ -22,6 +22,9 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - Every gesture also works as a tap or a hold that sends the same command.
 - Turn a tap into a place on a bag only with `FaceFrame` and `SurfaceView`. The mesher names its axes differently on four of the six sides. Test a cut on every side.
 - One place turns input into commands, for touch, mouse and keys.
+- A passenger is a rig with the hat and the mark from the Observation put on its head, and the real bag in the hand, at its true size (decision 46). The bag's front swings down around its lower edge when it opens (decision 45).
+- Read "The desk in one minute" in `docs/CORE.md`. `BoardPractice.Start` begins right at the Board, which saves time while building that scene.
+- Building the view of a bag takes a moment after each cut. Measure it on the phone and tell W1 if the hole does not appear in the next frame.
 - Build scenes and prefabs from code, as `ProjectSetup` does, so that changes can be reviewed.
 
 ## What to build, in this order
@@ -30,7 +33,7 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 2. **The desk feels real.** The table in `docs/PHYSICS.md` 5.5 is the list. The bag lands with its weight and the lamp swings. The scale sinks and its needle settles, and a bubble shows the lean. The bag opens. Cut pieces scatter. The plate glows and the slider scrubs. Papers slide and stack. Two taps link two facts, with a thread between them. The stamp has wind-up, hit, ink and a shake that everything loose feels. After the stamp the screen shows what was right, what was missed and where.
    Build it from three parts: a landing spring that always ends at the exact pose within 1.2 seconds, small hand-written springs for everything that swings, and one place that sends shocks to the whole booth. Papers do not use Unity physics. An item packed against a wall may start slightly inside a collider, so lift it clear before it becomes a body, or Unity pushes it out with a jolt.
 3. **The Board feels alive** (Master 6.6): a lever that resists, passes a notch and snaps back, flaps in a wave, 300 ms hesitation before a big pattern, the count-up following the step list, a tap always skips.
-4. **Sound and touch.** Placeholder sounds made by us or CC0 with a licence row, and haptics on the phone.
+4. **Sound and touch.** Play the sounds W8 made (`com.haltnine.audio`), and add haptics on the phone.
 
 ## Rules that are easy to forget
 
