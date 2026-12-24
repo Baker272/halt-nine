@@ -54,11 +54,12 @@ namespace Halt.Core.Flow
         public static void FinishPhase(RunState state, GameRules rules, List<GameEvent> events) =>
             Start(PhaseAfter(state.Flow.Phase), state, rules, events);
 
-        // The Board goes between Train and DayOver as soon as it has rules. Dusk and Night follow later.
+        // Dusk and Night go between Board and DayOver later.
         private static Phase PhaseAfter(Phase phase) => phase switch
         {
             Phase.Dawn => Phase.Train,
-            Phase.Train => Phase.DayOver,
+            Phase.Train => Phase.Board,
+            Phase.Board => Phase.DayOver,
             Phase.DayOver => Phase.RunOver,
             _ => throw new InvalidOperationException("Nothing follows " + phase + "."),
         };

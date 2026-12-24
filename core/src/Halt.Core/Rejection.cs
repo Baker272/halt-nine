@@ -8,5 +8,15 @@ namespace Halt.Core
         NotInThisPhase,
         NoPassengersLeft,
         NotEnoughPressure,
+        NotAtThisStage,
+        NoSuchEvidence,
+        NoSuchCell,
+        NoSuchSuit,
+        AlreadyPinned,
+        NoPinsLeft,
+        CellIsTaken,
+        CellIsEmpty,
+        NoReflipsLeft,
+        NothingToFlip,
     }
 }

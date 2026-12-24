@@ -11,12 +11,14 @@ namespace Halt.Core.Rules
     {
         public GameRules(
             DeskRules desk,
+            BoardRules board,
             MaterialTable materials,
             IReadOnlyList<ModelDefinition> models,
             IReadOnlyList<SealDefinition> seals,
             ulong contentHash)
         {
             Desk = desk;
+            Board = board;
             Materials = materials;
             Models = models;
             Seals = seals;
@@ -24,6 +26,8 @@ namespace Halt.Core.Rules
         }
 
         public DeskRules Desk { get; }
+
+        public BoardRules Board { get; }
 
         public MaterialTable Materials { get; }
 

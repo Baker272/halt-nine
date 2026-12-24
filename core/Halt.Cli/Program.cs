@@ -66,7 +66,7 @@ namespace Halt.Cli
             {
                 ShowWhere(session);
                 IReadOnlyList<Command> legal = session.LegalCommands();
-                Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf)) + ") or quit > ");
+                Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf).Distinct()) + ") or quit > ");
                 string? line = Console.ReadLine()?.Trim();
                 if (line == null || line == "quit")
                 {
@@ -75,21 +75,27 @@ namespace Halt.Cli
                     return 0;
                 }
 
-                Command? command = legal.FirstOrDefault(c => NameOf(c) == line);
+                Command? command = BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => NameOf(c) == line);
                 if (command == null)
                 {
                     Console.WriteLine("That is not possible now.");
                     continue;
                 }
 
-                foreach (GameEvent gameEvent in session.Execute(command).Events)
+                CommandResult result = session.Execute(command);
+                if (!result.Accepted)
+                {
+                    Console.WriteLine("Not allowed: " + result.Rejection + ".");
+                }
+
+                foreach (GameEvent gameEvent in result.Events)
                 {
                     Console.WriteLine("  " + Describe(gameEvent));
                 }
             }
         }
 
-        private static string NameOf(Command command) => command.GetType().Name;
+        private static string NameOf(Command command) => BoardConsole.HelpFor(command) ?? command.GetType().Name;
 
         private static void ShowWhere(GameSession session)
         {
@@ -97,6 +103,10 @@ namespace Halt.Cli
             Console.WriteLine();
             Console.WriteLine("Day " + now.Day + ", " + now.Phase + ". " + now.Desk.PassengersCalled + " of " +
                 now.Desk.PassengersOnTrain + " passengers called, " + now.Desk.Pressure + " Pressure.");
+            if (now.Phase == Phase.Board)
+            {
+                BoardConsole.Show(now);
+            }
         }
 
         private static string Describe(GameEvent gameEvent) => gameEvent switch
@@ -104,7 +114,7 @@ namespace Halt.Cli
             PhaseStarted started => "Day " + started.Day + ": " + started.Phase + " starts.",
             PassengerCalled called => "Passenger " + called.Number + " steps up. " + called.PressureLeft + " Pressure left.",
             TrainLeft left => "The train leaves. " + left.Unprocessed + " passengers were not checked.",
-            _ => throw new InvalidOperationException("Nothing shows " + gameEvent.GetType().Name + "."),
+            _ => BoardConsole.Describe(gameEvent) ?? throw new InvalidOperationException("Nothing shows " + gameEvent.GetType().Name + "."),
         };
 
         private static int CheckReplay()
