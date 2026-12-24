@@ -10,7 +10,7 @@ from .models import booth_room as room
 from .stage import as_array
 
 SAMPLES = 96
-GRADE = {"exposure": 0.7, "bloom": 0.05}
+GRADE = {"exposure": 0.8, "bloom": 0.05}
 MM = room.VOXEL_MM
 
 # Metres. The counter top is Z = 0, the glass is at Y = GLASS.
@@ -22,11 +22,11 @@ FLOOR = -0.28
 LAYOUTS = {
     "inner": {
         "case": (0.27, -0.035), "board": (0.81, 0.20), "clock": (0.215, 0.60), "rows": 4, "stamps": (-0.57, 0.165, -0.545), "lever": (0.98, 0.0),
-        "papers": (-0.34, -0.18), "tray": (0.62, -0.43), "passenger": (-0.96, 1.9), "queue": (0.40, 3.4), "ground": -2.06,
+        "papers": (-0.34, -0.18), "tray": (0.62, -0.43), "passenger": (-0.96, 1.9), "queue": (0.40, 3.4), "ground": -2.17,
     },
     "cover": {
         "case": (-0.27, -0.06), "board": (-0.36, 0.86), "clock": (0.30, 0.60), "rows": 7, "stamps": (-0.68, 0.160, -0.95), "lever": (0.10, 0.14),
-        "papers": (-0.62, -0.56), "tray": (-0.14, -0.60), "passenger": (-0.80, 1.9), "queue": (0.10, 3.4), "ground": -2.30,
+        "papers": (-0.62, -0.56), "tray": (-0.14, -0.60), "passenger": (-0.80, 1.9), "queue": (0.10, 3.4), "ground": -2.42,
     },
 }
 
@@ -54,7 +54,7 @@ def build(stage, size):
     if size == "inner":
         stage.camera((0.02, -2.15, 1.30), (0.11, 0.1, 0.20), 47, focus=(0.1, 0.05, 0.1), aperture=5.6)
     else:
-        stage.camera((-0.36, -2.6, 2.0), (-0.36, 0.0, 0.17), 47, focus=(-0.36, 0.05, 0.1), aperture=5.6)
+        stage.camera((-0.36, -2.6, 2.0), (-0.36, 0.0, 0.205), 47, focus=(-0.36, 0.05, 0.1), aperture=5.6)
 
 
 
@@ -202,9 +202,9 @@ def _suitcase(stage, case):
     put(real.model("folded_shirt"), 69, 32, floor, 2)
     put(real.model("book"), 71, 31, floor - 8, -9)
     put(real.model("blanket_roll"), 34, 17, floor, 2)
-    put(real.model("alarm_clock"), 42, 42, floor, 7)
-    put(real.model("mittens"), 19, 42, floor, -14)
-    put(real.model("wooden_doll"), 22, 40, floor - 8, 24)
+    put(real.model("mittens"), 42, 42, floor, 0)
+    put(real.model("alarm_clock"), 43, 42, floor - 8, 7)
+    put(real.model("hand_mirror"), 19, 38, floor, -16)
     # Inside the lid: a strap, and a card from home. The lining there faces high Z.
     inside = seam - 13
     for volume, x, y, angle, off in ((room.postcard(), 60, 33, 6, 1), (room.lid_strap(), 48, 27, 0, 0)):
@@ -219,4 +219,4 @@ def _lamp(stage, case):
     at = (case[0] + 0.33, 0.0, 0)
     stage.rig(lamp, MM, at, turn=0, pose={"shade": {"z": 6}})
     bulb = (at[0] - 0.09, 0.0, 0.215)
-    stage.light("SPOT", 30, "#FFD08A", bulb, (bulb[0] - 0.03, 0, 0), 0.03, cone=135)
+    stage.light("SPOT", 25, "#FFD08A", bulb, (bulb[0] - 0.03, 0, 0), 0.03, cone=135)
