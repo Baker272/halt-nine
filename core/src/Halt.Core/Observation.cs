@@ -2,6 +2,7 @@
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Flow;
+using Halt.Core.Rules;
 using Halt.Core.State;
 
 namespace Halt.Core
@@ -12,13 +13,14 @@ namespace Halt.Core
     /// </summary>
     public sealed class Observation
     {
-        internal Observation(RunState state)
+        internal Observation(RunState state, GameRules rules)
         {
             Day = state.Flow.Day;
             Circuit = state.Flow.Circuit;
             Phase = state.Flow.Phase;
             Desk = new DeskView(state.Desk);
             Flaps = new FlapsView(state.Flaps);
+            Board = new BoardView(state, rules);
         }
 
         public int Day { get; }
@@ -30,5 +32,7 @@ namespace Halt.Core
         public DeskView Desk { get; }
 
         public FlapsView Flaps { get; }
+
+        public BoardView Board { get; }
     }
 }

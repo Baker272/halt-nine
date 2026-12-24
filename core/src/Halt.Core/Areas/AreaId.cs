@@ -2,8 +2,8 @@
 namespace Halt.Core.Areas
 {
     /// <summary>
-    /// Stored in saves. Each area owns the command numbers from its value x 100 up to the next
-    /// hundred. Never reuse or renumber one.
+    /// Each area owns the numbers from its value x 100 up to the next hundred, for its commands,
+    /// rolls and parts of the state. Those are stored in saves. Never reuse or renumber one.
     /// </summary>
     internal enum AreaId : ushort
     {

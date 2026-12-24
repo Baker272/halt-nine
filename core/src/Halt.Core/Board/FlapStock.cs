@@ -26,7 +26,7 @@ namespace Halt.Core.Board
         /// <summary>What the Board shuffles. Soot lands here.</summary>
         public List<Flap> Pool { get; }
 
-        /// <summary>Earned from right verdicts, Coin included. Pinned by hand.</summary>
+        /// <summary>Earned from right verdicts, Coin included. Pinned by hand. Never holds Soot.</summary>
         public List<Flap> Evidence { get; }
 
         public static FlapStock New()
@@ -49,7 +49,16 @@ namespace Halt.Core.Board
             WriteList(writer, Evidence);
         }
 
-        public static FlapStock Read(StateReader reader) => new FlapStock(ReadList(reader), ReadList(reader));
+        public static FlapStock Read(StateReader reader)
+        {
+            var stock = new FlapStock(ReadList(reader), ReadList(reader));
+            if (stock.Evidence.Contains(Flap.Soot))
+            {
+                throw new DataFormatException("Soot is never Evidence.");
+            }
+
+            return stock;
+        }
 
         private static void WriteList(StateWriter writer, List<Flap> flaps)
         {

@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Linq;
 using Halt.Core.Modifiers;
 using Xunit;
@@ -52,6 +53,18 @@ namespace Halt.Tests
             var half = new Modifier("half", ModifierKind.Multiply, 500);
             Assert.Equal(1, Resolve(7, new[] { half, half }).Value);
             Assert.Equal(-4, Resolve(-7, new[] { half }).Value);
+        }
+
+        [Fact]
+        public void Every_kind_of_query_has_a_range()
+        {
+            foreach (QueryKind kind in Enum.GetValues<QueryKind>().Where(k => k != QueryKind.None))
+            {
+                (long lowest, long highest) = Queries.RangeOf(kind);
+                Assert.True(lowest < highest);
+            }
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => Queries.RangeOf(QueryKind.None));
         }
 
         [Fact]
