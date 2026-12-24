@@ -122,7 +122,7 @@ Shader "Halt Nine/Voxel Lit"
 
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = colour;
-                surface.smoothness = saturate(input.surface.x - detail * 0.6);
+                surface.smoothness = saturate(input.surface.x - detail * 0.25);
                 surface.metallic = input.surface.y;
                 surface.emission = colour * input.surface.z * _GlowStrength;
                 surface.occlusion = lerp(0.45, 1, input.surface.w);

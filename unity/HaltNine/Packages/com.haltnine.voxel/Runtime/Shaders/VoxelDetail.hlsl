@@ -58,11 +58,11 @@ half HaltDetail(float3 place, uint kind)
     float change = 0.0;
     if (pattern == HALT_WOOD)
     {
-        change = atEnd ? roll * 0.12 : HaltStreak(along, across, depth, 14.0) * 0.15 + roll * 0.03;
+        change = atEnd ? roll * 0.12 : HaltStreak(along, across, depth, 14.0) * 0.11 + roll * 0.02;
     }
     else if (pattern == HALT_CLOTH)
     {
-        change = (((square.x + square.y) & 1) == 0 ? 0.075 : -0.075) + roll * 0.04;
+        change = (((square.x + square.y) & 1) == 0 ? 0.05 : -0.05) + roll * 0.03;
     }
     else if (pattern == HALT_METAL)
     {
@@ -78,7 +78,7 @@ half HaltDetail(float3 place, uint kind)
     }
     else if (pattern == HALT_ROUGH)
     {
-        change = roll * 0.12;
+        change = roll * 0.09;
     }
 
     return change * strength;
