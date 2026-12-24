@@ -20,8 +20,11 @@ namespace Halt.Cli
         private const string Usage =
             "halt play [--seed <number>]     play in the terminal\n" +
             "halt replay-check               prove that this machine plays the fixed run correctly\n" +
+            "halt board-report [<days>]      let bots play the first three Duties and print how often they win\n" +
             "halt check-content              load all content and list every mistake\n" +
             "halt pack-content <file>        write all content into one file for the Unity build\n";
+
+        private const int DefaultReportDays = 400;
 
         private static int Main(string[] args)
         {
@@ -33,6 +36,12 @@ namespace Halt.Cli
                         return Play(args);
                     case "replay-check":
                         return CheckReplay();
+                    case "board-report" when args.Length == 1:
+                        BoardReport.Print(LoadContent().Rules, DefaultReportDays);
+                        return 0;
+                    case "board-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int days) && days > 0:
+                        BoardReport.Print(LoadContent().Rules, days);
+                        return 0;
                     case "check-content":
                         return CheckContent();
                     case "pack-content" when args.Length == 2:

@@ -126,11 +126,11 @@ namespace Halt.Cli
             if (step.Kind == ScoreStepKind.Multiplier)
             {
                 string factor = (step.Multiplier / 1000m).ToString(CultureInfo.InvariantCulture);
-                return (what + ": x" + factor).PadRight(56) + step.TotalAfter;
+                return (what + ": x" + factor).PadRight(64) + step.TotalAfter;
             }
 
             string added = (step.Proof > 0 ? ", +" + step.Proof + " Proof" : "") + (step.Weight > 0 ? ", +" + step.Weight + " Weight" : "");
-            return (what + added).PadRight(56) + step.ProofAfter + " x " + step.WeightAfter + " = " + step.TotalAfter;
+            return (what + added).PadRight(64) + step.ProofAfter + " x " + step.WeightAfter + " = " + step.TotalAfter;
         }
 
         private static string Draw(int cell, CellView view) =>
