@@ -1,7 +1,14 @@
 {
   "name": "HaltNine.Voxel",
   "rootNamespace": "HaltNine.Voxel",
-  "references": ["Halt.Core", "HaltNine.Voxel.Meshing"],
+  "references": [
+    "Halt.Core",
+    "HaltNine.Voxel.Meshing",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

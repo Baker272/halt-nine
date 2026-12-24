@@ -1,0 +1,7 @@
+{
+  "name": "HaltNine.Voxel.Editor",
+  "rootNamespace": "HaltNine.Voxel.Editor",
+  "references": ["HaltNine.Voxel", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}
