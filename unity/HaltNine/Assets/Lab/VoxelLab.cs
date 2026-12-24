@@ -156,7 +156,7 @@ namespace HaltNine.Lab
 
         private void OnDestroy() => _palette.Dispose();
 
-        private void Tap(Ray ray, Vector2 at)
+        internal void Tap(Ray ray, Vector2 at)
         {
             if (at.y < Screen.height * 0.22f)
             {
