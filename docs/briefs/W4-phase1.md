@@ -39,6 +39,7 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 
 - Touch targets of 48 dp or more, one-handed on the cover screen. Text scales to 200 percent.
 - Suits differ by shape and texture as well as colour. Nothing is told by sound alone.
+- The booth is a warm place, and the unease stays at its edges. Never horror (decision 60).
 - Colour is rare (decision 57). Follow the approved hero frames for the Board, never large bright tiles. The lamp and the passenger get the eye first. If no frame is approved yet, build with dark flaps and small accents, and keep the colours in one place.
 - Reduced motion and no-flash settings exist from the first pull request. Reduced motion replaces landings with a plain ease and switches shocks and swinging off.
 - Every number can be tapped to show where it comes from.

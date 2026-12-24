@@ -28,7 +28,7 @@ Model and effort: Opus 5.6, Medium.
 | Room | Rail in the distance, wind, stove, lamp buzz, train arriving and leaving, steam, station bell. Those that run on must loop without a seam |
 | Music | One quiet loop of about a minute: low strings, harmonium, wood percussion, like a radio two rooms away. In layers, so that it can thicken and stop |
 
-The look of the game in sound: old, warm, mechanical, close. Nothing electronic, nothing cute, no jump scares.
+The look of the game in sound: old, warm, mechanical, close. Nothing electronic, nothing cute, no jump scares. Warm first and never horror, and nothing may sting in the ear (decisions 60 and 61).
 
 **Acceptance**
 
