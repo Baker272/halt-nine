@@ -25,9 +25,10 @@ namespace Halt.Bots.Solver
 
         /// <summary>
         /// How the bag should lean, worked out without asking the game: the empty bag, plus everything
-        /// that opening it showed, each with its weight in the middle of its box.
+        /// that opening it showed, each with its weight in the middle of its box. The grams are what
+        /// all of these weigh together.
         /// </summary>
-        public (int Side, int Depth) LeanToExpect(PassengerView passenger)
+        public (int Side, int Depth, int Grams) LeanToExpect(PassengerView passenger)
         {
             MassMoment empty = passenger.Bag.EmptyBag;
             long mass = empty.Mass;
@@ -43,7 +44,7 @@ namespace Halt.Bots.Solver
 
             ModelDefinition bag = _bags[passenger.Bag.ModelId];
             long cube = (long)bag.VoxelMillimetres * bag.VoxelMillimetres * bag.VoxelMillimetres;
-            return (Lean(momentX, bag.Volume.SizeX), Lean(momentZ, bag.Volume.SizeZ));
+            return (Lean(momentX, bag.Volume.SizeX), Lean(momentZ, bag.Volume.SizeZ), (int)(mass * cube / DensityPerGram));
 
             int Lean(long moment, int size) => (int)((moment - (mass * size)) * cube / (size * DensityPerGram));
         }

@@ -81,7 +81,7 @@ namespace Halt.Bots.Solver
             cited.ForEach(f => Do(run, new Cite(f.Wrong, f.Against)));
             Verdict stamp = findings.Count == 0 ? Verdict.Pass : order[findings.Max(f => order.IndexOf(f.CallsFor))];
             CaseResult result = Do(run, new Stamp(stamp)).Events.OfType<PassengerStamped>().Single().Result;
-            return new SolvedCase(before.Day, desk.Passenger!.Bag.ModelId, findings, cited, before.Desk.Pressure - desk.Pressure, stamp, result, CaseReader.ReadLean(desk.Passenger, _catalogue));
+            return new SolvedCase(before.Day, desk.Passenger!.Bag.ModelId, findings, cited, before.Desk.Pressure - desk.Pressure, stamp, result, CaseReader.ReadBagOnScale(desk.Passenger, _catalogue));
 
             void LookAround()
             {

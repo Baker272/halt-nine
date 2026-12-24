@@ -135,10 +135,8 @@ namespace Halt.Bots.Solver
 
             void ReadBag()
             {
-                Fact? declared = passenger.Documents.Where(d => d.Kind == DocumentKind.FreightWaybill)
-                    .Select(d => On(d, FactField.Weight)).FirstOrDefault(f => f != null);
-                CompareOnScale(TellKind.WeightMismatch, passenger.Weight, declared, FactField.WeightAllowance, desk.Costs.Weigh);
-                if (ReadLean(passenger, catalogue) is { } lean)
+                CompareOnScale(TellKind.WeightMismatch, passenger.Weight, DeclaredWeight(passenger), FactField.WeightAllowance, desk.Costs.Weigh);
+                if (ReadBagOnScale(passenger, catalogue) is { } lean)
                 {
                     CompareLean(lean.Side, passenger.Lean!.Side, passenger.ExpectedLean!.Side);
                     CompareLean(lean.Depth, passenger.Lean.Depth, passenger.ExpectedLean.Depth);
@@ -201,16 +199,23 @@ namespace Halt.Bots.Solver
         }
 
         /// <summary>Null until the bag was both weighed and opened.</summary>
-        internal static LeanReading? ReadLean(PassengerView passenger, Catalogue catalogue)
+        internal static BagReading? ReadBagOnScale(PassengerView passenger, Catalogue catalogue)
         {
             if (passenger.Lean == null || passenger.ExpectedLean == null)
             {
                 return null;
             }
 
-            (int side, int depth) = catalogue.LeanToExpect(passenger);
+            (int side, int depth, int grams) = catalogue.LeanToExpect(passenger);
             bool agrees = side == passenger.ExpectedLean.Side.Value.Number && depth == passenger.ExpectedLean.Depth.Value.Number;
-            return new LeanReading(passenger.Lean.Side.Value.Number - side, passenger.Lean.Depth.Value.Number - depth, agrees);
+            int weight = passenger.Weight!.Value.Number;
+            return new BagReading(
+                passenger.Lean.Side.Value.Number - side,
+                passenger.Lean.Depth.Value.Number - depth,
+                weight,
+                weight - grams,
+                weight - (DeclaredWeight(passenger)?.Value.Number ?? weight),
+                agrees);
         }
 
         /// <summary>The hiding places on the plate that are darker than an empty one may be.</summary>
@@ -221,6 +226,10 @@ namespace Halt.Bots.Solver
         /// <summary>The stamps that trouble can call for, in the order of the rulebook. The last one that is called for is right.</summary>
         internal static List<Verdict> StampsInOrder(DeskView desk) =>
             desk.Rulebook.Where(r => r.Ref.Field == FactField.StampOrder).Select(r => (Verdict)r.Value.Number).ToList();
+
+        /// <summary>Null when the waybill is missing.</summary>
+        private static Fact? DeclaredWeight(PassengerView passenger) => passenger.Documents
+            .Where(d => d.Kind == DocumentKind.FreightWaybill).Select(d => On(d, FactField.Weight)).FirstOrDefault(f => f != null);
 
         private static Fact? RuleIn(DeskView desk, FactField field, string subject = "") =>
             desk.Rulebook.FirstOrDefault(r => r.Ref.Field == field && r.Subject == subject);

@@ -69,15 +69,22 @@ namespace Halt.Tests
         }
 
         /// <summary>
-        /// A gap of 20% means that the best limit on the lean sorts honest and careful people of one
+        /// A gap of 20% means that the best limit on what the scale says sorts honest and careful people of one
         /// bag model right in 60 of 100 tries, where a coin gets 50.
         /// </summary>
         [Fact]
-        public void A_careful_smugglers_bag_leans_like_an_honest_one()
+        public void A_careful_smugglers_bag_weighs_and_leans_like_an_honest_one()
         {
-            List<LeanSpread> compared = LeanSpread.Of(_audit.Thorough).Where(b => b.Rows.Count > 0).ToList();
-            Assert.NotEmpty(compared);
-            Assert.All(compared.SelectMany(b => b.Rows), r => Assert.InRange(r.Gap, 0, 0.2));
+            IReadOnlyList<BagSpread> bags = BagSpread.Of(_audit.Thorough);
+            Assert.All(bags, b => Assert.NotEmpty(b.Rows));
+            Assert.All(bags.SelectMany(b => b.Rows.Select(r => (b.BagModelId, r.Name, r.Gap))), r => Assert.InRange(r.Gap, 0, 0.2));
+        }
+
+        [Fact]
+        public void A_careful_smuggler_picks_a_bag_like_anyone_else()
+        {
+            // With about 800 careful smugglers a share is good to about 5 points either way.
+            Assert.All(BagSpread.Of(_audit.Thorough), b => Assert.InRange(b.ShareOfCareful - b.ShareOfHonest, -0.08, 0.08));
         }
 
         [Fact]
