@@ -5,6 +5,10 @@ import numpy as np
 from . import synth
 
 
+MOST_BURST = -18   # The sharpest 10 ms any one sound may have in the mix.
+MOST_PEAK = -9     # The highest any one sound may reach in the mix, in decibels of full scale.
+
+
 def decibels(value):
     return 20 * np.log10(max(value, 1e-9))
 
@@ -24,6 +28,14 @@ def loudness(sound):
     energy = np.concatenate([[0.0], np.cumsum(weighted ** 2)])
     window = synth.samples(0.4)
     return -0.691 + 10 * np.log10(max(np.max(energy[window:] - energy[:-window]) / window, 1e-12))
+
+
+def burst(sound, window=0.01):
+    """The loudest 10 ms, weighted for the ear. This is what makes a hit feel sharp."""
+    size = synth.samples(window)
+    weighted = synth._apply(np.concatenate([sound, np.zeros(size)]), _ear, ring=False)
+    energy = np.concatenate([[0.0], np.cumsum(weighted ** 2)])
+    return -0.691 + 10 * np.log10(max(np.max(energy[size:] - energy[:-size]) / size, 1e-12))
 
 
 def _ear(z):
