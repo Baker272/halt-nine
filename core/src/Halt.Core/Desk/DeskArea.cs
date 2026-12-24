@@ -352,7 +352,7 @@ namespace Halt.Core.Desk
                 return Rejection.NothingNew;
             }
 
-            return knowledge.Citations.Count == Knowledge.MostCitations ? Rejection.TooManyCitations : Rejection.None;
+            return knowledge.Citations.Count == Cite.MostForOneCase ? Rejection.TooManyCitations : Rejection.None;
         }
 
         /// <summary>A fact from the rulebook or about the passenger at the desk. Null while the player has not found it.</summary>

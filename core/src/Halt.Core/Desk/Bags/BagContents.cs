@@ -106,6 +106,20 @@ namespace Halt.Core.Desk.Bags
         /// <summary>True when the item, by its place in the record, lies where opening the bag shows it.</summary>
         public bool LiesOpen(int item) => LiesOpen(Interior, _itemBoxes[item]);
 
+        /// <summary>The name of the hiding place that the item, by its place in the record, lies in. Empty when it is in none.</summary>
+        public string HidingPlaceOf(int item)
+        {
+            for (int i = 0; i < Interior.HidingRooms.Count; i++)
+            {
+                if (Interior.HidingRooms[i].Contains(_itemBoxes[item]))
+                {
+                    return Interior.HidingSpaces[i].Name;
+                }
+            }
+
+            return "";
+        }
+
         /// <summary>The same bag without its front. What is hidden in the front goes with it unseen.</summary>
         public VoxelVolume Opened(VoxelVolume closed)
         {

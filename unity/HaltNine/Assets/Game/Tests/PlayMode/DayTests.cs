@@ -748,8 +748,10 @@ public sealed class DayTests
         }
 
         yield return _rehearsal.Open(21);
-        Must(Day.Do(new OpenPlatform()));
         _rehearsal.StartFilm("film");
+        yield return _rehearsal.Film(24);
+        Must(Day.Do(new OpenPlatform()));
+        yield return _rehearsal.Film(110);
         Must(Day.Do(new CallNextPassenger()));
         yield return _rehearsal.Film(24);
         Must(Day.Do(new Weigh()));

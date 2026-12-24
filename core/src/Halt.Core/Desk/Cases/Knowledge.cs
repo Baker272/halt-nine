@@ -9,8 +9,6 @@ namespace Halt.Core.Desk.Cases
     /// <summary>What the player has found out about the passenger at the desk, and what they claim.</summary>
     internal sealed class Knowledge
     {
-        public const int MostCitations = 2;
-
         /// <summary>Facts that a tool or a question brought up, in that order. Papers and faces are free and not listed.</summary>
         public List<Fact> Facts { get; } = new List<Fact>();
 
@@ -70,7 +68,7 @@ namespace Halt.Core.Desk.Cases
             knowledge.PlateAfterCuts = plate < 0 ? (int?)null : plate;
             ReadList(reader, knowledge.Questions);
             ReadList(reader, knowledge.Citations);
-            if (plate > cuts || knowledge.Citations.Count > MostCitations)
+            if (plate > cuts || knowledge.Citations.Count > Cite.MostForOneCase)
             {
                 throw new DataFormatException("What the player knows is impossible.");
             }

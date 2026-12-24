@@ -131,6 +131,8 @@ FactField.StampForClassB 57
 FactField.PapersToBackAStory 58
 FactField.StampOrder 59
 FactField.ShadowAllowance 60
+FactField.DaysPerMonth 61
+FactField.MonthsPerYear 62
 FactKind.Date 1
 FactKind.Weekday 2
 FactKind.Weight 3

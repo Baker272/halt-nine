@@ -25,6 +25,8 @@ namespace Halt.Core.Desk.Cases
         {
             var lines = new List<Fact>();
             Add(FactField.Today, FactValue.Of(FactKind.Date, Calendar.DateOfDay(day)));
+            Add(FactField.DaysPerMonth, FactValue.Of(FactKind.Days, Calendar.DaysPerMonth));
+            Add(FactField.MonthsPerYear, FactValue.Of(FactKind.Number, Calendar.MonthsPerYear));
             foreach (DocumentKind kind in new[] { DocumentKind.Passport, DocumentKind.TransitCard, DocumentKind.FreightWaybill })
             {
                 Add(FactField.RequiredDocument, FactValue.Of(FactKind.Document, (int)kind));
