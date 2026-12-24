@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using Halt.Core.Rules;
 using Halt.Core.Serialization;
+using Halt.Core.Voxels;
 
 namespace Halt.Content
 {
@@ -14,6 +15,7 @@ namespace Halt.Content
     public static class ContentLoader
     {
         private const string DeskRulesPath = "rules/desk.json";
+        private const string MaterialsPath = "materials/voxels.json";
         private const string StringsPath = "strings/en.json";
         private const string SealsFolder = "seals/";
         private const string SchemasFolder = "schemas/";
@@ -27,6 +29,7 @@ namespace Halt.Content
             paths.Sort(StringComparer.Ordinal);
 
             DeskRules? desk = null;
+            MaterialTable? materials = null;
             Dictionary<string, string>? strings = null;
             var seals = new List<SealDefinition>();
             foreach (string path in paths)
@@ -46,6 +49,10 @@ namespace Halt.Content
                 {
                     desk = ReadDeskRules(new ObjectReader(root, path, problems));
                 }
+                else if (path == MaterialsPath)
+                {
+                    materials = MaterialReader.Read(new ObjectReader(root, path, problems));
+                }
                 else if (path == StringsPath)
                 {
                     strings = ReadStrings(root, path, problems);
@@ -61,13 +68,14 @@ namespace Halt.Content
             }
 
             RequireFile(DeskRulesPath, files, problems);
+            RequireFile(MaterialsPath, files, problems);
             RequireFile(StringsPath, files, problems);
-            if (problems.Count > 0 || desk == null || strings == null)
+            if (problems.Count > 0 || desk == null || materials == null || strings == null)
             {
                 throw new ContentException(problems);
             }
 
-            return new GameContent(new GameRules(desk, HashRules(paths, files)), seals, strings);
+            return new GameContent(new GameRules(desk, HashRules(paths, files)), materials, seals, strings);
         }
 
         private static JsonValue? Parse(string path, string text, List<string> problems)

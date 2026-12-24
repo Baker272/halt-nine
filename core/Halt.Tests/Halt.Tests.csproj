@@ -13,7 +13,10 @@
     <ProjectReference Include="../src/Halt.Content/Halt.Content.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The mesher has no Unity code in it, so it is tested here from its own folder. -->
+    <Compile Include="../../unity/HaltNine/Packages/com.haltnine.voxel/Runtime/Meshing/*.cs" LinkBase="Meshing" />
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../content/**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../unity/HaltNine/Assets/Game/Resources/Models/**/*.bytes" LinkBase="models" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

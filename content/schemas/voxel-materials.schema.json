@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Voxel materials",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "materials"
+  ],
+  "properties": {
+    "materials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "key",
+          "dark",
+          "middle",
+          "light",
+          "smoothness",
+          "metallic",
+          "glow",
+          "density",
+          "ultraviolet",
+          "hardness",
+          "sound",
+          "contraband"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255,
+            "description": "Stored in models and saves. Never change or reuse one"
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dark": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "middle": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "light": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "smoothness": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "metallic": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "glow": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "density": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255,
+            "description": "Used by the scale and the X-ray"
+          },
+          "ultraviolet": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "hardness": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "sound": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contraband": {
+            "enum": [
+              "none",
+              "a",
+              "b",
+              "c"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

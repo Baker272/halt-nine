@@ -1,0 +1,140 @@
+#nullable enable
+using System;
+using Halt.Core.Serialization;
+
+namespace Halt.Core.Voxels
+{
+    /// <summary>
+    /// A box of voxels, one material id per voxel. Id 0 is air. X is right, Y is up, Z is away.
+    /// Drawing, weighing, cutting and X-ray all read these same bytes.
+    /// </summary>
+    public sealed class VoxelVolume : IEquatable<VoxelVolume>
+    {
+        public const byte Air = 0;
+        public const int MaxSide = 256;
+
+        private readonly byte[] _voxels;
+
+        public VoxelVolume(int sizeX, int sizeY, int sizeZ)
+        {
+            CheckSide(sizeX, nameof(sizeX));
+            CheckSide(sizeY, nameof(sizeY));
+            CheckSide(sizeZ, nameof(sizeZ));
+            SizeX = sizeX;
+            SizeY = sizeY;
+            SizeZ = sizeZ;
+            _voxels = new byte[sizeX * sizeY * sizeZ];
+        }
+
+        public int SizeX { get; }
+
+        public int SizeY { get; }
+
+        public int SizeZ { get; }
+
+        /// <summary>Everything outside the box is air. Writing outside it is an error.</summary>
+        public byte this[int x, int y, int z]
+        {
+            get => Contains(x, y, z) ? _voxels[IndexOf(x, y, z)] : Air;
+            set
+            {
+                if (!Contains(x, y, z))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(x), "The voxel is outside the volume.");
+                }
+
+                _voxels[IndexOf(x, y, z)] = value;
+            }
+        }
+
+        public bool Contains(int x, int y, int z) =>
+            (uint)x < (uint)SizeX && (uint)y < (uint)SizeY && (uint)z < (uint)SizeZ;
+
+        public int CountSolid()
+        {
+            int count = 0;
+            foreach (byte voxel in _voxels)
+            {
+                if (voxel != Air)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        public bool Equals(VoxelVolume? other) =>
+            other != null && SizeX == other.SizeX && SizeY == other.SizeY && SizeZ == other.SizeZ &&
+            _voxels.AsSpan().SequenceEqual(other._voxels);
+
+        public override bool Equals(object? obj) => Equals(obj as VoxelVolume);
+
+        // Volumes change, so they cannot be dictionary keys.
+        public override int GetHashCode() => throw new NotSupportedException("Use the saved bytes to compare volumes.");
+
+        /// <summary>Saves the volume as runs of equal voxels.</summary>
+        public void Write(StateWriter writer)
+        {
+            writer.WriteUShort((ushort)SizeX);
+            writer.WriteUShort((ushort)SizeY);
+            writer.WriteUShort((ushort)SizeZ);
+            int at = 0;
+            while (at < _voxels.Length)
+            {
+                byte voxel = _voxels[at];
+                int end = at + 1;
+                while (end < _voxels.Length && end - at < ushort.MaxValue && _voxels[end] == voxel)
+                {
+                    end++;
+                }
+
+                writer.WriteUShort((ushort)(end - at));
+                writer.WriteByte(voxel);
+                at = end;
+            }
+        }
+
+        /// <exception cref="DataFormatException">The data is damaged.</exception>
+        public static VoxelVolume Read(StateReader reader)
+        {
+            int x = reader.ReadUShort();
+            int y = reader.ReadUShort();
+            int z = reader.ReadUShort();
+            if (!IsSide(x) || !IsSide(y) || !IsSide(z))
+            {
+                throw new DataFormatException("The volume has an impossible size.");
+            }
+
+            var volume = new VoxelVolume(x, y, z);
+            byte[] voxels = volume._voxels;
+            int at = 0;
+            while (at < voxels.Length)
+            {
+                int run = reader.ReadUShort();
+                byte voxel = reader.ReadByte();
+                if (run == 0 || run > voxels.Length - at)
+                {
+                    throw new DataFormatException("The volume has an impossible run of voxels.");
+                }
+
+                voxels.AsSpan(at, run).Fill(voxel);
+                at += run;
+            }
+
+            return volume;
+        }
+
+        private static bool IsSide(int size) => size >= 1 && size <= MaxSide;
+
+        private static void CheckSide(int size, string name)
+        {
+            if (!IsSide(size))
+            {
+                throw new ArgumentOutOfRangeException(name, "Sides go from 1 to " + MaxSide + ".");
+            }
+        }
+
+        private int IndexOf(int x, int y, int z) => x + (SizeX * (y + (SizeY * z)));
+    }
+}

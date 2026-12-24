@@ -13,6 +13,7 @@ from jsonschema import Draft202012Validator
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 
 SCHEMA_BY_PATTERN = {
+    "materials/voxels.json": "voxel-materials",
     "rules/desk.json": "desk-rules",
     "seals/*.json": "seal",
     "strings/*.json": "strings",

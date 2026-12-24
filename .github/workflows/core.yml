@@ -38,3 +38,5 @@ jobs:
         run: |
           pip install --quiet jsonschema==4.25.1
           python tools/check_schemas.py
+      - name: Models match their recipes
+        run: python assets-src/build.py --check

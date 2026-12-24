@@ -1,0 +1,18 @@
+{
+  "materials": [
+    {"id": 1, "key": "leather_oxblood", "dark": "#2E1413", "middle": "#6A2B25", "light": "#97503F", "smoothness": 90, "metallic": 0, "glow": 0, "density": 48, "ultraviolet": 6, "hardness": 60, "sound": "leather", "contraband": "none"},
+    {"id": 2, "key": "leather_strap", "dark": "#241710", "middle": "#4A3021", "light": "#7A5638", "smoothness": 70, "metallic": 0, "glow": 0, "density": 50, "ultraviolet": 6, "hardness": 70, "sound": "leather", "contraband": "none"},
+    {"id": 3, "key": "brass", "dark": "#4B3512", "middle": "#B98A35", "light": "#F0CE7A", "smoothness": 190, "metallic": 255, "glow": 0, "density": 210, "ultraviolet": 0, "hardness": 200, "sound": "metal", "contraband": "none"},
+    {"id": 4, "key": "steel", "dark": "#1E2A34", "middle": "#3C5468", "light": "#8FA9B5", "smoothness": 170, "metallic": 255, "glow": 0, "density": 200, "ultraviolet": 0, "hardness": 230, "sound": "metal", "contraband": "none"},
+    {"id": 5, "key": "lining_linen", "dark": "#6E6A5C", "middle": "#B9B39E", "light": "#E9EDE6", "smoothness": 20, "metallic": 0, "glow": 0, "density": 14, "ultraviolet": 30, "hardness": 10, "sound": "cloth", "contraband": "none"},
+    {"id": 6, "key": "wood", "dark": "#2F1F14", "middle": "#6B4A32", "light": "#9B7350", "smoothness": 60, "metallic": 0, "glow": 0, "density": 72, "ultraviolet": 10, "hardness": 110, "sound": "wood", "contraband": "none"},
+    {"id": 7, "key": "paper", "dark": "#A9AFA6", "middle": "#E9EDE6", "light": "#FAFBF7", "smoothness": 25, "metallic": 0, "glow": 0, "density": 24, "ultraviolet": 90, "hardness": 8, "sound": "paper", "contraband": "none"},
+    {"id": 8, "key": "wool_steel_blue", "dark": "#1B2838", "middle": "#3C5468", "light": "#6F8CA0", "smoothness": 10, "metallic": 0, "glow": 0, "density": 16, "ultraviolet": 12, "hardness": 10, "sound": "cloth", "contraband": "none"},
+    {"id": 9, "key": "tin", "dark": "#4C555A", "middle": "#97A3A8", "light": "#D5DEE0", "smoothness": 150, "metallic": 200, "glow": 0, "density": 150, "ultraviolet": 0, "hardness": 140, "sound": "metal", "contraband": "none"},
+    {"id": 10, "key": "book_cloth_verdigris", "dark": "#28391F", "middle": "#5E7F4B", "light": "#8FAF78", "smoothness": 30, "metallic": 0, "glow": 0, "density": 40, "ultraviolet": 8, "hardness": 30, "sound": "paper", "contraband": "none"},
+    {"id": 11, "key": "enamel_signal_red", "dark": "#4A170D", "middle": "#C4512D", "light": "#EE8A62", "smoothness": 200, "metallic": 0, "glow": 0, "density": 120, "ultraviolet": 0, "hardness": 150, "sound": "metal", "contraband": "none"},
+    {"id": 12, "key": "snow", "dark": "#8FA9B5", "middle": "#D9E4E8", "light": "#F7FAFB", "smoothness": 40, "metallic": 0, "glow": 0, "density": 20, "ultraviolet": 60, "hardness": 10, "sound": "snow", "contraband": "none"},
+    {"id": 13, "key": "stone_dark", "dark": "#141B24", "middle": "#2A3644", "light": "#4A5A68", "smoothness": 50, "metallic": 0, "glow": 0, "density": 170, "ultraviolet": 0, "hardness": 220, "sound": "stone", "contraband": "none"},
+    {"id": 14, "key": "lamp_glass", "dark": "#B8791B", "middle": "#F2B84B", "light": "#FFE3A0", "smoothness": 220, "metallic": 0, "glow": 255, "density": 90, "ultraviolet": 0, "hardness": 60, "sound": "glass", "contraband": "none"}
+  ]
+}

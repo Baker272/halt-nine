@@ -18,3 +18,7 @@ One row per real decision. Newest at the bottom. "Owner" means the owner said so
 | 12 | 2026-12-24 | Pull requests merge by fast-forward, never with GitHub's squash button | A squash made by GitHub can stamp the account's email on a public commit | Lead |
 | 13 | 2026-12-24 | All case seeds are drawn when the train arrives | How many passengers the player gets to must not change who is on a later train | Lead |
 | 14 | 2026-12-24 | If balance numbers changed since a save, its commands replay under the new numbers for as long as they are allowed. With unchanged content the state hash must match | A tuning build must never cost the owner a run, and a rules bug must never hide | Lead |
+| 15 | 2026-12-24 | The owner asked for the project to be swarmed: no fixed limit of three threads, and the strongest suitable model per task. Overrides Master 19.1 | Owner's message and card answer in the project | Owner |
+| 16 | 2026-12-24 | Phase 1 may start as soon as its briefs merge, before Gate 0 has been played | Same card. Later phases still need their own go | Owner |
+| 17 | 2026-12-24 | Fable 5.2 may be used for the architecture review and the hardest problems | Same card | Owner |
+| 18 | 2026-12-24 | Generated models are committed next to the game, and CI fails when one does not match its recipe | The Mac thread and the core tests need the models without running Python first | Lead |

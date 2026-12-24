@@ -1,0 +1,10 @@
+{
+  "name": "com.haltnine.voxel",
+  "version": "0.1.0",
+  "displayName": "Halt Nine Voxel",
+  "description": "Turns core voxel volumes into meshes and draws them.",
+  "unity": "6000.7",
+  "dependencies": {
+    "com.haltnine.core": "0.1.0"
+  }
+}
