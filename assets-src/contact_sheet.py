@@ -1,6 +1,6 @@
-"""Renders every model into one picture for review.
+"""Renders every model into one picture for review: one row each, with its X-ray beside it.
 
-    python3 -m pip install bpy==5.3.1        (Python 3.13)
+    python3 -m pip install bpy==5.3.1 pillow        (Python 3.13)
     python3 assets-src/contact_sheet.py sheet.png [model ...]
 
 Uses the material table for colour, roughness, metal and glow, so it previews what the game shows.
@@ -14,14 +14,20 @@ import tempfile
 from pathlib import Path
 
 import bpy
-import numpy
 from mathutils import Vector
+from PIL import Image, ImageDraw, ImageFont
 
 import recipes
 from haltvox.volume import load_materials
 
 
-TILE = (900, 700)
+TILE = (540, 420)
+CAPTION = 44
+# X-ray: one scale for every item, so sizes compare. Bigger models shrink to fit.
+PIXELS_PER_VOXEL = 9
+# Summed density that reaches the hottest colour, and the colour stops on the way there.
+XRAY_FULL = 1800
+XRAY_RAMP = ((0, "#0E1A22"), (60, "#DDF3F0"), (300, "#8FCFCA"), (750, "#1F7A7C"), (XRAY_FULL, "#F2B84B"))
 SAMPLES = 24
 FACES = (
     ((1, 0, 0), ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1))),
@@ -98,7 +104,7 @@ def set_stage(size):
     ground.use_nodes = True
     ground.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = linear("#1B2430")
     ground.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
-    bpy.ops.mesh.primitive_plane_add(size=reach * 40)
+    bpy.ops.mesh.primitive_plane_add(size=reach * 400)
     bpy.context.object.data.materials.append(ground)
 
     add_light("key", "AREA", 95 * reach * reach, "#F2B84B", (-1.5 * reach, -1.6 * reach, 1.9 * reach), middle, reach * 0.5)
@@ -127,10 +133,45 @@ def render(recipe, name, target):
     scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y = TILE
     scene.view_settings.view_transform = "AgX"
+    scene.view_settings.exposure = 0.7
     _, size = make_object(name, recipe.build(), recipe.VOXEL_MM, make_materials())
     set_stage(size)
     scene.render.filepath = str(target)
     bpy.ops.render.render(write_still=True)
+
+
+def xray_colour(total):
+    for (low, from_colour), (high, to_colour) in zip(XRAY_RAMP, XRAY_RAMP[1:]):
+        if total <= high:
+            break
+    share = min(1.0, (total - low) / (high - low))
+    pairs = ((int(from_colour[i : i + 2], 16), int(to_colour[i : i + 2], 16)) for i in (1, 3, 5))
+    return tuple(round(a + (b - a) * share) for a, b in pairs)
+
+
+def xray(volume):
+    """Density added up along Z, the same sum the game's plate makes."""
+    density = {entry["id"]: entry["density"] for entry in load_materials().values()}
+    totals = {}
+    for x, y, _, voxel in volume.solid():
+        totals[x, y] = totals.get((x, y), 0) + density[voxel]
+    width, height = volume.size[0], volume.size[1]
+    plate = Image.new("RGB", (width, height), xray_colour(0))
+    for (x, y), total in totals.items():
+        plate.putpixel((x, height - 1 - y), xray_colour(total))
+    scale = min(PIXELS_PER_VOXEL, (TILE[0] - 20) / width, (TILE[1] - 20) / height)
+    plate = plate.resize((round(width * scale), round(height * scale)), Image.Resampling.NEAREST)
+    tile = Image.new("RGB", TILE, xray_colour(0))
+    tile.paste(plate, ((TILE[0] - plate.width) // 2, (TILE[1] - plate.height) // 2))
+    return tile
+
+
+def caption(name, volume, voxel_mm):
+    classes = {entry["id"]: entry["contraband"] for entry in load_materials().values()}
+    found = sorted({classes[voxel] for *_, voxel in volume.solid()} - {"none"})
+    size = " x ".join(f"{side * voxel_mm / 10:g}" for side in volume.size)
+    kind = f"   FORBIDDEN, class {found[0].upper()}" if found else ""
+    return f"{name.replace('_', ' ')}   {size} cm{kind}", "#F2B84B" if found else "#E9EDE6"
 
 
 def main():
@@ -139,25 +180,21 @@ def main():
         return 2
 
     wanted = sys.argv[2:] or [m.name for m in pkgutil.iter_modules(recipes.__path__)]
-    columns = math.ceil(math.sqrt(len(wanted)))
-    rows = math.ceil(len(wanted) / columns)
-    sheet = numpy.zeros((rows * TILE[1], columns * TILE[0], 4), dtype=numpy.float32)
+    row = TILE[1] + CAPTION
+    sheet = Image.new("RGB", (TILE[0] * 2, row * len(wanted)), "#1B2430")
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default(30)
     with tempfile.TemporaryDirectory() as folder:
         for i, name in enumerate(wanted):
+            recipe = importlib.import_module(f"recipes.{name}")
+            volume = recipe.build()
             tile = Path(folder) / f"{name}.png"
-            render(importlib.import_module(f"recipes.{name}"), name, tile)
-            image = bpy.data.images.load(str(tile))
-            pixels = numpy.empty(TILE[0] * TILE[1] * 4, dtype=numpy.float32)
-            image.pixels.foreach_get(pixels)
-            # Rows count from the bottom in Blender images.
-            top = (rows - 1 - i // columns) * TILE[1]
-            left = (i % columns) * TILE[0]
-            sheet[top : top + TILE[1], left : left + TILE[0]] = pixels.reshape(TILE[1], TILE[0], 4)
-    result = bpy.data.images.new("sheet", columns * TILE[0], rows * TILE[1])
-    result.pixels.foreach_set(sheet.ravel())
-    result.filepath_raw = str(Path(sys.argv[1]).resolve())
-    result.file_format = "PNG"
-    result.save()
+            render(recipe, name, tile)
+            text, colour = caption(name, volume, recipe.VOXEL_MM)
+            draw.text((16, i * row + 6), text, font=font, fill=colour)
+            sheet.paste(Image.open(tile).convert("RGB"), (0, i * row + CAPTION))
+            sheet.paste(xray(volume), (TILE[0], i * row + CAPTION))
+    sheet.save(sys.argv[1])
     return 0
 
 

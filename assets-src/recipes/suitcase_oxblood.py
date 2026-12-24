@@ -1,4 +1,4 @@
-"""A travelling suitcase, 48 cm wide, with a real inside."""
+"""A travelling suitcase, 48 cm wide. It is stored empty; the game packs it."""
 
 from haltvox.volume import Volume
 
@@ -111,20 +111,6 @@ def _labels(case):
                 case.set(x, y, 0, "paper" if 12 < distance <= 22 else "book_cloth_verdigris")
 
 
-def _contents(case):
-    # Everything stands in the "main" space, clear of both hiding places.
-    floor = _FLOOR + 6
-    back = DEPTH - SHELL - 1
-    case.box((8, floor, 7), (44, floor + 9, back - 2), "wool_steel_blue")
-    case.box((10, floor + 9, 8), (42, floor + 14, back - 3), "lining_linen")
-    # A book: cloth covers around paper pages.
-    case.box((50, floor, 8), (68, floor + 6, 24), "book_cloth_verdigris")
-    case.box((51, floor + 1, 7), (68, floor + 5, 23), "paper")
-    # An empty tin, so the X-ray shows its walls and nothing inside.
-    case.box((74, floor, 9), (86, floor + 14, 21), "tin")
-    case.box((75, floor + 1, 10), (85, floor + 13, 20), None)
-
-
 def build():
     case = Volume(WIDTH, HEIGHT, DEPTH)
     _shell(case)
@@ -135,5 +121,4 @@ def build():
     _latches_and_handle(case)
     _feet(case)
     _labels(case)
-    _contents(case)
     return case
