@@ -5,6 +5,7 @@ using Halt.Core.Board;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Serialization;
+using HaltNine.Voxel.Bodies;
 
 namespace HaltNine.Booth
 {
@@ -14,7 +15,9 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class ViewState
     {
-        private const byte Layout = 1;
+        private const byte Layout = 2;
+        private const int SmallestPiece = 32;
+        private const int SmallestPaper = 20;
 
         /// <summary>Which page lies on top. See <see cref="Pages"/>.</summary>
         public string Page { get; set; } = "";
@@ -39,6 +42,12 @@ namespace HaltNine.Booth
         public int? Evidence { get; set; }
 
         public Suit Suit { get; set; } = Suit.Paper;
+
+        /// <summary>Where the passenger's papers lay when everything was still, or null.</summary>
+        public IReadOnlyList<LyingPaper>? Papers { get; set; }
+
+        /// <summary>Where the pieces of the bag lay when everything was still, or null.</summary>
+        public IReadOnlyList<SavedPiece>? Pieces { get; set; }
 
         /// <summary>The chapters of the rulebook that lie open, by their place. Not saved.</summary>
         public HashSet<int> Chapters { get; } = new HashSet<int> { 0 };
@@ -88,6 +97,22 @@ namespace HaltNine.Booth
             writer.WriteInt(Slice);
             writer.WriteInt(Evidence ?? -1);
             writer.WriteByte((byte)Suit);
+            writer.WriteInt(Papers?.Count ?? 0);
+            foreach (LyingPaper paper in Papers ?? new LyingPaper[0])
+            {
+                writer.WriteInt(paper.Document);
+                writer.WriteInt(paper.X);
+                writer.WriteInt(paper.Z);
+                writer.WriteInt(paper.Turn);
+                writer.WriteInt(paper.Order);
+            }
+
+            writer.WriteInt(Pieces?.Count ?? 0);
+            foreach (SavedPiece piece in Pieces ?? new SavedPiece[0])
+            {
+                piece.Write(writer);
+            }
+
             return writer.ToArray();
         }
 
@@ -122,6 +147,20 @@ namespace HaltNine.Booth
                 int evidence = reader.ReadInt();
                 view.Evidence = evidence < 0 || evidence >= now.Flaps.Evidence.Count ? (int?)null : evidence;
                 view.Suit = (Suit)reader.ReadByte();
+                var papers = new LyingPaper[reader.ReadCount(SmallestPaper)];
+                for (int i = 0; i < papers.Length; i++)
+                {
+                    papers[i] = new LyingPaper(reader.ReadInt(), reader.ReadInt(), reader.ReadInt(), reader.ReadInt(), reader.ReadInt());
+                }
+
+                var pieces = new SavedPiece[reader.ReadCount(SmallestPiece)];
+                for (int i = 0; i < pieces.Length; i++)
+                {
+                    pieces[i] = SavedPiece.Read(reader);
+                }
+
+                view.Papers = papers.Length == 0 ? null : papers;
+                view.Pieces = pieces.Length == 0 ? null : pieces;
                 return view;
             }
             catch (DataFormatException)

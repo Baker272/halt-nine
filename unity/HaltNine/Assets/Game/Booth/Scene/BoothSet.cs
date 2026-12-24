@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Halt.Core.Desk.Cases;
@@ -6,6 +7,7 @@ using Halt.Core.Desk;
 using Halt.Core.Voxels;
 using HaltNine.Voxel;
 using HaltNine.Voxel.Bodies;
+using HaltNine.Voxel.Look;
 using HaltNine.Voxel.Rigs;
 using HaltNine.Voxel.XRay;
 using UnityEngine;
@@ -43,18 +45,45 @@ namespace HaltNine.Booth
         private XRayPlate? _plate;
         private Verdict? _raised;
 
+        private readonly Spring _lampX = new Spring(1.05f, 0.06f, 0.02f);
+        private readonly Spring _lampZ = new Spring(0.95f, 0.06f, 0.02f);
+        private readonly Spring _power = new Spring(1.6f, 0.9f, 0.002f);
+        private readonly Spring _slice = new Spring(3f, 0.6f, 0.05f);
+        private StepLoop _steps = null!;
+        private RigView _lamp = null!;
+        private Transform _keyLight = null!;
+        private Quaternion _keyAim;
+        private System.Random _random = new System.Random(9);
+        private Strike? _strike;
+
+        /// <summary>The whole booth felt something. From 0 to 1.</summary>
+        public event Action<float>? Shaken;
+
+        /// <summary>The stamp has just come down.</summary>
+        public event Action<Verdict>? Struck;
+
+        public Papers Papers { get; private set; } = null!;
+
+        public PiecePool Pieces { get; private set; } = null!;
+
+        public bool IsStriking => _strike != null;
+
+        /// <summary>Nothing loose is moving, so where things lie can be saved.</summary>
+        public bool IsAtRest => Papers.IsStill && Bag.IsStill && !_steps.IsAnythingAwake && _strike == null;
+
         public BagStand Bag { get; private set; } = null!;
 
         public PersonAtWindow Person { get; private set; } = null!;
 
         public BoardWall Board { get; private set; } = null!;
 
-        public static BoothSet Create(Shelf shelf, Transform parent)
+        public static BoothSet Create(Shelf shelf, StepLoop steps, Transform parent)
         {
             var holder = new GameObject("Booth");
             holder.transform.SetParent(parent, false);
             var set = holder.AddComponent<BoothSet>();
             set._shelf = shelf;
+            set._steps = steps;
             set.Build();
             return set;
         }
@@ -73,13 +102,14 @@ namespace HaltNine.Booth
         };
 
         /// <param name="slice">The middle of the slices to look through in thousandths, or -1 for all.</param>
-        public void Show(PassengerView? passenger, Verdict? raisedStamp, int slice, bool atOnce)
+        public void Show(PassengerView? passenger, ViewState view, bool atOnce)
         {
             Person.Show(passenger, atOnce);
-            Bag.Show(passenger, atOnce);
+            Bag.Show(passenger, view.Pieces, atOnce);
+            Papers.Show(passenger, view.Papers, atOnce);
             _needle.Target = passenger?.Weight is { } weight ? -270f * Mathf.Clamp01(weight.Value.Number / FullTurnGrams) : 0f;
-            ShowPlate(passenger?.Plate, slice);
-            _raised = raisedStamp;
+            ShowPlate(passenger?.Plate, view.Slice);
+            _raised = view.Stamp;
             if (atOnce)
             {
                 Finish();
@@ -90,11 +120,52 @@ namespace HaltNine.Booth
 
         public void Finish()
         {
+            EndStrike();
             Person.Finish();
             Bag.Finish();
+            Papers.Finish();
+            _lampX.Finish();
+            _lampZ.Finish();
+            _power.Finish();
+            _slice.Finish();
             _needle.Finish();
             _lever.Finish();
             Pose(1f);
+        }
+
+        /// <summary>
+        /// One shock for everything in the booth. The lamp swings, papers jump and loose pieces wake up.
+        /// What the rules placed comes back to the same spot.
+        /// </summary>
+        public void Shake(float strength)
+        {
+            if (Options.ReducedMotion)
+            {
+                return;
+            }
+
+            _lampX.Kick(Between(-90f, 90f) * strength);
+            _lampZ.Kick((_random.Next(2) == 0 ? -1f : 1f) * Between(50f, 110f) * strength);
+            _needle.Kick(160f * strength);
+            if (strength > 0.3f)
+            {
+                Papers.Nudge(strength, _random);
+                Pieces.Wake();
+                foreach (Piece piece in Pieces.InUse)
+                {
+                    piece.Body.linearVelocity += new Vector3(Between(-0.12f, 0.12f), Between(0.3f, 0.7f), Between(-0.12f, 0.12f)) * strength;
+                }
+            }
+
+            Shaken?.Invoke(strength);
+        }
+
+        /// <summary>The stamp swings up, comes down on the papers and goes back. The rules have long decided.</summary>
+        public void StrikeWith(Verdict verdict)
+        {
+            EndStrike();
+            Transform stamp = _stamps[verdict];
+            _strike = new Strike(verdict, stamp.localPosition, Papers.StampPlace());
         }
 
         /// <summary>Throws the lever over once.</summary>
@@ -123,6 +194,12 @@ namespace HaltNine.Booth
 
         private void Update()
         {
+            float seconds = Time.deltaTime;
+            MoveStrike(seconds);
+            _lampX.Tick(seconds);
+            _lampZ.Tick(seconds);
+            _power.Tick(seconds);
+            _slice.Tick(seconds);
             _needle.Tick(Time.deltaTime);
             _lever.Tick(Time.deltaTime);
             _lever.StopAt(-25f, isUpper: false, bounce: 0.1f);
@@ -133,8 +210,23 @@ namespace HaltNine.Booth
         {
             _scale.Joint("needle").TurnTo(new Vector3(0f, 0f, _needle.Value));
             _leverRig.Joint("arm").TurnTo(new Vector3(_lever.Value, 0f, 0f));
+            if (_glass != null)
+            {
+                _glass.Power = _power.Value;
+            }
+
+            // The shade carries its bulb, and the big light sways a little with it, so all shadows move.
+            var swing = new Vector3(_lampX.Value, 0f, _lampZ.Value);
+            _lamp.Joint("shade").TurnTo(swing);
+            _keyLight.localRotation = _keyAim * Quaternion.Euler(swing * 0.22f);
+            _cabinet.Joint("dial_upper").TurnTo(new Vector3(0f, 0f, _slice.Value));
             foreach (KeyValuePair<Verdict, Transform> stamp in _stamps)
             {
+                if (_strike?.Verdict == stamp.Key)
+                {
+                    continue;
+                }
+
                 Vector3 place = stamp.Value.localPosition;
                 float height = PadTop + (_raised == stamp.Key ? 0.05f : 0f);
                 stamp.Value.localPosition = new Vector3(place.x, Mathf.Lerp(place.y, height, follow), place.z);
@@ -148,11 +240,9 @@ namespace HaltNine.Booth
             if (plate == null)
             {
                 _plate = null;
-                if (_glass != null)
-                {
-                    _glass.Clear();
-                    _glass.Power = 0.12f;
-                }
+                _glass?.Clear();
+                _power.Target = 0.12f;
+                _slice.Target = 0f;
 
                 return;
             }
@@ -163,10 +253,12 @@ namespace HaltNine.Booth
                 // A long case is wider than the glass, so its picture is drawn a little smaller.
                 MakeGlass(Mathf.Max(1f, Mathf.Max((float)image.Width / GlassWidth, (float)image.Height / GlassHeight)));
                 _glass!.Show(image);
-                _glass.Power = 1f;
+                _power.JumpTo(0.12f);
+                _power.Target = 1f;
                 _plate = image;
             }
 
+            _slice.Target = slice < 0 ? 0f : 120f - (slice * 0.24f);
             if (slice < 0)
             {
                 _glass!.ShowSlices(0, image.Slices);
@@ -203,9 +295,9 @@ namespace HaltNine.Booth
             BuildDesk();
             BuildLight();
 
-            _shelf.Stand("booth_window", transform, new Vector3(-0.5f, 0.06f, 0.335f));
+            BuildWindow();
             _shelf.PutRig("rig.booth_clock", transform, new Vector3(0.13f, 0.66f, 0.28f));
-            _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
+            _lamp = _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
             _shelf.Stand("booth_tray", transform, new Vector3(0.93f, 0f, -0.26f));
             _scale = _shelf.PutRig("rig.booth_scale", transform, new Vector3(-0.98f, 0f, 0f));
             _cabinet = _shelf.PutRig("rig.booth_xray_cabinet", transform, CabinetCorner);
@@ -213,14 +305,26 @@ namespace HaltNine.Booth
             ShowPlate(null, -1);
             _leverRig = _shelf.PutRig("rig.booth_lever", transform, new Vector3(1.68f, 0f, 0f));
             Board = BoardWall.Create(_shelf, transform, new Vector3(0.5f, 0.6f, 0.26f));
-            Bag = BagStand.Create(_shelf, transform, BagPlace);
+            Pieces = PiecePool.Create(
+                QualityPresets.PiecesFor(QualityPresets.Current),
+                transform,
+                Between(new Vector3(-0.2f, -0.28f, -0.4f), new Vector3(0.82f, 0f, 0.05f)),
+                _shelf.Palette,
+                _shelf.Look.VoxelMaterial,
+                _steps,
+                transform);
+            Bag = BagStand.Create(_shelf, _steps, Pieces, transform, BagPlace);
+            Bag.Hit += Shake;
+            Bag.LidDown += () => Shake(0.22f);
+            Papers = Papers.Create(_shelf, transform);
+            BuildLampLight();
             Person = PersonAtWindow.Create(_shelf, transform, new Vector3(-0.26f, 0f, 0.5f));
 
             var verdicts = new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };
             for (int i = 0; i < verdicts.Length; i++)
             {
                 string name = verdicts[i].ToString().ToLowerInvariant();
-                var place = new Vector3(-0.95f + (i * 0.18f), 0f, -0.26f);
+                var place = new Vector3(-1.2f + (i * 0.17f), 0f, -0.26f);
                 _shelf.Stand("booth_pad_" + name, transform, place);
                 _stamps.Add(verdicts[i], _shelf.Stand("booth_stamp_" + name, transform, place + new Vector3(0f, PadTop, 0f)).transform);
             }
@@ -311,14 +415,102 @@ namespace HaltNine.Booth
         private void BuildLight()
         {
             // The look is made for a thing at the origin, and here that is the bag.
-            _shelf.Look.Apply(transform).transform.localPosition = BagPlace;
-            AddLamp("Lamp Bulb", new Vector3(0.64f, 0.17f, 0.12f), Lamplight, 0.3f, 0.9f);
+            Transform look = _shelf.Look.Apply(transform).transform;
+            look.localPosition = BagPlace;
+            _keyLight = look.Find("Lamp");
+            _keyAim = _keyLight.localRotation;
             AddLamp("Board Light", new Vector3(1f, 1.5f, -1f), Lamplight, 1.5f, 4f);
-            AddLamp("Face Light", new Vector3(0.02f, 0.62f, 0f), Lamplight, 0.42f, 1.6f);
+
+            // From inside through the open window, so that faces can be read, and narrow enough to miss the wall.
+            Light face = AddLamp("Face Light", new Vector3(-0.1f, 0.62f, -0.55f), Lamplight, 2.4f, 2.2f);
+            face.type = LightType.Spot;
+            face.transform.localRotation = Quaternion.LookRotation(new Vector3(-0.27f, 0.48f, 0.4f) - face.transform.localPosition);
+            face.spotAngle = 44f;
+            face.innerSpotAngle = 12f;
             AddLamp("Left Light", new Vector3(-0.9f, 0.9f, -0.7f), Lamplight, 0.9f, 2.6f);
         }
 
-        private void AddLamp(string name, Vector3 place, Color colour, float strength, float range)
+        private void BuildLampLight()
+        {
+            Light bulb = AddLamp("Lamp Bulb", Vector3.zero, Lamplight, 0.22f, 0.8f);
+            bulb.transform.SetParent(_lamp.Joint("shade").transform, false);
+            bulb.transform.localPosition = new Vector3(0f, -0.1f, -0.03f);
+        }
+
+        /// <summary>
+        /// The window with its right half slid open, because people speak through it and their face has
+        /// to be free. The sash that is missing stands behind the left half.
+        /// </summary>
+        private void BuildWindow()
+        {
+            ModelDefinition model = _shelf.Model("booth_window");
+            VoxelVolume window = model.Volume.Clone();
+            window.Fill(new VoxelBox(105, 17, 5, 186, 146, 12), VoxelVolume.Air);
+            _shelf.Put("Window", window, model.VoxelMillimetres, new Vector3(window.SizeX / 2f, 0f, window.SizeZ / 2f), transform, new Vector3(-0.5f, 0.06f, 0.335f));
+        }
+
+        private void MoveStrike(float seconds)
+        {
+            if (_strike == null)
+            {
+                return;
+            }
+
+            Strike strike = _strike;
+            bool wasDown = strike.HasHit;
+            strike.Seconds += seconds;
+            _stamps[strike.Verdict].localPosition = strike.Place;
+            _stamps[strike.Verdict].localRotation = Quaternion.Euler(strike.Tilt, 0f, 0f);
+            if (strike.HasHit && !wasDown)
+            {
+                Papers.Mark(InkOf(strike.Verdict));
+                Shake(strike.Verdict == Verdict.Settle ? 0.55f : 0.95f);
+                Struck?.Invoke(strike.Verdict);
+            }
+
+            if (strike.IsOver)
+            {
+                EndStrike();
+            }
+        }
+
+        private void EndStrike()
+        {
+            if (_strike != null)
+            {
+                _stamps[_strike.Verdict].localPosition = _strike.Home;
+                _stamps[_strike.Verdict].localRotation = Quaternion.identity;
+                _strike = null;
+            }
+        }
+
+        private VoxelVolume InkOf(Verdict verdict)
+        {
+            byte ink = _shelf.Material(verdict switch
+            {
+                Verdict.Pass => "book_cloth_verdigris",
+                Verdict.Refuse => "enamel_signal_red",
+                Verdict.Detain => "painted_wood_blue",
+                Verdict.Settle => "cotton_ochre",
+                _ => "stone_dark",
+            });
+            var standing = new VoxelVolume(16, 16, 1);
+            Signs.Paint(standing, Signs.Get("stamp_" + verdict.ToString().ToLowerInvariant()), 0, 0, ink);
+            var lying = new VoxelVolume(16, 1, 16);
+            for (int x = 0; x < 16; x++)
+            {
+                for (int y = 0; y < 16; y++)
+                {
+                    lying[x, 0, y] = standing[x, y, 0];
+                }
+            }
+
+            return lying;
+        }
+
+        private float Between(float low, float high) => low + ((high - low) * (float)_random.NextDouble());
+
+        private Light AddLamp(string name, Vector3 place, Color colour, float strength, float range)
         {
             var holder = new GameObject(name);
             holder.transform.SetParent(transform, false);
@@ -329,6 +521,59 @@ namespace HaltNine.Booth
             lamp.intensity = strength;
             lamp.range = range;
             lamp.shadows = LightShadows.None;
+            return lamp;
+        }
+
+        /// <summary>One blow: up and back, down hard, a moment of rest, and home again.</summary>
+        private sealed class Strike
+        {
+            private const float WindUp = 0.2f;
+            private const float Down = 0.07f;
+            private const float Rest = 0.2f;
+            private const float Back = 0.25f;
+
+            private readonly Vector3 _target;
+
+            public Strike(Verdict verdict, Vector3 home, Vector3 target)
+            {
+                Verdict = verdict;
+                Home = new Vector3(home.x, PadTop, home.z);
+                _target = target;
+            }
+
+            public Verdict Verdict { get; }
+
+            public Vector3 Home { get; }
+
+            public float Seconds { get; set; }
+
+            public bool HasHit => Seconds >= WindUp + Down;
+
+            public bool IsOver => Seconds >= WindUp + Down + Rest + Back;
+
+            private Vector3 Above => _target + new Vector3(0f, 0.27f, -0.05f);
+
+            public Vector3 Place
+            {
+                get
+                {
+                    if (Seconds < WindUp)
+                    {
+                        float up = Seconds / WindUp;
+                        return Vector3.Lerp(Home, Above, 1f - ((1f - up) * (1f - up)));
+                    }
+
+                    if (!HasHit)
+                    {
+                        float fall = (Seconds - WindUp) / Down;
+                        return Vector3.Lerp(Above, _target, fall * fall);
+                    }
+
+                    return Vector3.Lerp(_target, Home, Mathf.SmoothStep(0f, 1f, (Seconds - WindUp - Down - Rest) / Back));
+                }
+            }
+
+            public float Tilt => HasHit ? 0f : -24f * Mathf.Clamp01(Seconds / WindUp) * (Seconds < WindUp ? 1f : 1f - ((Seconds - WindUp) / Down));
         }
 
         private static Bounds Between(Vector3 low, Vector3 high)

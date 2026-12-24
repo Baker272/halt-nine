@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Commands;
@@ -43,7 +44,11 @@ namespace HaltNine.Booth
         private Rect _framedFor;
         private Shot _framedShot;
         private float _framedAspect;
+        private StepLoop _steps = null!;
         private PlayLog _log = null!;
+        private bool _panelsWait;
+        private bool _boothWaits;
+        private bool _wasAtRest = true;
         private Vector2? _pressedAt;
 
         /// <summary>Tests put their own storage here before the scene starts.</summary>
@@ -93,6 +98,7 @@ namespace HaltNine.Booth
 
         internal CommandResult Do(Command command)
         {
+            FinishStrike();
             var watch = System.Diagnostics.Stopwatch.StartNew();
             CommandResult result = _run.Do(command);
             if (!result.Accepted)
@@ -101,12 +107,29 @@ namespace HaltNine.Booth
                 return result;
             }
 
+            View.Papers = null;
+            View.Pieces = null;
             foreach (GameEvent happened in result.Events)
             {
                 Follow(happened);
             }
 
-            Draw(atOnce: Options.ReducedMotion);
+            if (command is Stamp stamp && !Options.ReducedMotion)
+            {
+                // The old picture stays until the stamp has come down on it.
+                _panelsWait = true;
+                _boothWaits = true;
+                _booth.StrikeWith(stamp.Verdict);
+            }
+            else
+            {
+                Draw(atOnce: Options.ReducedMotion);
+                if (Options.ReducedMotion)
+                {
+                    SettlePieces();
+                }
+            }
+
             _log.Note(command.GetType().Name + " to new picture", watch);
             SaveView();
             return result;
@@ -114,6 +137,7 @@ namespace HaltNine.Booth
 
         internal void Change(Action<ViewState> change)
         {
+            FinishStrike();
             change(View);
             Draw(atOnce: Options.ReducedMotion);
             SaveView();
@@ -128,7 +152,9 @@ namespace HaltNine.Booth
 
         internal void FinishMotion()
         {
+            FinishStrike();
             _booth.Finish();
+            SettlePieces();
             _camera.Finish();
         }
 
@@ -137,21 +163,52 @@ namespace HaltNine.Booth
             Application.targetFrameRate = 60;
             _shelf = new Shelf(LoadedContent.Load(), look);
             Words = new Words(_shelf.Content);
-            gameObject.AddComponent<StepLoop>();
-            _run = new RunKeeper(
-                Rules, StorageForTests ?? new DiskSaveStorage(Path.Combine(Application.persistentDataPath, "saves")), SeedForTests ?? NewSeed);
+            StepLoop steps = gameObject.AddComponent<StepLoop>();
+            try
+            {
+                _run = new RunKeeper(
+                    Rules, StorageForTests ?? new DiskSaveStorage(Path.Combine(Application.persistentDataPath, "saves")), SeedForTests ?? NewSeed);
+            }
+            catch (SaveException e) when (e.Problem == SaveProblem.TooNew)
+            {
+                enabled = false;
+                VisualElement only = Make.Box("notice").Holding(Make.Text(Words.Ui("save.too_new"), "hint"));
+                document.rootVisualElement.AddToClassList("screen");
+                document.rootVisualElement.Add(only);
+                return;
+            }
+
             View = ViewState.From(_run.ViewData, Now);
             _log = new PlayLog(Application.persistentDataPath);
-            _booth = BoothSet.Create(_shelf, transform);
+            _booth = BoothSet.Create(_shelf, steps, transform);
+            _booth.Struck += _ => ShowAfterStrike();
             _camera = new BoothCamera(boothCamera);
+            _booth.Shaken += _camera.Shake;
+            _steps = steps;
         }
 
         private void Start()
         {
+            if (_run == null)
+            {
+                return;
+            }
+
             _screen = new BoothScreen(document.rootVisualElement, this);
-            _screen.Stage.RegisterCallback<PointerDownEvent>(e => _pressedAt = e.position);
+            _screen.Stage.RegisterCallback<PointerDownEvent>(e =>
+            {
+                _pressedAt = e.position;
+                if (Now.Phase == Phase.Train && !View.IsPrying && !_boothWaits && _booth.Papers.Grab(RayThrough(e.position)))
+                {
+                    _screen.Stage.CapturePointer(e.pointerId);
+                }
+            });
+            _screen.Stage.RegisterCallback<PointerMoveEvent>(e => _booth.Papers.Drag(RayThrough(e.position)));
+            _screen.Stage.RegisterCallback<PointerCancelEvent>(_ => _booth.Papers.Release());
             _screen.Stage.RegisterCallback<PointerUpEvent>(e =>
             {
+                _booth.Papers.Release();
+                _screen.Stage.ReleasePointer(e.pointerId);
                 if (_pressedAt is { } from && Vector2.Distance(from, e.position) < TapSlack)
                 {
                     TapStage(RayThrough(e.position));
@@ -170,6 +227,19 @@ namespace HaltNine.Booth
             _camera.Tick(Time.deltaTime);
             FrameBooth(atOnce: false);
             ReadKeys();
+            if (_boothWaits && !_booth.IsStriking)
+            {
+                FinishStrike();
+            }
+
+            // Where loose things lie is only worth saving once they lie still.
+            bool isAtRest = _booth.IsAtRest;
+            if (isAtRest && !_wasAtRest)
+            {
+                SaveView();
+            }
+
+            _wasAtRest = isAtRest;
         }
 
         private void OnApplicationPause(bool paused)
@@ -254,9 +324,46 @@ namespace HaltNine.Booth
 
         private void SaveView()
         {
-            if (_run != null && View != null)
+            if (_run != null && View != null && _booth != null)
             {
+                if (_booth.IsAtRest && Now.Desk.Passenger != null)
+                {
+                    View.Papers = _booth.Papers.Save();
+                    View.Pieces = _booth.Pieces.Save();
+                }
+
                 _run.SaveView(View.ToBytes());
+            }
+        }
+
+        /// <summary>The stamp has hit: the panels say how the case was, while paper and stamp are still moving.</summary>
+        private void ShowAfterStrike()
+        {
+            if (_panelsWait)
+            {
+                _panelsWait = false;
+                _screen.Draw();
+            }
+        }
+
+        private void FinishStrike()
+        {
+            if (_boothWaits)
+            {
+                _boothWaits = false;
+                ShowAfterStrike();
+                DrawBooth(atOnce: false);
+            }
+        }
+
+        private void SettlePieces()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            bool wasMoving = _steps.IsAnythingAwake;
+            _steps.SettleNow();
+            if (wasMoving)
+            {
+                _log.Note("SettleNow with " + _booth.Pieces.InUse.Count() + " pieces", watch);
             }
         }
 
@@ -284,7 +391,7 @@ namespace HaltNine.Booth
         {
             _booth.Person.ReducedMotion = Options.ReducedMotion;
             PassengerView? person = Now.Desk.Passenger;
-            _booth.Show(person, View.Stamp, View.Slice, atOnce);
+            _booth.Show(person, View, atOnce);
             _booth.Board.Show(Now.Board, CellsThatScore(), atOnce);
             FrameBooth(atOnce);
         }
@@ -343,6 +450,12 @@ namespace HaltNine.Booth
 
         internal void TapStage(Ray ray)
         {
+            if (_boothWaits)
+            {
+                FinishStrike();
+                return;
+            }
+
             if (Now.Phase == Phase.Board)
             {
                 if (_booth.Board.TryTap(ray, out int cell))
@@ -380,6 +493,10 @@ namespace HaltNine.Booth
                 {
                     Turn(Pages.Bag);
                 }
+            }
+            else if (_booth.Papers.TryHit(ray, out int document))
+            {
+                Turn(Pages.OfPaper(document));
             }
             else if (_booth.TryTapStamp(ray, out Verdict verdict))
             {

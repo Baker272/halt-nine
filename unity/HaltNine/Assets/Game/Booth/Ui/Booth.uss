@@ -326,3 +326,6 @@
 }
 .toast-on { opacity: 1; }
 .screen > .toast { padding: 12px 16px; }
+
+/* The only thing on the screen when a run cannot be opened */
+.notice { flex-grow: 1; align-items: center; justify-content: center; padding: 32px; background-color: var(--night); }

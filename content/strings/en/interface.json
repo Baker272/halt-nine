@@ -1,6 +1,7 @@
 {
   "check.same_run.pass": "Same run as the other devices",
   "check.same_run.fail": "This device plays the run differently",
+  "ui.save.too_new": "A newer version of the game wrote this run. Update the game to go on. The run is safe.",
   "ui.day": "Day {day}",
   "ui.open_platform": "Let the train in",
   "ui.platform.all": "{number} passengers are on the train.",

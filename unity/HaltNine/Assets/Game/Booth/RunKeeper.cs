@@ -19,7 +19,10 @@ namespace HaltNine.Booth
         private readonly SaveSlot _slot;
         private GameSession _session;
 
-        /// <summary>Goes on with the saved run. When there is none that works, a new one starts.</summary>
+        /// <summary>
+        /// Goes on with the saved run. When there is none that works, a new one starts.
+        /// </summary>
+        /// <exception cref="SaveException">A newer game wrote the save. It is left as it is.</exception>
         public RunKeeper(GameRules rules, ISaveStorage storage, ulong seedForNewRun)
         {
             _rules = rules;
