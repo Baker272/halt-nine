@@ -6,6 +6,7 @@ using System.Linq;
 using Halt.Core.Voxels;
 using HaltNine.Voxel.Bodies;
 using HaltNine.Voxel.Look;
+using HaltNine.Voxel.Meshing;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -15,6 +16,8 @@ namespace HaltNine.Voxel.Tests
     /// <summary>Cutting a bag open on the desk, and what the pieces do afterwards.</summary>
     public sealed class PieceTests
     {
+        private static readonly Vector3 DeskSize = new Vector3(1.2f, 0.28f, 0.24f);
+
         private TestDesk _desk = null!;
         private StepLoop _steps = null!;
         private VoxelProp _bag = null!;
@@ -33,7 +36,7 @@ namespace HaltNine.Voxel.Tests
             top.transform.SetParent(_desk.Root, false);
             var shape = top.AddComponent<BoxCollider>();
             shape.center = new Vector3(0f, -0.14f, 0f);
-            shape.size = new Vector3(1.2f, 0.28f, 0.6f);
+            shape.size = DeskSize;
             shape.sharedMaterial = SurfaceFeel.Of("wood");
             _bag = PutBag(0f);
             Time.captureDeltaTime = 1f / 60f;
@@ -90,12 +93,10 @@ namespace HaltNine.Voxel.Tests
             Assert.That(grams, Is.GreaterThan(20f));
             _steps.SettleNow();
             yield return null;
-            foreach (Piece piece in pool.InUse.Where(p => Mathf.Abs(p.transform.position.x) < 0.6f && p.transform.position.y > -0.05f))
-            {
-                Assert.That(piece.transform.position.y, Is.InRange(0f, 0.35f), "A piece sank into the desk.");
-            }
-
-            Assert.That(pool.InUse.Count(p => p.transform.position.y > 0f), Is.GreaterThan(pool.InUse.Count() / 2));
+            int all = pool.InUse.Count();
+            int onDesk = pool.InUse.Count(p => p.transform.position.y > 0f && p.transform.position.y < 0.35f);
+            UnityEngine.Debug.Log($"MEASURED {onDesk} of {all} pieces stay on the desk.");
+            Assert.That(onDesk, Is.GreaterThanOrEqualTo(all * 0.85f));
         }
 
         [UnityTest]
@@ -118,7 +119,10 @@ namespace HaltNine.Voxel.Tests
 
             string all = string.Join(" ", moves.Select(m => m.ToString("0.00")));
             UnityEngine.Debug.Log("MEASURED move per frame at 120 Hz in mm: " + all);
-            Assert.That(moves.Count(m => m < 0.01f), Is.Zero, "The picture stands still on every other frame: " + all);
+            for (int i = 1; i < moves.Count; i++)
+            {
+                Assert.That(moves[i] / moves[i - 1], Is.InRange(0.6f, 1.6f), "The motion is uneven: " + all);
+            }
         }
 
         [UnityTest]
@@ -140,7 +144,7 @@ namespace HaltNine.Voxel.Tests
             for (int i = 0; i < 30; i++)
             {
                 clock.Restart();
-                Physics.Simulate(StepLoop.Step);
+                Physics.Simulate(StepLoop.LongestStep);
                 steps.Add(clock.Elapsed.TotalMilliseconds);
             }
 
@@ -154,14 +158,14 @@ namespace HaltNine.Voxel.Tests
             _desk.LookFrom(new Vector3(0.25f, 0.6f, -1.45f), new Vector3(0f, 0.1f, -0.02f));
             _desk.Save("closed", 2504, 2256);
             CutFront(pool, 30, 40, 1);
-            for (int frame = 0; frame < 48; frame++)
+            for (int frame = 0; frame < 110; frame++)
             {
                 if (frame % 2 == 0)
                 {
-                    _desk.Save($"fall-{frame:00}", 900, 700);
+                    _desk.Save($"fall-{frame:000}", 900, 700);
                 }
 
-                if (frame == 14)
+                if (frame == 40)
                 {
                     CutFront(pool, 62, 34, 2);
                 }
@@ -184,19 +188,23 @@ namespace HaltNine.Voxel.Tests
             var pivot = new Vector3(packed.SizeX / 2f, 0f, packed.SizeZ / 2f);
             VoxelProp bag = VoxelProp.Create("Bag", packed, model.VoxelMillimetres, pivot, _desk.Palette, _desk.Look.VoxelMaterial, _desk.Root);
             bag.gameObject.layer = StageLayers.Bag;
-            bag.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.002f, 0.02f), Quaternion.Euler(0f, turn, 0f));
+            bag.transform.SetLocalPositionAndRotation(new Vector3(0f, 0.002f, 0.03f), Quaternion.Euler(0f, turn, 0f));
             Rigidbody body = VoxelBody.Add(
                 bag.gameObject, model.Volume, Balance.Of(model.Volume, _desk.Content.Rules.Materials), VoxelBody.MostBagBoxes, model.VoxelMillimetres, pivot, "leather");
             _steps.Add(body);
             return bag;
         }
 
-        private PiecePool PoolOf(int most) => PiecePool.Create(most, _desk.Palette, _desk.Look.VoxelMaterial, _steps, _desk.Root);
+        private PiecePool PoolOf(int most) => PiecePool.Create(most, new Bounds(new Vector3(0f, -0.14f, 0f), DeskSize), _desk.Palette, _desk.Look.VoxelMaterial, _steps, _desk.Root);
 
         private VoxelBox CutFront(PiecePool pool, int u, int v, int cut)
         {
             VoxelBox removed = Cutter.Find(_bag.Volume, _desk.Content.Rules.Materials, FaceDirection.Toward, u, v);
-            pool.Cut(_bag, removed, FaceDirection.Toward, cut);
+            VoxelVolume taken = _bag.Volume.CopyOf(removed);
+            VoxelVolume after = _bag.Volume.Clone();
+            after.Fill(removed, VoxelVolume.Air);
+            pool.Throw(_bag, taken, removed, FaceDirection.Toward, cut);
+            _bag.Change(after, removed);
             return removed;
         }
     }

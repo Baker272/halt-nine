@@ -4,13 +4,13 @@ using UnityEngine;
 
 namespace HaltNine.Voxel
 {
-    /// <summary>An object drawn from voxels that can be cut. It works on its own copy of the voxels.</summary>
+    /// <summary>An object drawn from voxels that can change, such as a bag that is cut.</summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class VoxelProp : MonoBehaviour
     {
         private VoxelSurface _surface = null!;
 
-        /// <summary>The voxels as they are drawn now. Change them only with <see cref="Remove"/>.</summary>
+        /// <summary>The voxels as they are drawn now.</summary>
         public VoxelVolume Volume { get; private set; } = null!;
 
         public int VoxelMillimetres { get; private set; }
@@ -18,7 +18,7 @@ namespace HaltNine.Voxel
         /// <summary>The point of the volume, in voxels, that is the object's origin.</summary>
         public Vector3 Pivot { get; private set; }
 
-        /// <summary>The same three words of size the volume has, as a vector.</summary>
+        /// <summary>The size of the volume in voxels.</summary>
         public Vector3 Size => new Vector3(Volume.SizeX, Volume.SizeY, Volume.SizeZ);
 
         public static VoxelProp Create(
@@ -27,7 +27,7 @@ namespace HaltNine.Voxel
             var holder = new GameObject(objectName);
             holder.transform.SetParent(parent, false);
             var prop = holder.AddComponent<VoxelProp>();
-            prop.Volume = volume.Clone();
+            prop.Volume = volume;
             prop.VoxelMillimetres = voxelMillimetres;
             prop.Pivot = pivot;
             prop._surface = new VoxelSurface(prop.Volume, palette, voxelMillimetres / 1000f, pivot);
@@ -36,11 +36,15 @@ namespace HaltNine.Voxel
             return prop;
         }
 
-        /// <summary>Takes the box out. The hole is there in the same frame.</summary>
-        public void Remove(VoxelBox box)
+        /// <summary>
+        /// Shows another state of the same object, for example the bag after a cut. The picture is
+        /// right in the same frame. Only chunks near the box are meshed again.
+        /// </summary>
+        /// <param name="changed">Everything outside this box has to be as before.</param>
+        public void Change(VoxelVolume next, VoxelBox changed)
         {
-            Volume.Fill(box, VoxelVolume.Air);
-            _surface.Rebuild(box);
+            _surface.Rebuild(next, changed);
+            Volume = next;
         }
 
         /// <summary>From a place in voxels to a place in the scene.</summary>

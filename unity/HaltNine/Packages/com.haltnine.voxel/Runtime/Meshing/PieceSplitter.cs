@@ -6,20 +6,20 @@ using Halt.Core.Voxels;
 namespace HaltNine.Voxel.Meshing
 {
     /// <summary>
-    /// Breaks the box that a cut removed into uneven pieces. The same box and seed always break the
-    /// same way, so a saved desk can lay the same pieces out again. This is for looks only.
+    /// Breaks what a cut took out into uneven pieces. The same voxels and seed always break the same way,
+    /// so a saved desk can lay the same pieces out again. This is for looks only.
     /// </summary>
     public static class PieceSplitter
     {
         private const int Shortest = 3;
         private const int Longest = 6;
 
-        /// <summary>The pieces that hold anything solid, pulled in to what they hold. Ask before the box is cut out.</summary>
+        /// <summary>The pieces that hold anything solid, pulled in to what they hold.</summary>
         /// <param name="seed">Take it from how many cuts came before, never from the rolls of the rules.</param>
-        public static List<VoxelBox> Split(VoxelVolume volume, VoxelBox removed, int seed)
+        public static List<VoxelBox> Split(VoxelVolume removed, int seed)
         {
             var random = new Random(seed);
-            VoxelBox box = removed.ClippedTo(volume.Bounds);
+            VoxelBox box = removed.Bounds;
             var pieces = new List<VoxelBox>();
             foreach ((int lowZ, int highZ) in Lengths(box.LowZ, box.HighZ, random))
             {
@@ -28,7 +28,7 @@ namespace HaltNine.Voxel.Meshing
                     // Every row breaks in other places, so the pieces do not look like tiles.
                     foreach ((int lowX, int highX) in Lengths(box.LowX, box.HighX, random))
                     {
-                        VoxelBox piece = volume.ShrinkToSolid(new VoxelBox(lowX, lowY, lowZ, highX, highY, highZ));
+                        VoxelBox piece = removed.ShrinkToSolid(new VoxelBox(lowX, lowY, lowZ, highX, highY, highZ));
                         if (!piece.IsEmpty)
                         {
                             pieces.Add(piece);

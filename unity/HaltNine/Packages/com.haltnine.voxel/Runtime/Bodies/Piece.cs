@@ -35,18 +35,17 @@ namespace HaltNine.Voxel.Bodies
             return piece;
         }
 
-        internal void Become(VoxelProp prop, VoxelBox box, VoxelPalette palette, int cut, int number)
+        internal void Become(VoxelVolume volume, int voxelMillimetres, VoxelPalette palette, int cut, int number)
         {
             FreeMesh();
             Cut = cut;
             Number = number;
             SecondsAwake = 0f;
-            VoxelVolume volume = prop.Volume.CopyOf(box);
             var size = new Vector3(volume.SizeX, volume.SizeY, volume.SizeZ);
-            float metres = prop.VoxelMillimetres / 1000f;
+            float metres = voxelMillimetres / 1000f;
             _filter.sharedMesh = VoxelMeshBuilder.Build(volume, palette, metres, size / 2f);
             VoxelBody.SetBox(_shape, volume.Bounds, size / 2f, metres, SurfaceFeel.Of(MostlyMadeOf(volume, palette.Materials).SoundSet));
-            VoxelBody.SetWeight(Body, Balance.Of(volume, palette.Materials), size, prop.VoxelMillimetres, size / 2f);
+            VoxelBody.SetWeight(Body, Balance.Of(volume, palette.Materials), size, voxelMillimetres, size / 2f);
             gameObject.SetActive(true);
         }
 

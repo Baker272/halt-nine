@@ -54,10 +54,11 @@ namespace HaltNine.Voxel.Tests
             {
                 var frame = new FaceFrame(bag, side);
                 VoxelBox removed = Cutter.Find(bag, _content.Rules.Materials, side, frame.SizeU / 2, frame.SizeV / 2);
-                var pieces = PieceSplitter.Split(bag, removed, 7);
-                Assert.That(pieces.Sum(bag.CountSolid), Is.EqualTo(bag.CountSolid(removed)), side.ToString());
-                Assert.That(pieces.All(removed.Contains), Is.True);
-                Assert.That(PieceSplitter.Split(bag, removed, 7), Is.EqualTo(pieces), "The same cut breaks the same way.");
+                VoxelVolume taken = bag.CopyOf(removed);
+                var pieces = PieceSplitter.Split(taken, 7);
+                Assert.That(pieces.Sum(taken.CountSolid), Is.EqualTo(bag.CountSolid(removed)), side.ToString());
+                Assert.That(pieces.All(taken.Bounds.Contains), Is.True);
+                Assert.That(PieceSplitter.Split(taken, 7), Is.EqualTo(pieces), "The same cut breaks the same way.");
                 Assert.That(pieces.Count, Is.InRange(1, 24), side.ToString());
             }
         }
