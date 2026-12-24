@@ -1,0 +1,14 @@
+{
+  "name": "HaltNine.Voxel",
+  "rootNamespace": "HaltNine.Voxel",
+  "references": ["Halt.Core", "HaltNine.Voxel.Meshing"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

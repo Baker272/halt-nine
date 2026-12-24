@@ -29,3 +29,10 @@ def cylinder(volume, left, back, diameter, y_low, y_high, material):
         for x in range(diameter):
             if inside_ellipse(x, z, diameter, diameter):
                 volume.box((left + x, y_low, back + z), (left + x + 1, y_high, back + z + 1), material)
+
+
+def rounded(volume, low, high, material, corner):
+    """A box with stepped edges on the side that faces the viewer."""
+    for step in range(corner + 1):
+        cut = corner - step
+        volume.box((low[0] + cut, low[1] + step, low[2]), (high[0] - cut, high[1] - step, high[2]), material)

@@ -52,6 +52,17 @@ namespace Halt.Core.Voxels
         public bool Contains(int x, int y, int z) =>
             (uint)x < (uint)SizeX && (uint)y < (uint)SizeY && (uint)z < (uint)SizeZ;
 
+        /// <summary>All voxels from X = 0 to the end at one height and depth, for code that reads many of them.</summary>
+        public ReadOnlySpan<byte> Row(int y, int z)
+        {
+            if (!Contains(0, y, z))
+            {
+                throw new ArgumentOutOfRangeException(nameof(y), "The row is outside the volume.");
+            }
+
+            return _voxels.AsSpan(IndexOf(0, y, z), SizeX);
+        }
+
         /// <summary>The box that covers the whole volume.</summary>
         public VoxelBox Bounds => new VoxelBox(0, 0, 0, SizeX, SizeY, SizeZ);
 
