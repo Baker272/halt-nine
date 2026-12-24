@@ -22,7 +22,7 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - Every gesture also works as a tap or a hold that sends the same command.
 - Turn a tap into a place on a bag only with `FaceFrame` and `SurfaceView`. The mesher names its axes differently on four of the six sides. Test a cut on every side.
 - One place turns input into commands, for touch, mouse and keys.
-- A passenger is a rig with the hat and the mark from the Observation put on its head, and the real bag in the hand, at its true size (decision 46). The bag's front swings down around its lower edge when it opens (decision 45).
+- A passenger is a rig with the hat and the mark from the Observation put on its head, and the real bag in the hand, at its true size (decision 46). Take the hat and the mark from `rig.face`, where the parts are called like the ids without `hat.` and `scar.`, and hang them on the head with their joint and pivot. The bag's handle goes to (2, 0, 2) of the `luggage` part. The signs for suits, stamps and tools are in `assets-src/signs/png`, white on clear for tinting. The bag's front swings down around its lower edge when it opens (decision 45).
 - Read "The desk in one minute" in `docs/CORE.md`. `BoardPractice.Start` begins right at the Board, which saves time while building that scene.
 - Building the view of a bag takes a moment after each cut. Measure it on the phone and tell W1 if the hole does not appear in the next frame.
 - Build scenes and prefabs from code, as `ProjectSetup` does, so that changes can be reviewed.
