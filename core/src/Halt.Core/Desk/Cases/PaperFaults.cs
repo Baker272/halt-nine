@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Randomness;
 using Halt.Core.Rules;
@@ -12,6 +13,7 @@ namespace Halt.Core.Desk.Cases
     {
         private const int LongestExpired = 400;
         private const int OldestSpoiled = 1200;
+        private const int OldestPlain = 600;
         private const int LongestStayError = 9;
 
         // A missing paper comes last, so that it is never one that was just spoiled.
@@ -21,8 +23,24 @@ namespace Halt.Core.Desk.Cases
             TellKind.PapersDisagree, TellKind.NameSpelledTwoWays, TellKind.MissingDocument,
         };
 
-        public static void Plant(CaseDraft draft, int count, int today, bool needsSlip, RandomStream random, GameRules rules, bool keepsWaybill = false)
+        // Every two of these have one in them that anyone sees who reads the date or counts the papers.
+        private static readonly TellKind[] Plain = { TellKind.Expired, TellKind.WrongSealShape, TellKind.MissingDocument };
+
+        /// <param name="required">The papers that everyone needs today.</param>
+        public static void Plant(
+            CaseDraft draft, int count, int today, IReadOnlyList<DocumentKind> required, RandomStream random, GameRules rules, bool keepsWaybill = false) =>
+            PlantFrom(InPlantingOrder, draft, count, today, required, random, rules, keepsWaybill, isPlain: false);
+
+        /// <summary>Only faults that are easy to see, and passports that ran out more than a year ago.</summary>
+        public static void PlantPlain(
+            CaseDraft draft, int count, int today, IReadOnlyList<DocumentKind> required, RandomStream random, GameRules rules) =>
+            PlantFrom(Plain, draft, count, today, required, random, rules, keepsWaybill: false, isPlain: true);
+
+        private static void PlantFrom(
+            IReadOnlyList<TellKind> kinds, CaseDraft draft, int count, int today, IReadOnlyList<DocumentKind> required, RandomStream random,
+            GameRules rules, bool keepsWaybill, bool isPlain)
         {
+            bool needsSlip = required.Contains(DocumentKind.MedicalSlip);
             WorldDefinition world = rules.World;
             Region region = RegionOf(draft, world);
             var spoiled = new HashSet<DocumentKind> { DocumentKind.Passport };
@@ -31,7 +49,7 @@ namespace Halt.Core.Desk.Cases
                 spoiled.Add(DocumentKind.FreightWaybill);
             }
 
-            var chosen = new List<TellKind>(InPlantingOrder);
+            var chosen = new List<TellKind>(kinds);
             random.Shuffle(chosen);
             chosen.RemoveRange(count, chosen.Count - count);
             if (!needsSlip && chosen.Contains(TellKind.PapersDisagree) && chosen.Contains(TellKind.NameSpelledTwoWays))
@@ -42,7 +60,8 @@ namespace Halt.Core.Desk.Cases
 
             foreach (TellKind fault in InPlantingOrder)
             {
-                if (chosen.Contains(fault))
+                // With few required papers, all of them can be spoiled already. The fairness check then asks for another try.
+                if (chosen.Contains(fault) && (fault != TellKind.MissingDocument || Unspoiled(required).Count > 0))
                 {
                     draft.Planted.Add(fault);
                     PlantOne(fault);
@@ -86,27 +105,28 @@ namespace Halt.Core.Desk.Cases
                         PlantDisagreement();
                         break;
                     case TellKind.NameSpelledTwoWays:
-                        DocumentKind misspelled = PickUnspoiled(draft.ReasonPaper, DocumentKind.TransitCard, DocumentKind.FreightWaybill, DocumentKind.MedicalSlip);
+                        DocumentKind misspelled = PickUnspoiled(
+                            new[] { draft.ReasonPaper, DocumentKind.TransitCard, DocumentKind.FreightWaybill, DocumentKind.MedicalSlip });
                         draft.Paper(misspelled)[FactField.Name] = Misspell(draft.Passport[FactField.Name], world.People);
                         break;
                     case TellKind.MissingDocument:
-                        draft.RemovePaper(needsSlip
-                            ? PickUnspoiled(DocumentKind.TransitCard, DocumentKind.FreightWaybill, DocumentKind.MedicalSlip)
-                            : PickUnspoiled(DocumentKind.TransitCard, DocumentKind.FreightWaybill));
+                        draft.RemovePaper(PickUnspoiled(required));
                         break;
                 }
             }
 
             void PlantExpired()
             {
-                if (needsSlip && random.Range(0, 2) == 0)
+                if (needsSlip && !isPlain && random.Range(0, 2) == 0)
                 {
                     draft.Paper(DocumentKind.MedicalSlip)[FactField.Expires] = FactValue.Of(FactKind.Date, today - random.Range(1, Calendar.DaysPerMonth));
                     spoiled.Add(DocumentKind.MedicalSlip);
                     return;
                 }
 
-                int expired = today - region.GraceDays - random.Range(1, LongestExpired + 1);
+                int expired = today - region.GraceDays - (isPlain
+                    ? random.Range(Calendar.DaysPerYear + 1, OldestPlain + 1)
+                    : random.Range(1, LongestExpired + 1));
                 int issued;
                 do
                 {
@@ -138,10 +158,17 @@ namespace Halt.Core.Desk.Cases
                 }
             }
 
-            DocumentKind PickUnspoiled(params DocumentKind[] kinds)
+            DocumentKind PickUnspoiled(IReadOnlyList<DocumentKind> from)
+            {
+                DocumentKind picked = random.Pick(Unspoiled(from));
+                spoiled.Add(picked);
+                return picked;
+            }
+
+            List<DocumentKind> Unspoiled(IReadOnlyList<DocumentKind> from)
             {
                 var left = new List<DocumentKind>();
-                foreach (DocumentKind kind in kinds)
+                foreach (DocumentKind kind in from)
                 {
                     if (draft.Has(kind) && !spoiled.Contains(kind))
                     {
@@ -149,9 +176,7 @@ namespace Halt.Core.Desk.Cases
                     }
                 }
 
-                DocumentKind picked = random.Pick(left);
-                spoiled.Add(picked);
-                return picked;
+                return left;
             }
         }
 

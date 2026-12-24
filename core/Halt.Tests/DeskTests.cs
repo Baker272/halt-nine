@@ -45,6 +45,92 @@ namespace Halt.Tests
             Assert.Equal(42, run.Observe().Desk.Pressure);
         }
 
+        /// <summary>The truth is only for closed cases: never for whoever is at the desk or still on the train.</summary>
+        [Fact]
+        public void Only_closed_cases_show_what_was_really_there()
+        {
+            for (ulong seed = 0; seed < 20; seed++)
+            {
+                Simulation run = Simulation.StartRun(seed, RealContent.Rules);
+                CheckClosed(run, 0);
+                run.Execute(new OpenPlatform());
+                CheckClosed(run, 0);
+                for (int closed = 0; closed < 3; closed++)
+                {
+                    foreach (Command look in new Command[] { new CallNextPassenger(), new Weigh(), new OpenBag(), new TakeXRay() })
+                    {
+                        run.Execute(look);
+                        CheckClosed(run, closed);
+                    }
+
+                    run.Execute(new Stamp(closed == 0 ? Verdict.Pass : closed == 1 ? Verdict.Refuse : Verdict.Detain));
+                    CheckClosed(run, closed + 1);
+                }
+
+                run.Execute(new SendTrain());
+                CheckClosed(run, 4);
+                TestRules.PlayBoard(run);
+                run.Execute(new EndDay());
+                CheckClosed(run, 0);
+            }
+
+            static void CheckClosed(Simulation run, int expected)
+            {
+                DeskView desk = run.Observe().Desk;
+                Assert.Equal(expected, desk.ClosedCases.Count);
+                Assert.Equal(desk.Results, desk.ClosedCases.Select(c => c.Result));
+                Assert.DoesNotContain(desk.ClosedCases, c => c.Result.PersonId == desk.Passenger?.PersonId);
+            }
+        }
+
+        [Fact]
+        public void A_closed_case_shows_where_each_tell_was()
+        {
+            var pointedAt = new HashSet<TellKind>();
+            for (ulong seed = 0; seed < 150; seed++)
+            {
+                Simulation run = TestRules.AtTheDesk(seed, RealContent.Rules);
+                run.Execute(new SendTrain());
+                foreach (ClosedCaseView closed in run.Observe().Desk.ClosedCases)
+                {
+                    Assert.Equal(closed.Result.Documents, closed.Documents.Select(d => d.Kind));
+                    Assert.Equal(closed.Result.Tells, closed.Places.Select(p => p.Tell));
+                    foreach (TellPlace place in closed.Places)
+                    {
+                        Check(place, closed);
+                        pointedAt.Add(place.Tell.Kind);
+                    }
+                }
+            }
+
+            Assert.Equal(Enum.GetValues<TellKind>(), pointedAt.OrderBy(k => k));
+
+            static void Check(TellPlace place, ClosedCaseView closed)
+            {
+                Fact wrong = place.Tell.Fact;
+                Assert.Equal(wrong.Ref.Source == FactSource.Document, place.Document != null);
+                Assert.Equal(place.Tell.Kind == TellKind.ForbiddenGoods, place.Item != null);
+                if (place.Document != null)
+                {
+                    Assert.Equal(wrong.Value, closed.Documents[place.Document.Value].Facts.Single(f => f.Ref.Field == place.Field).Value);
+                }
+
+                if (place.Tell.Kind == TellKind.SomethingHidden)
+                {
+                    Assert.Contains(closed.Bag.Items, i => i.HidingPlace == place.HidingPlace!.Name);
+                    Assert.True(closed.Bag.Whole.CountSolid(place.HidingPlace!.Box) > 0);
+                }
+
+                if (place.Item != null)
+                {
+                    Assert.Equal(wrong.Value, place.Item.Fact.Value);
+                    Assert.True(closed.Bag.Whole.CountSolid(place.Item.Box) > 0);
+                    Assert.Equal(place.Item.HidingPlace, place.HidingPlace?.Name ?? "");
+                    Assert.True(place.HidingPlace == null || place.HidingPlace.Box.Contains(place.Item.Box));
+                }
+            }
+        }
+
         [Fact]
         public void An_empty_train_refuses_and_changes_nothing()
         {

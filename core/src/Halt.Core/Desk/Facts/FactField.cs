@@ -84,5 +84,9 @@ namespace Halt.Core.Desk.Facts
 
         /// <summary>The darkest <see cref="Shadow"/> a hiding place may have.</summary>
         ShadowAllowance = 60,
+
+        // How to count from one date to another. Every month and every year is the same.
+        DaysPerMonth = 61,
+        MonthsPerYear = 62,
     }
 }

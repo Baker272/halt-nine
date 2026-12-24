@@ -15,9 +15,10 @@ namespace Halt.Core.State
     /// </summary>
     internal sealed class RunState
     {
-        private RunState(ulong seed, FlowState flow, DeskState desk, FlapStock flaps, BoardState board)
+        private RunState(ulong seed, RunOptions options, FlowState flow, DeskState desk, FlapStock flaps, BoardState board)
         {
             Seed = seed;
+            Options = options;
             Flow = flow;
             Desk = desk;
             Flaps = flaps;
@@ -25,6 +26,8 @@ namespace Halt.Core.State
         }
 
         public ulong Seed { get; }
+
+        public RunOptions Options { get; }
 
         public Rolls Rolls => new Rolls(Seed);
 
@@ -36,12 +39,13 @@ namespace Halt.Core.State
 
         public BoardState Board { get; }
 
-        public static RunState New(ulong seed) =>
-            new RunState(seed, FlowState.New(), new DeskState(), FlapStock.New(), new BoardState());
+        public static RunState New(ulong seed, RunOptions? options = null) =>
+            new RunState(seed, options ?? RunOptions.Default, FlowState.New(), new DeskState(), FlapStock.New(), new BoardState());
 
         public void Write(StateWriter writer)
         {
             writer.WriteULong(Seed);
+            WriteSection(writer, StatePart.Options, RunOptions.LayoutVersion, Options.Write);
             WriteSection(writer, StatePart.Flow, FlowState.LayoutVersion, Flow.Write);
             WriteSection(writer, StatePart.Desk, DeskState.LayoutVersion, Desk.Write);
             WriteSection(writer, StatePart.Flaps, FlapStock.LayoutVersion, Flaps.Write);
@@ -61,6 +65,10 @@ namespace Halt.Core.State
                 }
             }
 
+            // Runs from before there were options go on as what they were.
+            RunOptions options = sections.ContainsKey(StatePart.Options)
+                ? ReadSection(sections, StatePart.Options, RunOptions.LayoutVersion, RunOptions.Read)
+                : RunOptions.Default;
             FlowState flow = ReadSection(sections, StatePart.Flow, FlowState.LayoutVersion, FlowState.Read);
             DeskState desk = ReadSection(sections, StatePart.Desk, DeskState.LayoutVersion, DeskState.Read);
             FlapStock flaps = ReadSection(sections, StatePart.Flaps, FlapStock.LayoutVersion, FlapStock.Read);
@@ -75,7 +83,7 @@ namespace Halt.Core.State
                 throw new DataFormatException("The Board does not fit the phase.");
             }
 
-            return new RunState(seed, flow, desk, flaps, board);
+            return new RunState(seed, options, flow, desk, flaps, board);
         }
 
         private static void WriteSection(StateWriter writer, StatePart id, ushort layoutVersion, Action<StateWriter> write)
