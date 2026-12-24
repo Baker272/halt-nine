@@ -105,7 +105,11 @@ namespace HaltNine.Lab
                     yield return Measure(size, falling: false);
                     yield return Measure(size, falling: true);
                     yield return new WaitForSecondsRealtime(2f);
-                    ScreenCapture.CaptureScreenshot($"lab-{size.x}x{size.y}.png");
+
+                    // Phones put this in the app's own folder by themselves. Computers do not.
+                    string picture = $"lab-{size.x}x{size.y}.png";
+                    ScreenCapture.CaptureScreenshot(
+                        Application.isMobilePlatform ? picture : Path.Combine(Application.persistentDataPath, picture));
                     yield return null;
                     _isMeasuring = false;
                     PutNewBag();
