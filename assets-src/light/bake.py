@@ -49,11 +49,11 @@ class Room:
     def _light_lamp(self, lamp):
         self.stage.sky("#000000", 0)
         key = self.stage.light("POINT", WATTS_PER_STRENGTH, "#FFFFFF", to_blender(lamp["place"]), size=0.03)
-        self._narrow(key.data, to_blender(lamp["aim"]) - to_blender(lamp["place"]), lamp["cone"], lamp["core"])
+        self.narrow(key.data, to_blender(lamp["aim"]) - to_blender(lamp["place"]), lamp["cone"], lamp["core"])
         self.stage.light("POINT", WATTS_PER_STRENGTH * lamp["bulb_share"], "#FFFFFF", to_blender(lamp["bulb"]), size=0.02)
 
     @staticmethod
-    def _narrow(light, way, cone, core):
+    def narrow(light, way, cone, core):
         """Turns a lamp that shines everywhere into a cone that fades to its edge just as URP's spot light does."""
         light.use_nodes = True
         nodes, links = light.node_tree.nodes, light.node_tree.links
