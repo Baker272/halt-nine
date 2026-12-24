@@ -14,6 +14,9 @@ namespace Halt.Bots.Solver
     /// <summary>How much of the bag the solver looks at.</summary>
     public enum Care
     {
+        /// <summary>Takes a plate only when the scale already shows that something is wrong. For measuring what the plate is worth.</summary>
+        WithoutPlates,
+
         /// <summary>Stops as soon as it is sure, and saves the Pressure.</summary>
         Sensible,
 
@@ -30,10 +33,14 @@ namespace Halt.Bots.Solver
         private const int MostCutsPerPlace = 2;
 
         private readonly Care _care;
+        private readonly int? _pressurePerPassenger;
 
-        public CaseSolver(Care care)
+        /// <param name="care">How much it looks at.</param>
+        /// <param name="pressurePerPassenger">Makes it get by with less than the train gives. For balance reports.</param>
+        public CaseSolver(Care care, int? pressurePerPassenger = null)
         {
             _care = care;
+            _pressurePerPassenger = pressurePerPassenger;
         }
 
         /// <summary>Checks everyone on the train that stands at the platform.</summary>
@@ -41,22 +48,26 @@ namespace Halt.Bots.Solver
         {
             var cases = new List<SolvedCase>();
             DeskView desk = run.Observe().Desk;
+            int untouched = _pressurePerPassenger == null ? 0 : Math.Max(0, desk.Pressure - (_pressurePerPassenger.Value * desk.PassengersOnTrain));
             while (desk.PassengersCalled < desk.PassengersOnTrain)
             {
-                cases.Add(PlayNext(run));
+                cases.Add(PlayNext(run, untouched));
                 desk = run.Observe().Desk;
             }
 
             return cases;
         }
 
-        private SolvedCase PlayNext(Simulation run)
+        /// <summary>Calls the next passenger, looks into the case and stamps it.</summary>
+        /// <param name="run">A run with a train at the platform and nobody at the desk.</param>
+        /// <param name="untouched">Pressure that must still be there when the train leaves.</param>
+        public SolvedCase PlayNext(Simulation run, int untouched = 0)
         {
             Observation before = run.Observe();
             int left = before.Desk.PassengersOnTrain - before.Desk.PassengersCalled;
 
             // Whoever comes later must get a fair look too, so nobody may use more than their share.
-            int keep = before.Desk.Pressure - (before.Desk.Pressure / left);
+            int keep = before.Desk.Pressure - ((before.Desk.Pressure - untouched) / left);
             Do(run, new CallNextPassenger());
             LookAround();
 
@@ -85,7 +96,7 @@ namespace Halt.Bots.Solver
                 // Papers or words that are wrong explain the case, unless the bag is odd as well.
                 IReadOnlyList<Finding> now = CaseReader.Read(run.Observe().Desk);
                 bool isBagOdd = now.Any(f => f.Wrong.Source == FactSource.Scale);
-                if (_care == Care.Sensible && now.Count > 0 && !isBagOdd)
+                if (!isBagOdd && (_care == Care.WithoutPlates || (_care == Care.Sensible && now.Count > 0)))
                 {
                     return;
                 }
@@ -97,7 +108,7 @@ namespace Halt.Bots.Solver
             }
 
             // Nothing calls for more than Detain, so more looking could not change the stamp.
-            bool IsSettled() => _care == Care.Sensible && CaseReader.Read(run.Observe().Desk).Any(f => f.CallsFor == Verdict.Detain);
+            bool IsSettled() => _care != Care.Thorough && CaseReader.Read(run.Observe().Desk).Any(f => f.CallsFor == Verdict.Detain);
 
             void CutIntoShadows()
             {
@@ -107,7 +118,7 @@ namespace Halt.Bots.Solver
                     for (int i = 0; i < MostCutsPerPlace && run.Observe().Desk.Passenger!.Bag.Items.Count == known; i++)
                     {
                         PassengerView passenger = run.Observe().Desk.Passenger!;
-                        Use(PryBar.AimAt(passenger.Plate!.Places[shadow.Ref.Index], passenger.Bag.Closed), c => c.Cut);
+                        Use(PryBar.AimAt(passenger.Plate!.Places[shadow.Ref.Index], passenger.Plate.Image), c => c.Cut);
                     }
                 }
             }

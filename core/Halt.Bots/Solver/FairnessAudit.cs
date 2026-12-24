@@ -42,14 +42,21 @@ namespace Halt.Bots.Solver
         /// <summary>Plays full runs, one per seed from 0, until there are at least this many cases.</summary>
         public static FairnessAudit Run(GameRules rules, int cases)
         {
-            int perRun = Enumerable.Range(1, RunLayout.Days).Sum(day => rules.Desk.PassengersOnDay(day));
-            int runs = (cases + perRun - 1) / perRun;
-            FairnessAudit[] parts = Enumerable.Range(0, runs).AsParallel().AsOrdered().Select(seed => PlayRun((ulong)seed, rules)).ToArray();
+            FairnessAudit[] parts = Seeds(rules, cases).Select(seed => PlayRun(seed, rules)).ToArray();
             return new FairnessAudit(
                 parts.SelectMany(p => p.Sensible).ToList(),
                 parts.SelectMany(p => p.Thorough).ToList(),
                 parts.SelectMany(p => p.Disagreements).ToList());
         }
+
+        /// <summary>Plays the same runs once with one kind of solver. For balance reports.</summary>
+        public static IReadOnlyList<SolvedCase> Play(GameRules rules, int cases, Care care, int? pressurePerPassenger = null) =>
+            Seeds(rules, cases).SelectMany(seed =>
+            {
+                var solved = new List<SolvedCase>();
+                PlayDays(seed, rules, run => solved.AddRange(new CaseSolver(care, pressurePerPassenger).PlayTrain(run)));
+                return solved;
+            }).ToList();
 
         /// <summary>True when the game accepts these facts as proof of that tell.</summary>
         public static bool Proves(Finding finding, Tell tell)
@@ -69,33 +76,60 @@ namespace Halt.Bots.Solver
             var sensible = new List<SolvedCase>();
             var thorough = new List<SolvedCase>();
             var disagreements = new List<Disagreement>();
-            Simulation run = Simulation.StartRun(seed, rules);
-            for (int day = 1; day <= RunLayout.Days; day++)
+            PlayDays(seed, rules, run =>
             {
-                Do(run, new OpenPlatform());
                 Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), rules);
-                foreach (SolvedCase solved in new CaseSolver(Care.Sensible).PlayTrain(run))
+                IReadOnlyList<SolvedCase> train = new CaseSolver(Care.Sensible).PlayTrain(run);
+                foreach (SolvedCase solved in train)
                 {
                     sensible.Add(solved);
                     CheckStamp(solved, Report(solved));
+                    SolvedCase whole = LookAtEverything(copy, solved);
+                    thorough.Add(whole);
+                    CheckTells(whole, Report(whole));
+                    if (whole != solved)
+                    {
+                        CheckStamp(whole, Report(whole));
+                    }
                 }
-
-                foreach (SolvedCase solved in new CaseSolver(Care.Thorough).PlayTrain(copy))
-                {
-                    thorough.Add(solved);
-                    CheckStamp(solved, Report(solved));
-                    CheckTells(solved, Report(solved));
-                }
-
-                Do(run, new SendTrain());
-                PlayBoard(run);
-                Do(run, new EndDay());
-            }
-
+            });
             return new FairnessAudit(sensible, thorough, disagreements);
 
             Action<int, string> Report(SolvedCase solved) => (point, what) =>
                 disagreements.Add(new Disagreement(seed, solved.Day, solved.Result.PersonId, point, what));
+        }
+
+        private static ParallelQuery<ulong> Seeds(GameRules rules, int cases)
+        {
+            int perRun = Enumerable.Range(1, RunLayout.Days).Sum(day => rules.Desk.PassengersOnDay(day));
+            return Enumerable.Range(0, (cases + perRun - 1) / perRun).AsParallel().AsOrdered().Select(seed => (ulong)seed);
+        }
+
+        /// <summary>Plays a whole run and hands it over each morning when the train stands at the platform.</summary>
+        private static void PlayDays(ulong seed, GameRules rules, Action<Simulation> playTrain)
+        {
+            Simulation run = Simulation.StartRun(seed, rules);
+            for (int day = 1; day <= RunLayout.Days; day++)
+            {
+                Do(run, new OpenPlatform());
+                playTrain(run);
+                Do(run, new SendTrain());
+                PlayBoard(run);
+                Do(run, new EndDay());
+            }
+        }
+
+        /// <summary>Someone in whom the solver found nothing was looked at with every tool the first time already.</summary>
+        private static SolvedCase LookAtEverything(Simulation copy, SolvedCase first)
+        {
+            if (first.Findings.Count > 0)
+            {
+                return new CaseSolver(Care.Thorough).PlayNext(copy);
+            }
+
+            Do(copy, new CallNextPassenger());
+            Do(copy, new Stamp(first.Stamp));
+            return first;
         }
 
         /// <summary>Point 7: every case can be settled.</summary>

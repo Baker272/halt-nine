@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Halt.Bots.Solver;
+using Halt.Core;
 using Halt.Core.Desk.Cases;
 using Xunit;
 
@@ -52,10 +53,18 @@ namespace Halt.Tests
         [Fact]
         public void A_wrong_stamp_shows_everything_that_was_missed()
         {
-            // The solver knows what was wrong, so its list and the result must hold the same tells.
-            foreach (SolvedCase solved in _audit.Thorough.Where(c => c.Findings.Count > 0))
+            for (ulong seed = 0; seed < 6; seed++)
             {
-                Assert.All(solved.Findings, f => Assert.Contains(solved.Result.Tells, t => FairnessAudit.Proves(f, t)));
+                IReadOnlyList<SolvedCase> solved = new CaseSolver(Care.Thorough).PlayTrain(TestRules.AtTheDesk(seed, RealContent.Rules));
+                Simulation careless = TestRules.AtTheDesk(seed, RealContent.Rules);
+                foreach (SolvedCase right in solved)
+                {
+                    CaseResult wrong = TestRules.Process(careless, right.Stamp == Verdict.Pass ? Verdict.Refuse : Verdict.Pass);
+                    Assert.False(wrong.WasRight);
+                    Assert.All(wrong.Tells, t => Assert.False(t.WasFound));
+                    Assert.Equal(right.Result.Tells.Select(t => (t.Kind, t.Fact.Ref)), wrong.Tells.Select(t => (t.Kind, t.Fact.Ref)));
+                    Assert.All(right.Findings, f => Assert.Contains(wrong.Tells, t => FairnessAudit.Proves(f, t)));
+                }
             }
         }
 

@@ -12,7 +12,10 @@ namespace Halt.Cli
     /// <summary>Lets the solver play many cases and prints what it cost and where it and the game disagree, as Markdown.</summary>
     internal static class CaseReport
     {
-        private const int MostShown = 40;
+        private const int MostShown = 10;
+
+        /// <summary>The balance table plays this part of the cases for each of its rows.</summary>
+        private const int BalanceShare = 5;
 
         /// <returns>False when any case breaks the Fairness Contract.</returns>
         public static bool Print(GameRules rules, int cases)
@@ -23,6 +26,7 @@ namespace Halt.Cli
             Console.WriteLine();
             PrintTypes(audit);
             PrintTells(audit);
+            PrintBalance(rules, cases / BalanceShare);
             PrintDisagreements(audit.Disagreements);
             return audit.Disagreements.Count == 0;
         }
@@ -58,12 +62,33 @@ namespace Halt.Cli
             Console.WriteLine();
         }
 
+        /// <summary>What happens to a player with less Pressure, or one who never takes a plate of an ordinary bag.</summary>
+        private static void PrintBalance(GameRules rules, int cases)
+        {
+            Console.WriteLine("| Player | Pressure for each passenger | Cases | Wrong stamps | Pressure used |");
+            Console.WriteLine("|---|---|---|---|---|");
+            foreach (int pressure in new[] { 11, 10, 9, 8 })
+            {
+                Row("Sensible", Care.Sensible, pressure);
+            }
+
+            Row("Never takes a plate of an ordinary bag", Care.WithoutPlates, 11);
+            Console.WriteLine();
+
+            void Row(string player, Care care, int pressure)
+            {
+                IReadOnlyList<SolvedCase> played = FairnessAudit.Play(rules, cases, care, pressure);
+                double wrong = 100.0 * played.Count(c => !c.Result.WasRight) / played.Count;
+                Console.WriteLine("| " + player + " | " + pressure + " | " + played.Count + " | " + Text(wrong) + "% | " + Text(played.Average(c => c.Spent)) + " |");
+            }
+        }
+
         private static void PrintDisagreements(IReadOnlyList<Disagreement> all)
         {
             Console.WriteLine(all.Count + " disagreements between the solver and the game.");
             foreach (IGrouping<int, Disagreement> point in all.GroupBy(d => d.Point).OrderBy(g => g.Key))
             {
-                Console.WriteLine("Contract point " + point.Key + ": " + point.Count() + ".");
+                Console.WriteLine("Contract point " + point.Key + ": " + point.Count() + ". The first ones:");
                 foreach (Disagreement one in point.Take(MostShown))
                 {
                     Console.WriteLine("  " + one);

@@ -8,7 +8,7 @@ namespace Halt.Bots.Solver
     internal static class PryBar
     {
         /// <summary>The middle of the hiding place, from the side of the bag that is nearest to it.</summary>
-        public static Cut AimAt(VoxelBox place, VoxelVolume bag)
+        public static Cut AimAt(VoxelBox place, XRayPlate bag)
         {
             Cut? best = null;
             int shortest = int.MaxValue;
@@ -26,18 +26,18 @@ namespace Halt.Bots.Solver
         }
 
         /// <summary>How deep the place lies under that side, and where its middle is in the flat coordinates of <see cref="FaceFrame"/>.</summary>
-        private static (int Distance, int U, int V) LookFrom(FaceDirection face, VoxelBox place, VoxelVolume bag)
+        private static (int Distance, int U, int V) LookFrom(FaceDirection face, VoxelBox place, XRayPlate bag)
         {
             int x = (place.LowX + place.HighX) / 2;
             int y = (place.LowY + place.HighY) / 2;
             int z = (place.LowZ + place.HighZ) / 2;
             return face switch
             {
-                FaceDirection.Right => (bag.SizeX - place.HighX, z, y),
+                FaceDirection.Right => (bag.Width - place.HighX, z, y),
                 FaceDirection.Left => (place.LowX, z, y),
-                FaceDirection.Up => (bag.SizeY - place.HighY, x, z),
+                FaceDirection.Up => (bag.Height - place.HighY, x, z),
                 FaceDirection.Down => (place.LowY, x, z),
-                FaceDirection.Away => (bag.SizeZ - place.HighZ, x, y),
+                FaceDirection.Away => (bag.Slices - place.HighZ, x, y),
                 _ => (place.LowZ, x, y),
             };
         }
