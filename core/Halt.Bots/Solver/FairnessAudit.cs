@@ -43,11 +43,16 @@ namespace Halt.Bots.Solver
         public static FairnessAudit Run(GameRules rules, int cases)
         {
             var catalogue = new Catalogue(rules);
-            FairnessAudit[] parts = Seeds(rules, cases).Select(seed => PlayRun(seed, rules, catalogue)).ToArray();
-            return new FairnessAudit(
-                parts.SelectMany(p => p.Sensible).ToList(),
-                parts.SelectMany(p => p.Thorough).ToList(),
-                parts.SelectMany(p => p.Disagreements).ToList());
+            return Joined(Seeds(rules, cases).Select(seed => PlayRun(Simulation.StartRun(seed, rules), seed, RunLayout.Days, rules, catalogue)));
+        }
+
+        /// <summary>Plays only the first day of a player's very first run, once per seed from 0.</summary>
+        public static FairnessAudit RunFirstDays(GameRules rules, int days)
+        {
+            var catalogue = new Catalogue(rules);
+            var options = new RunOptions(isFirstRun: true);
+            return Joined(Enumerable.Range(0, days).AsParallel().AsOrdered()
+                .Select(seed => PlayRun(Simulation.StartRun((ulong)seed, rules, options), (ulong)seed, 1, rules, catalogue)));
         }
 
         /// <summary>Plays the same runs once with one kind of solver. For balance reports.</summary>
@@ -57,7 +62,7 @@ namespace Halt.Bots.Solver
             return Seeds(rules, cases).SelectMany(seed =>
             {
                 var solved = new List<SolvedCase>();
-                PlayDays(seed, rules, run => solved.AddRange(new CaseSolver(catalogue, care, pressurePerPassenger).PlayTrain(run)));
+                PlayDays(Simulation.StartRun(seed, rules), RunLayout.Days, run => solved.AddRange(new CaseSolver(catalogue, care, pressurePerPassenger).PlayTrain(run)));
                 return solved;
             }).ToList();
         }
@@ -75,12 +80,21 @@ namespace Halt.Bots.Solver
                 (against.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(finding.Wrong)));
         }
 
-        private static FairnessAudit PlayRun(ulong seed, GameRules rules, Catalogue catalogue)
+        private static FairnessAudit Joined(IEnumerable<FairnessAudit> runs)
+        {
+            FairnessAudit[] parts = runs.ToArray();
+            return new FairnessAudit(
+                parts.SelectMany(p => p.Sensible).ToList(),
+                parts.SelectMany(p => p.Thorough).ToList(),
+                parts.SelectMany(p => p.Disagreements).ToList());
+        }
+
+        private static FairnessAudit PlayRun(Simulation start, ulong seed, int days, GameRules rules, Catalogue catalogue)
         {
             var sensible = new List<SolvedCase>();
             var thorough = new List<SolvedCase>();
             var disagreements = new List<Disagreement>();
-            PlayDays(seed, rules, run =>
+            PlayDays(start, days, run =>
             {
                 Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), rules);
                 IReadOnlyList<SolvedCase> train = new CaseSolver(catalogue, Care.Sensible).PlayTrain(run);
@@ -109,11 +123,10 @@ namespace Halt.Bots.Solver
             return Enumerable.Range(0, (cases + perRun - 1) / perRun).AsParallel().AsOrdered().Select(seed => (ulong)seed);
         }
 
-        /// <summary>Plays a whole run and hands it over each morning when the train stands at the platform.</summary>
-        private static void PlayDays(ulong seed, GameRules rules, Action<Simulation> playTrain)
+        /// <summary>Plays that many days of a new run and hands it over each morning when the train stands at the platform.</summary>
+        private static void PlayDays(Simulation run, int days, Action<Simulation> playTrain)
         {
-            Simulation run = Simulation.StartRun(seed, rules);
-            for (int day = 1; day <= RunLayout.Days; day++)
+            for (int day = 1; day <= days; day++)
             {
                 Do(run, new OpenPlatform());
                 playTrain(run);

@@ -23,7 +23,7 @@ namespace Halt.Core.Desk.Cases
         private const int InPlainSight = 3;
         private const int WithFittingWaybill = 4;
 
-        public static void Plant(CaseDraft draft, int today, bool needsSlip, RandomStream random, GameRules rules)
+        public static void Plant(CaseDraft draft, int today, IReadOnlyList<DocumentKind> required, RandomStream random, GameRules rules)
         {
             BagInterior interior = rules.EmptyBag(draft.BagModelId);
             List<GoodsDefinition> forbidden = ShuffleForbidden(random, rules);
@@ -38,15 +38,22 @@ namespace Halt.Core.Desk.Cases
             // The scale says nothing about careful people, so something that costs nothing to see has to.
             if (isCareful || CaseBuilder.RollExtraTell(random))
             {
-                PlantFreeTell(draft, today, needsSlip, random, rules);
+                PlantFreeTell(draft, today, required, random, rules);
             }
+        }
+
+        /// <summary>For someone who shall teach the tools: well hidden, and too heavy for the waybill.</summary>
+        public static void PlantHeavy(CaseDraft draft, RandomStream random, GameRules rules)
+        {
+            draft.Planted.Add(TellKind.ForbiddenGoods);
+            PackHidden(draft, rules.EmptyBag(draft.BagModelId), ShuffleForbidden(random, rules), fitsWaybill: false, random, rules);
         }
 
         /// <summary>
         /// Something wrong with the papers or the story. It calls for the same stamp as the goods, so
         /// that nobody who finds only this gets punished for it.
         /// </summary>
-        private static void PlantFreeTell(CaseDraft draft, int today, bool needsSlip, RandomStream random, GameRules rules)
+        private static void PlantFreeTell(CaseDraft draft, int today, IReadOnlyList<DocumentKind> required, RandomStream random, GameRules rules)
         {
             if (draft.Items.Exists(item => rules.World.GoodsById(item.GoodsId).Contraband == ContrabandClass.A))
             {
@@ -55,7 +62,7 @@ namespace Halt.Core.Desk.Cases
             }
 
             // Without the waybill nobody could see what the scale has to say about the clumsy ones.
-            PaperFaults.Plant(draft, 1, today, needsSlip, random, rules, keepsWaybill: draft.Planted.Contains(TellKind.WeightMismatch));
+            PaperFaults.Plant(draft, 1, today, required, random, rules, keepsWaybill: draft.Planted.Contains(TellKind.WeightMismatch));
         }
 
         private static void PackHidden(

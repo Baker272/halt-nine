@@ -18,17 +18,20 @@ namespace Halt.Cli
     internal static class Program
     {
         private const string Usage =
-            "halt play [--seed <number>]     play in the terminal\n" +
+            "halt play [--first-run] [--seed <number>]\n" +
+            "                                play in the terminal, as a player's very first run if you say so\n" +
             "halt replay-check               prove that this machine plays the fixed run correctly\n" +
             "halt board-report [<days>]      let bots play the first three Duties and print how often they win\n" +
             "halt variety-report [<runs>]    print how often each tell appears and how many cases look alike\n" +
             "halt case-report [<cases>]      let the solver judge passengers and list every case that is not fair\n" +
+            "halt first-days [<days>]        let the solver judge the first days of first runs in the same way\n" +
             "halt check-content              load all content and list every mistake\n" +
             "halt pack-content <file>        write all content into one file for the Unity build\n";
 
         private const int DefaultReportDays = 400;
         private const int DefaultReportRuns = 200;
         private const int DefaultReportCases = 10_000;
+        private const int DefaultFirstDays = 1_000;
 
         private static int Main(string[] args)
         {
@@ -56,6 +59,10 @@ namespace Halt.Cli
                         return CaseReport.Print(LoadContent().Rules, DefaultReportCases) ? 0 : 1;
                     case "case-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cases) && cases > 0:
                         return CaseReport.Print(LoadContent().Rules, cases) ? 0 : 1;
+                    case "first-days" when args.Length == 1:
+                        return CaseReport.PrintFirstDays(LoadContent().Rules, DefaultFirstDays) ? 0 : 1;
+                    case "first-days" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int firstDays) && firstDays > 0:
+                        return CaseReport.PrintFirstDays(LoadContent().Rules, firstDays) ? 0 : 1;
                     case "check-content":
                         return CheckContent();
                     case "pack-content" when args.Length == 2:
@@ -76,6 +83,8 @@ namespace Halt.Cli
         private static int Play(string[] args)
         {
             ulong seed = 9;
+            bool isFirstRun = args.Contains("--first-run");
+            args = args.Where(arg => arg != "--first-run").ToArray();
             if (args.Length != 1 &&
                 !(args.Length == 3 && args[1] == "--seed" && ulong.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out seed)))
             {
@@ -84,7 +93,7 @@ namespace Halt.Cli
             }
 
             GameContent content = LoadContent();
-            GameSession session = GameSession.Start(seed, content.Rules);
+            GameSession session = GameSession.Start(seed, content.Rules, new RunOptions(isFirstRun));
             var text = new GameText(content);
             var desk = new DeskConsole(text);
             var board = new BoardConsole(text);
