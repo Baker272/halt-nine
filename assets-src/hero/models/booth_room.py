@@ -2,40 +2,12 @@
 
 from haltvox.shapes import stencil
 from haltvox.volume import Volume
+from signs import SIGNS
 
 from ..palette import PictureVolume
 
 VOXEL_MM = 5
 PLANK = 22
-
-# One drawing per suit, so that shape alone tells them apart.
-SUITS = {
-    "paper": (
-        "..xxxxxxxxx.....", "..xxxxxxxxxx....", "..xxxxxxxxxxx...", "..xxxxxxxxxxxx..", "..xx.......xxx..", "..xxxxxxxxxxxx..",
-        "..xxxxxxxxxxxx..", "..xx.......xxx..", "..xxxxxxxxxxxx..", "..xxxxxxxxxxxx..", "..xx....xxxxxx..", "..xxxxxxxxxxxx..",
-        "..xxxxxxxxxxxx..", "..xxxxxxxxxxxx..",
-    ),
-    "goods": (
-        "................", "xxxxxxxxxxxxxxxx", "xxxxxxxxxxxxxxxx", "xx.....xx.....xx", "xx....xxxx....xx", "xx...xx..xx...xx",
-        "xx..xx....xx..xx", "xx..xx....xx..xx", "xx...xx..xx...xx", "xx....xxxx....xx", "xx.....xx.....xx", "xxxxxxxxxxxxxxxx",
-        "xxxxxxxxxxxxxxxx", "................",
-    ),
-    "body": (
-        ".....xxxxxx.....", "....xxxxxxxx....", "....xxxxxxxx....", "....xxxxxxxx....", "....xxxxxxxx....", ".....xxxxxx.....",
-        "................", "...xxxxxxxxxx...", "..xxxxxxxxxxxx..", ".xxxxxxxxxxxxxx.", ".xxxxxxxxxxxxxx.", ".xxxxxxxxxxxxxx.",
-        ".xxxxxxxxxxxxxx.", ".xxxxxxxxxxxxxx.",
-    ),
-    "word": (
-        ".xxxxxxxxxxxxxx.", "xxxxxxxxxxxxxxxx", "xxxxxxxxxxxxxxxx", "xxxxxxxxxxxxxxxx", "xxx..xx..xx..xxx", "xxx..xx..xx..xxx",
-        "xxxxxxxxxxxxxxxx", "xxxxxxxxxxxxxxxx", ".xxxxxxxxxxxxxx.", "....xxxxx.......", "....xxxx........", "....xxx.........",
-        "....xx..........", "....x...........",
-    ),
-    "coin": (
-        ".....xxxxxx.....", "...xxxxxxxxxx...", "..xxxx....xxxx..", ".xxx........xxx.", ".xxx........xxx.", "xxx...xxxx...xxx",
-        "xxx...xxxx...xxx", "xxx...xxxx...xxx", "xxx...xxxx...xxx", ".xxx........xxx.", ".xxx........xxx.", "..xxxx....xxxx..",
-        "...xxxxxxxxxx...", ".....xxxxxx.....",
-    ),
-}
 
 
 def wall(width, height):
@@ -56,11 +28,12 @@ def rail(width):
 
 
 def flap_face(suit, value):
-    """The print on one dark flap: the suit's shape, its value as dots, and one narrow band of its colour."""
+    """The print on one dark flap: the suit's sign, its value as dots, and one narrow band of its colour."""
     face = PictureVolume(30, 42, 1)
     face.box((0, 0, 0), (30, 42, 1), "flap_black")
-    if suit in SUITS:
-        stencil(face, SUITS[suit], {"x": "flap_print"}, 0, 1, left=7, bottom=22)
+    print_colour = "suit_soot" if suit == "soot" else "flap_print"
+    stencil(face, SIGNS[f"suit_{suit}"].strip("\n").split("\n"), {"#": print_colour}, 0, 1, left=7, bottom=22)
+    if suit != "soot":
         left = 15 - value * 2
         for dot in range(value):
             face.box((left + dot * 4, 10, 0), (left + dot * 4 + 3, 13, 1), "flap_print")

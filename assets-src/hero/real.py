@@ -15,8 +15,13 @@ def recipe(name):
     return importlib.import_module(f"{recipes.__name__}.{name}")
 
 
-def person(name):
-    return importlib.import_module(f"{people.__name__}.{name}").parts()
+def person(name, hat=None):
+    """A person's parts, with one of the hats on."""
+    parts = importlib.import_module(f"{people.__name__}.{name}").parts()
+    if hat:
+        worn, joint, pivot, turns = recipe(f"hat_{hat}").WORN
+        parts.append((worn, model(f"hat_{hat}"), "head", joint, pivot, turns))
+    return parts
 
 
 def prop(root, *children):

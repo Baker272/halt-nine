@@ -213,25 +213,25 @@ def _trees(stage, heights):
 
 
 def _people(stage):
-    def without_bag(name):
-        parts = real.person(name)
+    def without_bag(name, hat):
+        parts = real.person(name, hat)
         return parts, [part[0] for part in parts if part[0] != "luggage"]
 
     # The one who went to look, with a lantern held up.
-    guard, shown = without_bag("joiner")
+    guard, shown = without_bag("joiner", "flat_cap")
     at = Vector((4.7, 7.0, -0.05))
     stage.rig(guard, 25, at, turn=165, pose={"arm_right": {"x": 60}, "head": {"x": -6}, "leg_left": {"x": 14}, "leg_right": {"x": -12}}, only=shown)
     hand = at + Vector((-0.62, 0.55, 1.15))
     stage.place(models.lantern(), 25, hand - Vector((0, 0, 0.32)))
     stage.light("POINT", 55, "#FFC777", hand + Vector((0, 0.15, -0.1)), size=0.1)
-    cook, shown = without_bag("cloaked")
+    cook, shown = without_bag("cloaked", "rain_hood")
     stage.rig(cook, 25, (-2.2, 1.9, -0.1), turn=-150, only=shown, pose={"head": {"y": -20}})
-    stage.rig(real.person("porter"), 25, (1.9, -6.6, 0.5), turn=35, pose={"head": {"y": 18}, "arm_left": {"x": 20}})
-    stoker, shown = without_bag("bundler")
+    stage.rig(real.person("porter", "felt_hat"), 25, (1.9, -6.6, 0.5), turn=35, pose={"head": {"y": 18}, "arm_left": {"x": 20}})
+    stoker, shown = without_bag("bundler", "fur_hat")
     stage.rig(stoker, 25, (4.6, -1.0, -0.1), turn=60, only=shown, pose={"arm_left": {"x": 40}, "arm_right": {"x": -20}, "leg_left": {"x": -18}, "leg_right": {"x": 18}})
     # Two neighbours with time to talk.
     for name, x, y, turn, look in (("knitter", 1.7, 2.9, 55, 12), ("stilts", 3.0, 2.6, -70, -10)):
-        parts, shown = without_bag(name)
+        parts, shown = without_bag(name, "wool_hat" if name == "knitter" else "straw_hat")
         stage.rig(parts, 25, (x, y, -0.05), turn=turn, only=shown, pose={"head": {"y": look, "x": 6}, "arm_left": {"x": 30}})
     # What stands in the Quiet. Easy to miss, on purpose: this is a home first (decision 60).
     pale = stage.material(all_materials()["hollow_pale"]["id"])

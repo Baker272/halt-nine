@@ -50,7 +50,7 @@ def build(stage, size):
     stage.light("AREA", 40, "#8FB4CC", (WINDOW[0], GLASS + 0.5, 0.75), (0.1, -0.3, 0), 1.0, 0.8)
     stage.light("AREA", 26, "#86A4BA", (-1.7, -2.2, 1.6), (0, 0, 0), 1.8)
     x, y = spots["case"]
-    stage.light("AREA", 2.0, "#FFD3A0", (x + 0.12, y - 1.0, 0.34), (x + 0.02, y, 0.06), 0.3, spread=30)
+    stage.light("AREA", 0.8, "#FFD3A0", (x + 0.12, y - 1.0, 0.34), (x + 0.02, y, 0.06), 0.3, spread=30)
     if size == "inner":
         stage.camera((0.02, -2.15, 1.30), (0.11, 0.1, 0.20), 47, focus=(0.1, 0.05, 0.1), aperture=5.6)
     else:
@@ -95,7 +95,7 @@ def _outside(stage, spots):
     stage.place(np.full((200, 4, 200), _snow(), np.uint8), 50, (0, 5.5, ground - 0.2))
     walk = _waiting()
     stage.rig(walk[0], 25, (*spots["passenger"], ground), turn=8, pose=walk[1], only=walk[2])
-    stage.rig(real.person("stilts"), 25, (*spots["queue"], ground), turn=-20, pose={"head": {"y": 20}})
+    stage.rig(real.person("stilts", "fur_hat"), 25, (*spots["queue"], ground), turn=-20, pose={"head": {"y": 20}})
     stage.place(room.coach(), 50, (0.8, 6.4, ground - 0.55))
     stage.place(room.platform_lamp(), 25, (WINDOW[0] + 0.12, 3.6, ground))
     stage.light("POINT", 60, "#FFC777", (WINDOW[0] + 0.12, 3.3, ground + 2.8), size=0.15)
@@ -117,7 +117,7 @@ def _snow():
 
 def _waiting():
     """The passenger whose bag is on the desk, so the luggage hand is empty."""
-    parts = real.person("porter")
+    parts = real.person("porter", "felt_hat")
     pose = {"torso": {"x": 4}, "head": {"y": -22, "x": 12}, "arm_left": {"x": 14, "z": -6}, "arm_right": {"x": 20, "z": 4}}
     return parts, pose, [part[0] for part in parts if part[0] != "luggage"]
 
