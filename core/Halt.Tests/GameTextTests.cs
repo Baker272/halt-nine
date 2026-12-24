@@ -208,7 +208,7 @@ namespace Halt.Tests
             files["rules/board.json"] = Encoding.UTF8.GetBytes(board.Replace("[800,", "[1,"));
             GameContent easy = ContentLoader.Load(files);
             Simulation run = TestRules.AtTheDesk(3, easy.Rules);
-            new CaseSolver(Care.Thorough).PlayTrain(run);
+            new CaseSolver(new Catalogue(easy.Rules), Care.Thorough).PlayTrain(run);
             run.Execute(new SendTrain());
             TestRules.PlayBoard(run);
             Assert.Equal(
