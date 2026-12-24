@@ -1,0 +1,196 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Halt.Core;
+using Halt.Core.Board;
+using Halt.Core.Commands;
+using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
+using Halt.Core.Flow;
+using Halt.Core.Rules;
+
+namespace Halt.Bots.Solver
+{
+    /// <summary>
+    /// Plays whole runs with the solver and holds every case against the Fairness Contract
+    /// (Master 5.5). Each train is played twice, once sensibly and once looking at everything.
+    /// </summary>
+    public sealed class FairnessAudit
+    {
+        /// <summary>Contract point 3.</summary>
+        public const int MostForFirstTell = 4;
+
+        /// <summary>Contract point 2.</summary>
+        private const int FewestTells = 2;
+
+        private FairnessAudit(IReadOnlyList<SolvedCase> sensible, IReadOnlyList<SolvedCase> thorough, IReadOnlyList<Disagreement> disagreements)
+        {
+            Sensible = sensible;
+            Thorough = thorough;
+            Disagreements = disagreements;
+        }
+
+        /// <summary>In the same order as <see cref="Thorough"/>, so the same place is the same person.</summary>
+        public IReadOnlyList<SolvedCase> Sensible { get; }
+
+        public IReadOnlyList<SolvedCase> Thorough { get; }
+
+        public IReadOnlyList<Disagreement> Disagreements { get; }
+
+        /// <summary>Plays full runs, one per seed from 0, until there are at least this many cases.</summary>
+        public static FairnessAudit Run(GameRules rules, int cases)
+        {
+            int perRun = Enumerable.Range(1, RunLayout.Days).Sum(day => rules.Desk.PassengersOnDay(day));
+            int runs = (cases + perRun - 1) / perRun;
+            FairnessAudit[] parts = Enumerable.Range(0, runs).AsParallel().AsOrdered().Select(seed => PlayRun((ulong)seed, rules)).ToArray();
+            return new FairnessAudit(
+                parts.SelectMany(p => p.Sensible).ToList(),
+                parts.SelectMany(p => p.Thorough).ToList(),
+                parts.SelectMany(p => p.Disagreements).ToList());
+        }
+
+        /// <summary>True when the game accepts these facts as proof of that tell.</summary>
+        public static bool Proves(Finding finding, Tell tell)
+        {
+            if (finding.Against == null)
+            {
+                return tell.EnoughAlone && finding.Wrong.Equals(tell.Fact.Ref);
+            }
+
+            FactRef against = finding.Against.Value;
+            return (finding.Wrong.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(against))) ||
+                (against.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(finding.Wrong)));
+        }
+
+        private static FairnessAudit PlayRun(ulong seed, GameRules rules)
+        {
+            var sensible = new List<SolvedCase>();
+            var thorough = new List<SolvedCase>();
+            var disagreements = new List<Disagreement>();
+            Simulation run = Simulation.StartRun(seed, rules);
+            for (int day = 1; day <= RunLayout.Days; day++)
+            {
+                Do(run, new OpenPlatform());
+                Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), rules);
+                foreach (SolvedCase solved in new CaseSolver(Care.Sensible).PlayTrain(run))
+                {
+                    sensible.Add(solved);
+                    CheckStamp(solved, Report(solved));
+                }
+
+                foreach (SolvedCase solved in new CaseSolver(Care.Thorough).PlayTrain(copy))
+                {
+                    thorough.Add(solved);
+                    CheckStamp(solved, Report(solved));
+                    CheckTells(solved, Report(solved));
+                }
+
+                Do(run, new SendTrain());
+                PlayBoard(run);
+                Do(run, new EndDay());
+            }
+
+            return new FairnessAudit(sensible, thorough, disagreements);
+
+            Action<int, string> Report(SolvedCase solved) => (point, what) =>
+                disagreements.Add(new Disagreement(seed, solved.Day, solved.Result.PersonId, point, what));
+        }
+
+        /// <summary>Point 7: every case can be settled.</summary>
+        private static void CheckStamp(SolvedCase solved, Action<int, string> report)
+        {
+            if (!solved.Result.WasRight)
+            {
+                report(7, "The solver stamped " + solved.Stamp + " and the game wanted " + solved.Result.RightVerdict +
+                    ". Solver: " + Join(solved.Findings) + ". Game: " + Join(solved.Result.Tells.Select(t => t.Kind)) + ".");
+            }
+        }
+
+        private static void CheckTells(SolvedCase solved, Action<int, string> report)
+        {
+            IReadOnlyList<Tell> tells = solved.Result.Tells;
+            foreach (Finding finding in solved.Findings.Where(f => !tells.Any(t => Proves(f, t))))
+            {
+                report(7, "The solver found something the game does not know. " + finding);
+            }
+
+            foreach (Tell tell in tells.Where(t => !solved.Findings.Any(f => Proves(f, t))))
+            {
+                report(5, "The solver could not find " + tell.Kind + " at " + tell.Fact.Ref + " from the rulebook.");
+            }
+
+            foreach (Finding cited in solved.Cited.Where(f => tells.Any(t => Proves(f, t) && !t.WasFound)))
+            {
+                report(6, "A right citation was not marked as found. " + cited);
+            }
+
+            if (solved.Result.Type == PassengerType.Clean)
+            {
+                if (tells.Count > 0)
+                {
+                    report(4, "A clean person has " + Join(tells.Select(t => t.Kind)) + ".");
+                }
+
+                return;
+            }
+
+            int independent = CountIndependent(tells, solved.Findings);
+            if (independent < FewestTells)
+            {
+                report(2, "Only " + independent + " independent tells: " + Join(tells.Select(t => t.Kind)) + ".");
+            }
+
+            List<int> costs = solved.Findings.Where(f => tells.Any(t => Proves(f, t))).Select(f => f.Cost).ToList();
+            if (costs.Count == 0 || costs.Min() > MostForFirstTell)
+            {
+                report(3, "The cheapest tell costs " + (costs.Count == 0 ? "more than there is" : costs.Min().ToString()) + ".");
+            }
+        }
+
+        /// <summary>
+        /// The weight and the lean come from the same mass, and a shadow and the goods cut out from
+        /// under it are the same thing. Each such pair counts once.
+        /// </summary>
+        private static int CountIndependent(IReadOnlyList<Tell> tells, IReadOnlyList<Finding> findings)
+        {
+            var roots = new HashSet<string>();
+            foreach (Tell tell in tells)
+            {
+                bool isHidden = tell.Fact.Ref.Source == FactSource.Plate ||
+                    (tell.Fact.Ref.Source == FactSource.Bag && findings.Any(f => f.IsHidden && f.Wrong.Equals(tell.Fact.Ref)));
+                roots.Add(isHidden ? "hidden" : tell.Fact.Ref.Source == FactSource.Scale ? "scale" : tell.Fact.Ref.ToString());
+            }
+
+            return roots.Count;
+        }
+
+        /// <summary>Gets through the Board without trying to win.</summary>
+        private static void PlayBoard(Simulation run)
+        {
+            while (run.Observe().Board.Stage == BoardStage.Pinning)
+            {
+                Do(run, new PullLever());
+                Do(run, new ScoreBoard());
+            }
+
+            Do(run, new LeaveBoard());
+        }
+
+        private static string Join<T>(IEnumerable<T> parts)
+        {
+            string text = string.Join(", ", parts);
+            return text.Length == 0 ? "nothing" : text;
+        }
+
+        private static void Do(Simulation run, Command command)
+        {
+            Rejection rejection = run.Execute(command).Rejection;
+            if (rejection != Rejection.None)
+            {
+                throw new InvalidOperationException(command.GetType().Name + " was refused: " + rejection + ".");
+            }
+        }
+    }
+}

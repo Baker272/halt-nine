@@ -1,0 +1,147 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Halt.Core;
+using Halt.Core.Commands;
+using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
+using Halt.Core.Events;
+
+namespace Halt.Bots.Solver
+{
+    /// <summary>How much of the bag the solver looks at.</summary>
+    public enum Care
+    {
+        /// <summary>Stops as soon as it is sure, and saves the Pressure.</summary>
+        Sensible,
+
+        /// <summary>Looks at everything it can pay for, so that no tell stays unseen without a reason.</summary>
+        Thorough,
+    }
+
+    /// <summary>Plays the desk from what a player can see and pays for every tool.</summary>
+    public sealed class CaseSolver
+    {
+        private const int MostCitations = 2;
+
+        /// <summary>One cut opens a thin wall. A thick one takes another at the same place.</summary>
+        private const int MostCutsPerPlace = 2;
+
+        private readonly Care _care;
+
+        public CaseSolver(Care care)
+        {
+            _care = care;
+        }
+
+        /// <summary>Checks everyone on the train that stands at the platform.</summary>
+        public IReadOnlyList<SolvedCase> PlayTrain(Simulation run)
+        {
+            var cases = new List<SolvedCase>();
+            DeskView desk = run.Observe().Desk;
+            while (desk.PassengersCalled < desk.PassengersOnTrain)
+            {
+                cases.Add(PlayNext(run));
+                desk = run.Observe().Desk;
+            }
+
+            return cases;
+        }
+
+        private SolvedCase PlayNext(Simulation run)
+        {
+            Observation before = run.Observe();
+            int left = before.Desk.PassengersOnTrain - before.Desk.PassengersCalled;
+
+            // Whoever comes later must get a fair look too, so nobody may use more than their share.
+            int keep = before.Desk.Pressure - (before.Desk.Pressure / left);
+            Do(run, new CallNextPassenger());
+            LookAround();
+
+            DeskView desk = run.Observe().Desk;
+            IReadOnlyList<Finding> findings = CaseReader.Read(desk);
+            List<Finding> cited = ChooseCitations(findings);
+            cited.ForEach(f => Do(run, new Cite(f.Wrong, f.Against)));
+            Verdict stamp = findings.Count == 0 ? Verdict.Pass : findings.Max(f => f.CallsFor);
+            CaseResult result = Do(run, new Stamp(stamp)).Events.OfType<PassengerStamped>().Single().Result;
+            return new SolvedCase(before.Day, findings, cited, before.Desk.Pressure - desk.Pressure, stamp, result);
+
+            void LookAround()
+            {
+                if (IsSettled())
+                {
+                    return;
+                }
+
+                Use(new Weigh(), c => c.Weigh);
+                Use(new OpenBag(), c => c.OpenBag);
+                if (IsSettled())
+                {
+                    return;
+                }
+
+                // Papers or words that are wrong explain the case, unless the bag is odd as well.
+                IReadOnlyList<Finding> now = CaseReader.Read(run.Observe().Desk);
+                bool isBagOdd = now.Any(f => f.Wrong.Source == FactSource.Scale);
+                if (_care == Care.Sensible && now.Count > 0 && !isBagOdd)
+                {
+                    return;
+                }
+
+                if (Use(new TakeXRay(), c => c.XRay))
+                {
+                    CutIntoShadows();
+                }
+            }
+
+            // Nothing calls for more than Detain, so more looking could not change the stamp.
+            bool IsSettled() => _care == Care.Sensible && CaseReader.Read(run.Observe().Desk).Any(f => f.CallsFor == Verdict.Detain);
+
+            void CutIntoShadows()
+            {
+                foreach (Fact shadow in run.Observe().Desk.Passenger!.Plate!.Shadows.Where(s => s.Value.Number > 0))
+                {
+                    int known = run.Observe().Desk.Passenger!.Bag.Items.Count;
+                    for (int i = 0; i < MostCutsPerPlace && run.Observe().Desk.Passenger!.Bag.Items.Count == known; i++)
+                    {
+                        PassengerView passenger = run.Observe().Desk.Passenger!;
+                        Use(PryBar.AimAt(passenger.Plate!.Places[shadow.Ref.Index], passenger.Bag.Closed), c => c.Cut);
+                    }
+                }
+            }
+
+            bool Use(Command tool, Func<DeskCosts, int> cost)
+            {
+                DeskView now = run.Observe().Desk;
+                bool canPay = now.Pressure - cost(now.Costs) >= keep;
+                if (canPay)
+                {
+                    Do(run, tool);
+                }
+
+                return canPay;
+            }
+        }
+
+        /// <summary>The findings that call for the strictest stamp first, and never two about the same fact.</summary>
+        private static List<Finding> ChooseCitations(IReadOnlyList<Finding> findings) => findings
+            .OrderByDescending(f => f.CallsFor)
+            .GroupBy(f => f.Wrong)
+            .Select(g => g.First())
+            .Take(MostCitations)
+            .ToList();
+
+        private static CommandResult Do(Simulation run, Command command)
+        {
+            CommandResult result = run.Execute(command);
+            if (!result.Accepted)
+            {
+                throw new InvalidOperationException("The solver tried " + command.GetType().Name + " and got " + result.Rejection + ".");
+            }
+
+            return result;
+        }
+    }
+}
