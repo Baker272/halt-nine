@@ -40,3 +40,7 @@ jobs:
           python tools/check_schemas.py
       - name: Models match their recipes
         run: python assets-src/build.py --check
+      - name: Sounds match their recipes
+        run: |
+          pip install --quiet numpy==2.5.3
+          python assets-src/sounds/build.py --check

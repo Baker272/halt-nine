@@ -1,5 +1,8 @@
 #nullable enable
-using System;
+using System.Collections.Generic;
+using Halt.Core.Desk.Bags;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Rules;
 using Halt.Core.Serialization;
 
 namespace Halt.Core.Desk
@@ -11,50 +14,139 @@ namespace Halt.Core.Desk
     internal sealed class DeskState
     {
         /// <summary>Raise this whenever <see cref="Write"/> changes, even when the size stays the same.</summary>
-        public const ushort LayoutVersion = 1;
+        public const ushort LayoutVersion = 3;
 
-        /// <summary>One seed per passenger. Each case is generated from its seed when the train arrives.</summary>
-        public ulong[] CaseSeeds { get; set; } = Array.Empty<ulong>();
+        private readonly Dictionary<int, IReadOnlyList<Tell>> _tells = new Dictionary<int, IReadOnlyList<Tell>>();
+        private BagOnDesk? _bag;
+
+        /// <summary>The next person gets this id. It never goes back, so an id is unique in the run.</summary>
+        public int NextPersonId { get; set; } = 1;
+
+        /// <summary>
+        /// People another part of the game wants on a coming train, first come first served. They
+        /// take seats of the normal passengers.
+        /// </summary>
+        public List<PassengerType> Expected { get; } = new List<PassengerType>();
+
+        /// <summary>Today's tools and rulebook.</summary>
+        public DeskContext Context { get; set; } = DeskContext.Empty;
+
+        /// <summary>Everyone on today's train, in the order they step up.</summary>
+        public List<PersonRecord> Train { get; } = new List<PersonRecord>();
 
         public int PassengersCalled { get; set; }
 
         public int Pressure { get; set; }
 
+        /// <summary>About the passenger at the desk. Null when nobody stands there.</summary>
+        public Knowledge? Knowledge { get; set; }
+
+        /// <summary>How today's cases ended, in the order they closed.</summary>
+        public List<CaseResult> Results { get; } = new List<CaseResult>();
+
+        /// <summary>The passenger at the desk. Only ask when <see cref="Knowledge"/> is there.</summary>
+        public PersonRecord Current => Train[PassengersCalled - 1];
+
+        /// <summary>The voxels of the bag on the desk, built when first needed.</summary>
+        public BagOnDesk Bag(GameRules rules)
+        {
+            if (_bag == null || _bag.PersonId != Current.Id)
+            {
+                _bag = new BagOnDesk(Current.Id, Current.Bag, rules);
+            }
+
+            return _bag;
+        }
+
+        /// <summary>
+        /// Everything that is wrong with someone on the train, as the detectors see it. Looked for once
+        /// and never saved, because it follows from the record and the rulebook.
+        /// </summary>
+        public IReadOnlyList<Tell> TellsOf(PersonRecord person, GameRules rules)
+        {
+            if (!_tells.TryGetValue(person.Id, out IReadOnlyList<Tell>? tells))
+            {
+                tells = Detectors.FindTells(Inspection.Of(person, new BagContents(person.Bag, rules), Context.Rulebook, rules));
+                _tells.Add(person.Id, tells);
+            }
+
+            return tells;
+        }
+
+        /// <summary>Keeps what the fairness check already found out.</summary>
+        public void RememberTells(int personId, IReadOnlyList<Tell> tells) => _tells[personId] = tells;
+
+        /// <summary>Forgets yesterday's train. Ids and expected people stay.</summary>
         public void Clear()
         {
-            CaseSeeds = Array.Empty<ulong>();
+            Context = DeskContext.Empty;
+            Train.Clear();
+            _tells.Clear();
             PassengersCalled = 0;
             Pressure = 0;
+            Knowledge = null;
+            Results.Clear();
         }
 
         public void Write(StateWriter writer)
         {
-            writer.WriteInt(CaseSeeds.Length);
-            foreach (ulong seed in CaseSeeds)
+            writer.WriteInt(NextPersonId);
+            writer.WriteInt(Expected.Count);
+            foreach (PassengerType type in Expected)
             {
-                writer.WriteULong(seed);
+                writer.WriteByte((byte)type);
+            }
+
+            Context.Write(writer);
+            writer.WriteInt(Train.Count);
+            foreach (PersonRecord person in Train)
+            {
+                person.Write(writer);
             }
 
             writer.WriteInt(PassengersCalled);
             writer.WriteInt(Pressure);
+            writer.WriteBool(Knowledge != null);
+            Knowledge?.Write(writer);
+            writer.WriteInt(Results.Count);
+            foreach (CaseResult result in Results)
+            {
+                result.Write(writer);
+            }
         }
 
         public static DeskState Read(StateReader reader)
         {
-            var seeds = new ulong[reader.ReadCount(sizeof(ulong))];
-            for (int i = 0; i < seeds.Length; i++)
+            var desk = new DeskState { NextPersonId = reader.ReadInt() };
+            int expected = reader.ReadCount(sizeof(byte));
+            for (int i = 0; i < expected; i++)
             {
-                seeds[i] = reader.ReadULong();
+                desk.Expected.Add((PassengerType)reader.ReadByte());
             }
 
-            int called = reader.ReadInt();
-            int pressure = reader.ReadInt();
-            if (called < 0 || called > seeds.Length || pressure < 0)
+            desk.Context = DeskContext.Read(reader);
+            int people = reader.ReadCount(PersonRecord.SmallestStoredSize);
+            for (int i = 0; i < people; i++)
+            {
+                desk.Train.Add(PersonRecord.Read(reader));
+            }
+
+            desk.PassengersCalled = reader.ReadInt();
+            desk.Pressure = reader.ReadInt();
+            desk.Knowledge = reader.ReadBool() ? Knowledge.Read(reader) : null;
+            int results = reader.ReadCount(CaseResult.SmallestStoredSize);
+            for (int i = 0; i < results; i++)
+            {
+                desk.Results.Add(CaseResult.Read(reader));
+            }
+
+            if (desk.PassengersCalled < 0 || desk.PassengersCalled > people || desk.Pressure < 0 || results > people ||
+                (desk.Knowledge != null && desk.PassengersCalled == 0))
             {
                 throw new DataFormatException("The train has impossible numbers.");
             }
 
-            return new DeskState { CaseSeeds = seeds, PassengersCalled = called, Pressure = pressure };
+            return desk;
         }
     }
 }

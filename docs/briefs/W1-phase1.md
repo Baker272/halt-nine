@@ -6,7 +6,7 @@ Model and effort: Opus 5.6, High.
 
 **Read first.** `CLAUDE.md`, `docs/briefs/PHASE-1.md`, `docs/CORE.md`, decisions 19 to 27 and 33 to 36, sections 1, 4 and 5 of `docs/PHYSICS.md`, Master sections 3, 5, 17 and 24, and Appendix C. Findings 1, 2 and 3 of the architecture review explain why this brief looks the way it does.
 
-**You may touch.** `core/src/Halt.Core` except `Board`, `Voxels` and `Modifiers`. `core/Halt.Bots/Solver` (you create the project), your own files in `Halt.Content`, `Halt.Cli` and `Halt.Tests`, and new folders in `/content` with their schemas.
+**You may touch.** `core/src/Halt.Core` except `Board`, `Voxels` and `Modifiers`. your own files in `Halt.Content`, `Halt.Cli` and `Halt.Tests`, and new folders in `/content` with their schemas.
 
 **You must not touch.** `core/src/Halt.Core/Board` except adding flaps through `FlapStock`, `core/src/Halt.Core/Voxels`, `/unity`, `/assets-src`.
 
@@ -56,6 +56,7 @@ A correct citation is one whose facts match a tell. Pay out by decision 25, valu
 
 - On arrival, roll the types for the whole train, then build each case from its seed plus a frozen `DeskContext` (day, tools owned, bulletin). Allow for a queue of people that another system wants on the train.
 - Store each case as a record under a `PersonId` that is unique in the run. No voxels in the state: store the bag model, what is packed where and turned how, and the cuts. Rebuild the volume when needed and keep it in memory.
+- The view needs three more things: the boxes of the bag's front, so that it can swing (decision 45), the voxels a cut took out in the cut event, since `BagView` fills unseen parts with one material, and the passenger's body, hat and mark as model and rig ids (decision 46).
 - Bags are packed from your own list of items. Never scan all models, since booth props and people are models too.
 - A passenger's looks are a rig id such as `rig.porter`, from a list in your content.
 - Run the fairness check on arrival. If a case fails, build it again with the next index. More than a few tries is a bug, so throw.
@@ -64,8 +65,8 @@ A correct citation is one whose facts match a tell. Pay out by decision 25, valu
 
 1. **Public types and commands**, with clean passengers only: two documents, a packed bag, every command working. W4 waits for this one.
 2. **Paper faults, smugglers and liars** with their detectors, plus `play` in the terminal with readable papers, so a person can really judge a case there.
-3. **The solver** in `Halt.Bots`. It sees only the Observation and pays like a player. The test runs 10,000 cases over many seeds and days and checks every point of the Fairness Contract, including that a tell costs 4 Pressure or less with the tools owned. Aim for under 60 seconds on 4 cores.
-4. **Variety.** More names, places, trades, reasons to travel, combinations. A report from the terminal: how often each tell appears, the average cost to solve, and how many cases look alike.
+3. **The solver** in `Halt.Bots/Solver` is written by W2 (decision 47). Answer its questions and fix what it finds. It sees only the Observation and pays like a player. The test runs 10,000 cases over many seeds and days and checks every point of the Fairness Contract, including that a tell costs 4 Pressure or less with the tools owned. Aim for under 60 seconds on 4 cores.
+4. **Variety.** Careful smugglers first (decision 52). Then more names, places, trades, reasons to travel, combinations. A report from the terminal: how often each tell appears, the average cost to solve, and how many cases look alike.
 
 Names, places and stories are invented and belong to Master 3. Type, looks, name and origin are rolled independently of each other, and a test proves that guilt does not follow from any of them.
 

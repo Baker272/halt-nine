@@ -1,0 +1,183 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using Halt.Core.Desk.Bags;
+using Halt.Core.Desk.Facts;
+using Halt.Core.Randomness;
+using Halt.Core.Rules;
+using Halt.Core.Voxels;
+using Halt.Core.World;
+
+namespace Halt.Core.Desk.Cases
+{
+    /// <summary>
+    /// Makes one person: first the truth, then papers, bag and words that follow from it, and last
+    /// whatever is wrong. The honest part is rolled before anything looks at the type, so the same
+    /// stream gives the same person with or without trouble. No look, name or origin hints at it.
+    /// </summary>
+    internal static class CaseBuilder
+    {
+        private const int ShortestStay = 2;
+        private const int LongestStay = 30;
+        private const int OldestPassport = 1500;
+        private const int NewestPassport = 20;
+        private const int LongestValidity = 720;
+        private const int LongestSlipValidity = 60;
+
+        /// <summary>Waybills are written in round numbers.</summary>
+        private const int WaybillStep = 50;
+
+        public static CaseDraft Build(PassengerType type, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules)
+        {
+            var bulletin = new Inspection(Array.Empty<DocumentKind>(), Array.Empty<Fact>(), rulebook);
+            int today = bulletin.Line(FactField.Today)!.Value.Number;
+            bool needsSlip = IsRequired(DocumentKind.MedicalSlip, bulletin);
+            CaseDraft draft = BuildHonest(type, today, needsSlip, random, rules);
+            OddDetails.Add(draft, today, random, rules);
+            switch (type)
+            {
+                case PassengerType.PaperFault:
+                    PaperFaults.Plant(draft, today, needsSlip, random, rules);
+                    break;
+                case PassengerType.Smuggler:
+                    Smuggling.Plant(draft, random, rules);
+                    break;
+                case PassengerType.Liar:
+                    Lies.Plant(draft, random, rules);
+                    break;
+            }
+
+            return draft;
+        }
+
+        public static bool IsRequired(DocumentKind kind, Inspection bulletin) =>
+            bulletin.LineWith(FactField.RequiredDocument, FactValue.Of(FactKind.Document, (int)kind)) != null;
+
+        public static List<Place> PlacesOf(WorldDefinition world, bool onLine)
+        {
+            var places = new List<Place>();
+            foreach (Place place in world.Places)
+            {
+                if (place.IsOnLine == onLine)
+                {
+                    places.Add(place);
+                }
+            }
+
+            return places;
+        }
+
+        /// <summary>A slip that is good for a few more weeks.</summary>
+        public static void AddSlip(CaseDraft draft, int today, RandomStream random)
+        {
+            DetailSheet slip = draft.AddPaper(DocumentKind.MedicalSlip);
+            slip[FactField.Name] = draft.Passport[FactField.Name];
+            slip[FactField.Expires] = FactValue.Of(FactKind.Date, today + random.Range(1, LongestSlipValidity + 1));
+        }
+
+        /// <summary>What a waybill says for this weight.</summary>
+        public static FactValue Declared(long grams) =>
+            FactValue.Of(FactKind.Weight, checked((int)((grams + (WaybillStep / 2)) / WaybillStep * WaybillStep)));
+
+        /// <summary>What the bag weighs with everything that is in it.</summary>
+        public static long Weigh(CaseDraft draft, GameRules rules)
+        {
+            BagInterior interior = rules.EmptyBag(draft.BagModelId);
+            return BagContents.MomentOf(interior, draft.Items, rules).Grams(interior.Model.VoxelMillimetres);
+        }
+
+        private static CaseDraft BuildHonest(PassengerType type, int today, bool needsSlip, RandomStream random, GameRules rules)
+        {
+            WorldDefinition world = rules.World;
+            PeopleDefinition people = world.People;
+            FactValue name = FactValue.Of(FactKind.Name, random.Pick(people.GivenNames) + " " + random.Pick(people.FamilyNames).Name);
+            Region region = random.Pick(world.Regions);
+            List<Place> stops = PlacesOf(world, onLine: true);
+            random.Shuffle(stops);
+            Place to = stops[0];
+            Place from = stops[1];
+            FactValue destination = FactValue.Of(FactKind.Place, to.Term.Id);
+            FactValue boardedAt = FactValue.Of(FactKind.Place, from.Term.Id);
+            FactValue stay = FactValue.Of(FactKind.Days, random.Range(ShortestStay, LongestStay + 1));
+            Purpose purpose = random.Pick(world.Purposes);
+            FactValue reason = FactValue.Of(FactKind.Purpose, purpose.Term.Id);
+
+            var draft = new CaseDraft(type, random.Pick(people.Bodies), random.Pick(rules.Bags).Id)
+            {
+                ReasonPaper = purpose.IsWork ? DocumentKind.WorkOrder : DocumentKind.InvitationLetter,
+            };
+            draft.Items = Packer.PackRooms(
+                rules.EmptyBag(draft.BagModelId).Rooms, ShuffleBelongings(rules, random), rules.Desk.Belongings.Roll(random), random);
+
+            draft.Face[FactField.Hat] = FactValue.Of(FactKind.Hat, random.Pick(people.Hats).Id);
+            draft.Face[FactField.Scar] = FactValue.Of(FactKind.Scar, random.Pick(people.Scars).Id);
+            draft.Face[FactField.Height] = FactValue.Of(FactKind.Height, random.Range(people.LowestHeight, people.HighestHeight + 1));
+
+            DetailSheet passport = draft.AddPaper(DocumentKind.Passport);
+            passport[FactField.Name] = name;
+            passport[FactField.Region] = FactValue.Of(FactKind.Region, region.Term.Id);
+            passport[FactField.SealShape] = FactValue.Of(FactKind.SealShape, region.SealShape.Id);
+            passport[FactField.Issued] = FactValue.Of(FactKind.Date, RollIssued(today, region, random));
+            passport[FactField.Expires] = FactValue.Of(FactKind.Date, today + random.Range(1, LongestValidity + 1));
+            passport[FactField.Serial] = FactValue.Of(FactKind.Number, SerialNumber.Roll(region.SerialMultiple, isReal: true, random));
+            foreach (Detail mark in draft.Face.Details)
+            {
+                passport[mark.Field] = mark.Value;
+            }
+
+            DetailSheet card = draft.AddPaper(DocumentKind.TransitCard);
+            card[FactField.Name] = name;
+            card[FactField.BoardedAt] = boardedAt;
+            card[FactField.Destination] = destination;
+            card[FactField.StayDays] = stay;
+
+            DetailSheet order = draft.AddPaper(draft.ReasonPaper);
+            order[FactField.Name] = name;
+            order[FactField.Purpose] = reason;
+            order[FactField.Destination] = destination;
+            order[FactField.StayDays] = stay;
+
+            DetailSheet waybill = draft.AddPaper(DocumentKind.FreightWaybill);
+            waybill[FactField.Name] = name;
+            waybill[FactField.Weight] = Declared(Weigh(draft, rules));
+            if (needsSlip)
+            {
+                AddSlip(draft, today, random);
+            }
+
+            draft.Statement[FactField.Destination] = destination;
+            draft.Statement[FactField.Landmark] = FactValue.Of(FactKind.Landmark, to.Landmark.Id);
+            draft.Statement[FactField.StayDays] = stay;
+            draft.Statement[FactField.Purpose] = reason;
+            draft.Statement[FactField.BoardedAt] = boardedAt;
+            return draft;
+        }
+
+        private static List<GoodsDefinition> ShuffleBelongings(GameRules rules, RandomStream random)
+        {
+            var allowed = new List<GoodsDefinition>();
+            foreach (GoodsDefinition goods in rules.World.Goods)
+            {
+                if (goods.Contraband == ContrabandClass.None)
+                {
+                    allowed.Add(goods);
+                }
+            }
+
+            random.Shuffle(allowed);
+            return allowed;
+        }
+
+        private static int RollIssued(int today, Region region, RandomStream random)
+        {
+            int issued;
+            do
+            {
+                issued = today - random.Range(NewestPassport, OldestPassport + 1);
+            }
+            while (Calendar.WeekdayOf(issued) == region.ClosedWeekday);
+
+            return issued;
+        }
+    }
+}

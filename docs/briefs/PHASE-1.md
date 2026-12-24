@@ -7,8 +7,9 @@ The goal is one full day that the owner plays on the phone without being told ho
 | Brief | Where | Can start | Waits for |
 |---|---|---|---|
 | [W6 art](W6-phase1.md) | Cloud | Now | Nothing |
-| [W1 desk and cases](W1-phase1.md) | Cloud | Now | Item models from W6's first pull request, for the smuggler step only |
-| [W2 Board](W2-phase1.md) | Cloud | Now | Nothing |
+| [W1 desk and cases](W1-phase1.md) | Cloud | Now | Nothing |
+| [W2 Board and the case solver](W2-phase1.md) | Cloud | Now | Nothing |
+| [W8 sounds](W8-phase1.md) | Cloud | Now | Nothing |
 | [W3 voxels](W3-phase1.md), part A | Cloud | Now | Nothing |
 | W3, part B | Mac | Now | Nothing |
 | [W4 desk and Board scenes](W4-phase1.md) | Mac | After W3 part B | First pull requests of W1 and W2 |

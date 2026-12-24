@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Names and looks",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "given_names",
+    "family_names",
+    "hats",
+    "scars",
+    "height_cm",
+    "bodies"
+  ],
+  "properties": {
+    "given_names": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "family_names": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "slip"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slip": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The same name as a careless forger spells it"
+          }
+        }
+      }
+    },
+    "hats": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^hat\\."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "The part of rig.face with the same name is drawn for it"
+    },
+    "scars": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^scar\\."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "The part of rig.face with the same name is drawn for it"
+    },
+    "height_cm": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 250
+      }
+    },
+    "bodies": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^rig\\."
+      },
+      "description": "The rigs people are drawn with. Who gets which one is pure chance"
+    }
+  }
+}

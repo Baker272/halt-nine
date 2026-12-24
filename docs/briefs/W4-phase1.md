@@ -22,6 +22,9 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - Every gesture also works as a tap or a hold that sends the same command.
 - Turn a tap into a place on a bag only with `FaceFrame` and `SurfaceView`. The mesher names its axes differently on four of the six sides. Test a cut on every side.
 - One place turns input into commands, for touch, mouse and keys.
+- A passenger is a rig with the hat and the mark from the Observation put on its head, and the real bag in the hand, at its true size (decision 46). Take the hat and the mark from `rig.face`, where the parts are called like the ids without `hat.` and `scar.`, and hang them on the head with their joint and pivot. The bag's handle goes to (2, 0, 2) of the `luggage` part. The signs for suits, stamps and tools are in `assets-src/signs/png`, white on clear for tinting. The bag's front swings down around its lower edge when it opens (decision 45).
+- Read "The desk in one minute" in `docs/CORE.md`. `BoardPractice.Start` begins right at the Board, which saves time while building that scene.
+- Building the view of a bag takes a moment after each cut. Measure it on the phone and tell W1 if the hole does not appear in the next frame.
 - Build scenes and prefabs from code, as `ProjectSetup` does, so that changes can be reviewed.
 
 ## What to build, in this order
@@ -30,12 +33,14 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 2. **The desk feels real.** The table in `docs/PHYSICS.md` 5.5 is the list. The bag lands with its weight and the lamp swings. The scale sinks and its needle settles, and a bubble shows the lean. The bag opens. Cut pieces scatter. The plate glows and the slider scrubs. Papers slide and stack. Two taps link two facts, with a thread between them. The stamp has wind-up, hit, ink and a shake that everything loose feels. After the stamp the screen shows what was right, what was missed and where.
    Build it from three parts: a landing spring that always ends at the exact pose within 1.2 seconds, small hand-written springs for everything that swings, and one place that sends shocks to the whole booth. Papers do not use Unity physics. An item packed against a wall may start slightly inside a collider, so lift it clear before it becomes a body, or Unity pushes it out with a jolt.
 3. **The Board feels alive** (Master 6.6): a lever that resists, passes a notch and snaps back, flaps in a wave, 300 ms hesitation before a big pattern, the count-up following the step list, a tap always skips.
-4. **Sound and touch.** Placeholder sounds made by us or CC0 with a licence row, and haptics on the phone.
+4. **Sound and touch.** Play the sounds W8 made (`com.haltnine.audio`), and add haptics on the phone.
 
 ## Rules that are easy to forget
 
 - Touch targets of 48 dp or more, one-handed on the cover screen. Text scales to 200 percent.
 - Suits differ by shape and texture as well as colour. Nothing is told by sound alone.
+- The booth is a warm place, and the unease stays at its edges. Never horror (decision 60).
+- Colour is rare (decision 57). Follow the approved hero frames for the Board, never large bright tiles. The lamp and the passenger get the eye first. If no frame is approved yet, build with dark flaps and small accents, and keep the colours in one place.
 - Reduced motion and no-flash settings exist from the first pull request. Reduced motion replaces landings with a plain ease and switches shocks and swinging off.
 - Every number can be tapped to show where it comes from.
 - Fonts need a free licence that allows shipping them in an app, plus a row in the licence list.
@@ -48,4 +53,5 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - Killing the app in every phase, at every tool and while things are falling resumes in the same spot. Do this on the phone too, because Gate 0 could not test it yet.
 - A Play Mode test shows that skipping every landing ends in the same poses as waiting.
 - 20 minutes of play on the phone without a drop below 50 fps, if the owner has it connected.
+- The time from a cut to the new picture of the bag on the phone, in an optimised build. The desk review could only measure it on a computer.
 - Main thread and GPU times from an optimised build against Master 15. Phone numbers only if measured there.

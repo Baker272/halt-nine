@@ -1,7 +1,8 @@
 #nullable enable
-using System;
 using Halt.Core.Board;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
 using Halt.Core.Flow;
 using Halt.Core.Rules;
 using Halt.Core.Saves;
@@ -19,50 +20,34 @@ namespace Halt.Core
         /// The state hash after the fixed run under <see cref="Simulation.RulesVersion"/>. When a
         /// change moves it, raise the rules version in the same commit. Never update it alone.
         /// </summary>
-        public const ulong ExpectedHash = 0xe0aae216d8a4cb7dUL;
+        public const ulong ExpectedHash = 0xda3884fbf74d6f08UL;
 
         private const ulong Seed = 9;
+
+        private static readonly FactRef PassportHeight = new FactRef(FactSource.Document, 0, FactField.Height);
+        private static readonly FactRef FaceHeight = new FactRef(FactSource.Face, 0, FactField.Height);
 
         public static bool Passes() => Run() == ExpectedHash;
 
         public static ulong Run()
         {
-            // Frozen numbers, so tuning the real content never moves the answer.
-            var rules = new GameRules(
-                new DeskRules(11, 2, new[] { 4, 5, 5, 6, 6, 6 }),
-                new BoardRules(
-                    3,
-                    2,
-                    3,
-                    2,
-                    3,
-                    5,
-                    new[] { 800, 3600, 13000, 42000, 95000, 160000 },
-                    new[] { 1000, 1400, 2000 },
-                    new[]
-                    {
-                        new PatternValue(10, 1), new PatternValue(30, 3), new PatternValue(60, 6), new PatternValue(10, 1),
-                        new PatternValue(15, 2), new PatternValue(30, 2), new PatternValue(40, 4),
-                    }),
-                new MaterialTable(Array.Empty<VoxelMaterial>()),
-                Array.Empty<ModelDefinition>(),
-                new[]
-                {
-                    Seal("seal.a", new ProofPerFlap(Suit.Paper, 4), new WeightPerPattern(null, 1)),
-                    Seal("seal.b", new PinnedValueAgain(2), new TimesIfSuitsScore(3, 1250)),
-                    Seal("seal.c", new WeightPerPatternInRow(1, 3), new TimesOnPull(3, 2000)),
-                    Seal("seal.d", new WeightPerPattern(PatternKind.Slant, 3)),
-                },
-                contentHash: 1);
-
+            GameRules rules = FixedRules.Create();
             GameSession session = GameSession.Start(Seed, rules);
             session.Execute(new TakeSeal(0));
             session.Execute(new OpenPlatform());
             session.Execute(new CallNextPassenger());
-            session.Execute(new CallNextPassenger());
+            session.Execute(new Weigh());
+            session.Execute(new OpenBag());
+            session.Execute(new Cut(FaceDirection.Toward, 6, 9));
 
             // Go through a real save halfway, so packing and loading are covered too.
             session = GameSession.Resume(SaveCodec.Decode(SaveCodec.Encode(session.ToSave())), rules);
+            session.Execute(new TakeXRay());
+            session.Execute(new Ask(PassportHeight, FaceHeight));
+            session.Execute(new Cite(PassportHeight, FaceHeight));
+            session.Execute(new Stamp(Verdict.Pass));
+            session.Execute(new CallNextPassenger());
+            session.Execute(new Stamp(Verdict.Refuse));
             session.Execute(new SendTrain());
             for (int pull = 0; pull < 3; pull++)
             {
@@ -82,8 +67,5 @@ namespace Halt.Core
             session.Execute(new Reflip());
             return session.StateHash();
         }
-
-        private static SealDefinition Seal(string id, params SealEffect[] effects) =>
-            new SealDefinition(id, id, id, 1, "common", effects, null, false);
     }
 }

@@ -1,0 +1,277 @@
+#nullable enable
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Halt.Core;
+using Halt.Core.Board;
+using Halt.Core.Desk;
+using Halt.Core.Desk.Bags;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
+using Halt.Core.Randomness;
+using Halt.Core.Rules;
+using Halt.Core.Voxels;
+using Halt.Core.World;
+using Xunit;
+
+namespace Halt.Tests
+{
+    public class CaseTests
+    {
+        private const int Streams = 1000;
+
+        private static readonly PassengerType[] Types =
+        {
+            PassengerType.Clean, PassengerType.PaperFault, PassengerType.Smuggler, PassengerType.Liar,
+        };
+
+        private static GameRules Rules => RealContent.Rules;
+
+        /// <summary>
+        /// The detectors never hear what the generator did, so this is what keeps the two honest. It
+        /// also covers that clean people have no tell at all, and that nearly every case is fair at once.
+        /// </summary>
+        [Fact]
+        public void The_detectors_find_exactly_what_was_planted_and_the_cases_are_fair()
+        {
+            var seen = new ConcurrentDictionary<TellKind, bool>();
+            Parallel.For(0, Streams, i =>
+            {
+                foreach (PassengerType type in Types)
+                {
+                    IReadOnlyList<Fact> rulebook = RulebookOf(i);
+                    CaseDraft draft = Draft(type, i);
+                    PersonRecord person = draft.ToRecord(1);
+                    var bag = new BagContents(person.Bag, Rules);
+                    IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, rulebook, Rules));
+                    Assert.Equal(draft.Planted, new SortedSet<TellKind>(tells.Select(t => t.Kind)));
+                    Assert.True(Fairness.IsFair(type, tells, bag, DeskTools.All, Rules.Desk.Costs));
+                    foreach (TellKind kind in draft.Planted)
+                    {
+                        seen[kind] = true;
+                    }
+                }
+            });
+            Assert.Equal(Enum.GetValues<TellKind>(), seen.Keys.OrderBy(k => k));
+        }
+
+        /// <summary>The type is only looked at once the honest person is finished, so nothing about them can follow from it.</summary>
+        [Fact]
+        public void Guilt_never_shows_in_a_name_a_look_an_origin_or_a_kind_of_bag()
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                string honest = WhoIs(Draft(PassengerType.Clean, i));
+                Assert.All(Types, type => Assert.Equal(honest, WhoIs(Draft(type, i))));
+            }
+
+            static string WhoIs(CaseDraft draft) => string.Join(
+                "|", draft.BodyId, draft.BagModelId, draft.Passport[FactField.Name], draft.Passport[FactField.Region], draft.ReasonPaper,
+                string.Join(",", draft.Face.Details.Select(d => d.Value.ToString())));
+        }
+
+        /// <summary>
+        /// Builds the same person with and without trouble. Before any tool the two views must have the
+        /// same shape and the same ids. Only values may differ, and only the ones a tell or an odd detail is about.
+        /// </summary>
+        [Fact]
+        public void Before_any_tool_the_view_of_a_guilty_passenger_has_the_shape_of_a_clean_one()
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                string clean = ShapeOf(ViewOf(Draft(PassengerType.Clean, i)));
+                foreach (PassengerType type in Types)
+                {
+                    CaseDraft draft = Draft(type, i);
+                    if (!draft.Planted.Contains(TellKind.MissingDocument))
+                    {
+                        Assert.Equal(clean, ShapeOf(ViewOf(draft)));
+                    }
+                }
+            }
+
+            static string ShapeOf(PassengerView view) =>
+                string.Join("\n", Picture.Of(view).Split('\n').Where(line => !Regex.IsMatch(line, @"\.(Text|Number) = ")));
+        }
+
+        [Fact]
+        public void Every_plate_and_every_scale_show_the_same_kinds_of_facts_for_everyone()
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                IEnumerable<string>[] shapes = Types.Select(type => FactsWithAllTools(Draft(type, i)).Select(f => f.Ref + f.Subject + f.Value.Kind)).ToArray();
+                Assert.All(shapes, shape => Assert.Equal(shapes[0], shape));
+            }
+
+            static IEnumerable<Fact> FactsWithAllTools(CaseDraft draft)
+            {
+                var bag = new BagContents(draft.ToRecord(1).Bag, Rules);
+                return CaseFacts.OnTheScale(bag).Concat(CaseFacts.ExpectedOnTheScale(bag)).Concat(CaseFacts.Shadows(bag.Interior, bag.Whole, Rules.Materials));
+            }
+        }
+
+        /// <summary>The number in the fact and the picture on the screen come from the same voxels.</summary>
+        [Fact]
+        public void A_shadow_is_as_dark_as_its_place_on_the_plate()
+        {
+            for (int i = 0; i < 30; i++)
+            {
+                var bag = new BagContents(Draft(PassengerType.Smuggler, i).ToRecord(1).Bag, Rules);
+                var plate = new XRayPlate(bag.Whole, Rules.Materials);
+                IEnumerable<int> onPlate = bag.Interior.HidingRooms.Select(room => (
+                    from y in Enumerable.Range(room.LowY, room.HighY - room.LowY)
+                    from x in Enumerable.Range(room.LowX, room.HighX - room.LowX)
+                    select plate.Density(x, y, room.LowZ, room.HighZ)).Sum());
+                Assert.Equal(onPlate, CaseFacts.Shadows(bag.Interior, bag.Whole, Rules.Materials).Select(f => f.Value.Number));
+            }
+        }
+
+        [Fact]
+        public void An_honest_bag_leans_exactly_as_its_open_things_say()
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                var bag = new BagContents(Draft(PassengerType.Clean, i).ToRecord(1).Bag, Rules);
+                Assert.Equal((bag.ExpectedLean.X, bag.ExpectedLean.Z), (bag.Lean.X, bag.Lean.Z));
+                Assert.All(Enumerable.Range(0, bag.Record.Items.Count), item => Assert.True(bag.LiesOpen(item)));
+            }
+        }
+
+        /// <summary>The allowance and an honest rounding must never hide something forbidden.</summary>
+        [Fact]
+        public void Everything_forbidden_outweighs_the_allowance_twice()
+        {
+            IEnumerable<GoodsDefinition> forbidden = Rules.World.Goods.Where(g => g.Contraband != ContrabandClass.None);
+            Assert.All(forbidden, g =>
+                Assert.True(Scale.Grams(g.Model.Volume, g.Model.VoxelMillimetres, Rules.Materials) > 2 * Rules.Desk.Allowances.Weight, g.Term.Id));
+        }
+
+        [Fact]
+        public void Every_train_has_its_own_mix_of_types()
+        {
+            var counts = new Dictionary<PassengerType, int>();
+            for (int seat = 0; seat < 10000; seat++)
+            {
+                PassengerType type = Rules.Desk.Shares.Roll(new Rolls(5).For(RollPurpose.PassengerTypes, 1, seat));
+                counts[type] = counts.GetValueOrDefault(type) + 1;
+            }
+
+            Assert.InRange(counts[PassengerType.Clean], 4300, 4700);
+            Assert.InRange(counts[PassengerType.PaperFault], 2300, 2700);
+            Assert.InRange(counts[PassengerType.Smuggler], 2300, 2700);
+            Assert.InRange(counts[PassengerType.Liar], 400, 600);
+        }
+
+        /// <summary>Decision 25: a flap for each right citation, in the suit of what it proves.</summary>
+        [Fact]
+        public void The_right_stamp_and_the_right_citations_pay_in_the_suits_that_cracked_the_case()
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                foreach (PassengerType type in Types.Where(t => t != PassengerType.Clean))
+                {
+                    PersonRecord person = Draft(type, i).ToRecord(1);
+                    IReadOnlyList<Tell> tells = TellsOf(person, RulebookOf(i));
+                    Tell first = tells[0];
+                    Tell last = tells[tells.Count - 1];
+                    CaseResult both = Close(ProofOf(first), ProofOf(last));
+                    Assert.True(both.WasRight);
+                    Assert.Equal(new[] { first.Suit, last.Suit }, both.Flaps.Select(f => f.Suit));
+                    Assert.True(both.Tells[0].WasFound);
+
+                    CaseResult one = Close(ProofOf(last));
+                    Assert.Equal(new[] { last.Suit, last.Suit }, one.Flaps.Select(f => f.Suit));
+                    Suit expected = type == PassengerType.PaperFault ? Suit.Paper : type == PassengerType.Smuggler ? Suit.Goods : Suit.Word;
+                    Assert.Equal(new[] { expected, expected }, Close().Flaps.Select(f => f.Suit));
+
+                    CaseResult passed = Judge.Close(person, Verdict.Pass, tells, new[] { ProofOf(last) }, Rules.Desk, 1, RandomStream.Create(1, 1));
+                    Assert.False(passed.WasRight);
+                    Assert.Equal(last.Suit, Assert.Single(passed.Flaps).Suit);
+
+                    CaseResult Close(params Citation[] citations) =>
+                        Judge.Close(person, Judge.RightVerdict(tells), tells, citations, Rules.Desk, 1, RandomStream.Create(1, 1));
+                }
+            }
+
+            static Citation ProofOf(Tell tell) => new Citation(tell.Fact.Ref, tell.EnoughAlone ? (FactRef?)null : tell.Against[0].Ref);
+        }
+
+        [Fact]
+        public void The_right_stamp_follows_from_the_type_and_the_class_of_goods()
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                Assert.Equal(Verdict.Pass, RightFor(PassengerType.Clean));
+                Assert.Equal(Verdict.Refuse, RightFor(PassengerType.PaperFault));
+                Assert.Equal(Verdict.Detain, RightFor(PassengerType.Liar));
+                bool isStrict = Draft(PassengerType.Smuggler, i).Items.Any(p => Rules.World.GoodsById(p.GoodsId).Contraband == ContrabandClass.A);
+                Assert.Equal(isStrict ? Verdict.Detain : Verdict.Refuse, RightFor(PassengerType.Smuggler));
+
+                Verdict RightFor(PassengerType type) => Judge.RightVerdict(TellsOf(Draft(type, i).ToRecord(1), RulebookOf(i)));
+            }
+        }
+
+        /// <summary>
+        /// A player who has seen the plate knows where to cut. One cut has to be enough, from the
+        /// front, from below or from behind, or a class A thing could not be told from a class B thing.
+        /// </summary>
+        [Fact]
+        public void One_cut_at_the_dark_place_brings_out_whatever_is_hidden()
+        {
+            Parallel.For(0, 200, i =>
+            {
+                CaseDraft draft = Draft(PassengerType.Smuggler, i);
+                if (draft.Planted.Contains(TellKind.SomethingHidden))
+                {
+                    BagRecord bag = draft.ToRecord(1).Bag;
+                    FaceDirection[] sides = { FaceDirection.Toward, FaceDirection.Down, FaceDirection.Away };
+                    Assert.True(sides.Any(side => Finds(bag, bag.Items.Count - 1, side)), "Case " + i);
+                }
+            });
+
+            static bool Finds(BagRecord record, int item, FaceDirection side)
+            {
+                var bag = new BagOnDesk(1, record, Rules);
+                VoxelVolume whole = bag.Contents.Whole;
+                (int u, int v) = MiddleOn(new FaceFrame(whole, side), bag.Contents.BoxOf(item));
+                VoxelBox removed = Cutter.Find(whole, Rules.Materials, side, u, v);
+                Exposure exposure = bag.ExposureOf(open: false, new[] { new BagCut(side, u, v, removed) });
+                return bag.Contents.IsTouchedBy(item, removed, whole) || bag.Contents.CanRecognise(item, exposure);
+            }
+
+            // The place on that side right in front of the middle of the box.
+            static (int U, int V) MiddleOn(FaceFrame frame, VoxelBox box) => (
+                from u in Enumerable.Range(0, frame.SizeU)
+                from v in Enumerable.Range(0, frame.SizeV)
+                let column = frame.Box(u, v, 0, u + 1, v + 1, frame.Depth)
+                where column.Contains(Middle(box))
+                select (u, v)).First();
+
+            static VoxelBox Middle(VoxelBox box)
+            {
+                int x = (box.LowX + box.HighX) / 2;
+                int y = (box.LowY + box.HighY) / 2;
+                int z = (box.LowZ + box.HighZ) / 2;
+                return new VoxelBox(x, y, z, x + 1, y + 1, z + 1);
+            }
+        }
+
+        private static IReadOnlyList<Tell> TellsOf(PersonRecord person, IReadOnlyList<Fact> rulebook) =>
+            Detectors.FindTells(Inspection.Of(person, new BagContents(person.Bag, Rules), rulebook, Rules));
+
+        /// <summary>Changes the day with every stream, so that weekdays and bulletins vary.</summary>
+        private static IReadOnlyList<Fact> RulebookOf(int stream) => RulebookWriter.Write(1 + (stream % 30), new Rolls((ulong)stream), Rules);
+
+        private static CaseDraft Draft(PassengerType type, int stream) =>
+            CaseBuilder.Build(type, RulebookOf(stream), RandomStream.Create((ulong)stream, 7), Rules);
+
+        private static PassengerView ViewOf(CaseDraft draft)
+        {
+            PersonRecord person = draft.ToRecord(1);
+            return new PassengerView(person, new Knowledge(), 1, new BagOnDesk(1, person.Bag, Rules));
+        }
+    }
+}

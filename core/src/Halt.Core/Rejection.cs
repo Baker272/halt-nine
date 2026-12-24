@@ -8,6 +8,25 @@ namespace Halt.Core
         NotInThisPhase,
         NoPassengersLeft,
         NotEnoughPressure,
+
+        /// <summary>The passenger at the desk needs a stamp first.</summary>
+        SomeoneIsWaiting,
+        NobodyAtTheDesk,
+        ToolNotOwned,
+
+        /// <summary>It would show nothing that is not known already.</summary>
+        NothingNew,
+
+        /// <summary>There is nothing solid at that place.</summary>
+        NothingToCut,
+
+        /// <summary>The player has not found that fact, or it does not exist. The two look the same.</summary>
+        UnknownFact,
+
+        /// <summary>The two facts are about different things.</summary>
+        NotComparable,
+        TooManyCitations,
+        NoSuchCitation,
         NotAtThisStage,
         NoSuchEvidence,
         NoSuchCell,

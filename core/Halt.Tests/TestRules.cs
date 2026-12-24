@@ -1,45 +1,36 @@
 #nullable enable
-using System;
+using System.Linq;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Flow;
 using Halt.Core.Rules;
-using Halt.Core.Voxels;
 
 namespace Halt.Tests
 {
     internal static class TestRules
     {
+        /// <summary>Everyone is clean, so a test can say what a stamp is worth.</summary>
         public static GameRules Default() => With(11, 2, 1);
 
         public static GameRules With(int pressurePerPassenger, int callCost, ulong contentHash) =>
-            new GameRules(
-                new DeskRules(pressurePerPassenger, callCost, new[] { 4, 5, 5, 6, 6, 6 }),
-                Board(),
-                new MaterialTable(Array.Empty<VoxelMaterial>()),
-                Array.Empty<ModelDefinition>(),
-                Array.Empty<SealDefinition>(),
-                contentHash);
+            FixedRules.Create(pressurePerPassenger, callCost, contentHash, new PassengerShares(1, 0, 0, 0));
 
-        public static BoardRules Board() =>
-            new BoardRules(
-                3,
-                2,
-                3,
-                2,
-                3,
-                5,
-                new[] { 800, 3600, 13000, 42000, 95000, 160000 },
-                new[] { 1000, 1400, 2000 },
-                new[]
-                {
-                    new PatternValue(10, 1), new PatternValue(30, 3), new PatternValue(60, 6), new PatternValue(10, 1),
-                    new PatternValue(15, 2), new PatternValue(30, 2), new PatternValue(40, 4),
-                });
+        /// <summary>All types of passengers, equally often.</summary>
+        public static GameRules Mixed() => FixedRules.Create();
+
+        public static BoardRules Board() => Default().Board;
 
         /// <summary>A run with the first train at the platform.</summary>
         public static Simulation AtTheDesk(ulong seed = 9) => AtTheDesk(seed, Default());
+
+        /// <summary>Calls the next passenger and stamps them.</summary>
+        public static CaseResult Process(Simulation run, Verdict verdict = Verdict.Pass)
+        {
+            run.Execute(new CallNextPassenger());
+            return run.Execute(new Stamp(verdict)).Events.OfType<PassengerStamped>().Single().Result;
+        }
 
         /// <summary>Plays today's pulls without pins or re-flips and leaves the Board.</summary>
         public static void PlayBoard(Simulation run)
