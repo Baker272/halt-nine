@@ -21,6 +21,7 @@ Suit.Soot 6
 RollPurpose.CaseSeed 201
 RollPurpose.BoardLever 301
 RollPurpose.BoardReflip 302
+RollPurpose.SealOffer 303
 BoardStage.Idle 0
 BoardStage.Pinning 1
 BoardStage.Flipping 2
@@ -35,6 +36,8 @@ PatternKind.Crossing 7
 ScoreStepKind.Pattern 1
 ScoreStepKind.Flap 2
 ScoreStepKind.HighestFlap 3
+ScoreStepKind.Seal 4
+ScoreStepKind.Multiplier 5
 OpenPlatform 101
 EndDay 102
 CallNextPassenger 201
@@ -47,3 +50,4 @@ Reflip 305
 ScoreBoard 306
 FileIntoPool 307
 LeaveBoard 308
+TakeSeal 309

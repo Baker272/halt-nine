@@ -18,5 +18,6 @@ namespace Halt.Core
         CellIsEmpty,
         NoReflipsLeft,
         NothingToFlip,
+        NotOnOffer,
     }
 }

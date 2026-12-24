@@ -3,12 +3,14 @@
   "title": "Board rules",
   "type": "object",
   "additionalProperties": false,
-  "required": ["pulls_per_train", "reflips_per_pull", "pins_per_pull", "true_suit_bonus", "duty_by_circuit", "duty_by_day_of_circuit", "patterns"],
+  "required": ["pulls_per_train", "reflips_per_pull", "pins_per_pull", "true_suit_bonus", "seals_offered", "rack_slots", "duty_by_circuit", "duty_by_day_of_circuit", "patterns"],
   "properties": {
     "pulls_per_train": { "type": "integer", "minimum": 1, "maximum": 20 },
     "reflips_per_pull": { "type": "integer", "minimum": 0, "maximum": 20 },
     "pins_per_pull": { "type": "integer", "minimum": 0, "maximum": 15 },
     "true_suit_bonus": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "seals_offered": { "type": "integer", "minimum": 0, "maximum": 10 },
+    "rack_slots": { "type": "integer", "minimum": 0, "maximum": 20 },
     "duty_by_circuit": {
       "type": "array",
       "minItems": 6,

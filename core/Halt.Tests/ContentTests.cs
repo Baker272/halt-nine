@@ -20,7 +20,7 @@ namespace Halt.Tests
             GameContent content = ContentLoader.Load(RealFiles());
             Assert.Equal(11, content.Rules.Desk.PressurePerPassenger);
             SealDefinition seal = content.Rules.Seals.Single(s => s.Id == "seal.crooked_frame");
-            Assert.Equal("slant", seal.Effects.Single().Pattern);
+            Assert.IsType<WeightPerPattern>(seal.Effects.Single());
             Assert.Null(seal.Unlock);
         }
 
@@ -30,6 +30,8 @@ namespace Halt.Tests
         [InlineData("\"price\"", "\"prise\"", "Unknown field \"prise\"")]
         [InlineData("\"price\"", "\"prise\"", "\"price\" is missing")]
         [InlineData("\"slant\"", "\"slope\"", ":8: \"pattern\" must be one of")]
+        [InlineData("\"weight_per_pattern\"", "\"weight_per_patern\"", ":8: There is no effect kind")]
+        [InlineData("\"weight\": 3", "\"proof\": 3", "Unknown field \"proof\"")]
         [InlineData("\"seal.crooked_frame\"", "\"seal.other\"", "The id must match the file name")]
         [InlineData("\"Crooked Frame\"", "\"\"", ":3: \"name\" is empty")]
         [InlineData("each Slant.", "each \u2014 Slant.", "em dash")]
@@ -94,7 +96,7 @@ namespace Halt.Tests
 
         private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
 
-        private static Dictionary<string, byte[]> RealFiles() =>
+        internal static Dictionary<string, byte[]> RealFiles() =>
             new Dictionary<string, byte[]>(ContentPack.ReadFolder(Path.Combine(AppContext.BaseDirectory, "content")));
     }
 }

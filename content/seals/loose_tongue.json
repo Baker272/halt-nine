@@ -1,0 +1,12 @@
+{
+  "id": "seal.loose_tongue",
+  "name": "Loose Tongue",
+  "text": "+4 Proof each time a Word flap scores.",
+  "price": 4,
+  "rarity": "common",
+  "effects": [
+    { "kind": "proof_per_flap", "suit": "word", "proof": 4 }
+  ],
+  "unlock": null,
+  "tested": true
+}

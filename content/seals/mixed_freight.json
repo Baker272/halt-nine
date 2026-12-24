@@ -1,0 +1,12 @@
+{
+  "id": "seal.mixed_freight",
+  "name": "Mixed Freight",
+  "text": "x2 if at least 3 suits score.",
+  "price": 7,
+  "rarity": "rare",
+  "effects": [
+    { "kind": "times_if_suits_score", "at_least": 3, "multiplier": 2000 }
+  ],
+  "unlock": null,
+  "tested": true
+}

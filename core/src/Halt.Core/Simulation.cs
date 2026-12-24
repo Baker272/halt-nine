@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Halt.Core.Areas;
 using Halt.Core.Commands;
 using Halt.Core.Events;
+using Halt.Core.Flow;
 using Halt.Core.Rules;
 using Halt.Core.Serialization;
 using Halt.Core.State;
@@ -20,7 +21,7 @@ namespace Halt.Core
         /// Raise this whenever a code change makes the same commands lead to a different state.
         /// The replay check fails until it is raised.
         /// </summary>
-        public const int RulesVersion = 4;
+        public const int RulesVersion = 5;
 
         private readonly GameRules _rules;
         private readonly RunState _state;
@@ -32,7 +33,12 @@ namespace Halt.Core
             _rules = rules;
         }
 
-        public static Simulation StartRun(ulong seed, GameRules rules) => new Simulation(RunState.New(seed), rules);
+        public static Simulation StartRun(ulong seed, GameRules rules)
+        {
+            RunState state = RunState.New(seed);
+            FlowArea.StartRun(state, rules);
+            return new Simulation(state, rules);
+        }
 
         /// <exception cref="DataFormatException">The snapshot is damaged or needs content that is gone.</exception>
         public static Simulation FromSnapshot(byte[] snapshot, GameRules rules)

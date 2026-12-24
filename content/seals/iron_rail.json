@@ -1,0 +1,12 @@
+{
+  "id": "seal.iron_rail",
+  "name": "Iron Rail",
+  "text": "+3 Weight for each pattern that lies fully in the middle row.",
+  "price": 5,
+  "rarity": "common",
+  "effects": [
+    { "kind": "weight_per_pattern_in_row", "row": "middle", "weight": 3 }
+  ],
+  "unlock": null,
+  "tested": true
+}

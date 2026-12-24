@@ -23,6 +23,7 @@ namespace Halt.Cli
             ScoreBoard _ => "score",
             FileIntoPool _ => "file <evidence>",
             LeaveBoard _ => "leave",
+            TakeSeal _ => "take <seal>",
             _ => null,
         };
 
@@ -49,6 +50,7 @@ namespace Halt.Cli
                         "lock" => new SetLock(index, true),
                         "unlock" => new SetLock(index, false),
                         "file" => new FileIntoPool(index),
+                        "take" => new TakeSeal(index),
                         _ => null,
                     };
                 case 4 when name == "pin" && TryNumber(words[1], out int evidence) && TryNumber(words[2], out int cell) &&
@@ -59,11 +61,24 @@ namespace Halt.Cli
             }
         }
 
+        public static void ShowOffer(BoardView board)
+        {
+            for (int i = 0; i < board.Offer.Count; i++)
+            {
+                Console.WriteLine("  Seal " + i + ": " + board.Offer[i].Name + ". " + board.Offer[i].Text);
+            }
+        }
+
         public static void Show(Observation now)
         {
             BoardView board = now.Board;
             Console.WriteLine("Duty " + board.Duty + ", scored " + board.Total + ". Pull " +
                 Math.Min(board.Results.Count + 1, board.PullsAllowed) + " of " + board.PullsAllowed + ", " + board.ReflipsLeft + " re-flips left.");
+            foreach (SealDefinition seal in board.Rack)
+            {
+                Console.WriteLine("  " + seal.Name + ": " + seal.Text);
+            }
+
             for (int row = 0; row < BoardGrid.Rows; row++)
             {
                 Console.WriteLine("  " + string.Concat(board.Cells.Skip(row * BoardGrid.Columns).Take(BoardGrid.Columns)
@@ -92,6 +107,7 @@ namespace Halt.Cli
             PullScored scored => string.Join("\n  ", scored.Result.Sheet.Steps.Select(Describe)) +
                 "\n  Pull " + scored.Pull + " scores " + scored.Result.Sheet.Total + ". Together " + scored.Total + " of " + scored.Duty + ".",
             BoardClosed closed => closed.DutyMet ? "The Duty is met." : "The Duty is missed.",
+            SealTaken taken => "You take " + taken.SealId + ".",
             EvidenceFiled filed => filed.Flap + " joins the pool.",
             _ => null,
         };
@@ -103,10 +119,18 @@ namespace Halt.Cli
                 ScoreStepKind.Pattern => step.Pattern + " on cells " + string.Join(" ", step.Cells),
                 ScoreStepKind.Flap => "  flap on cell " + step.Cells[0],
                 ScoreStepKind.HighestFlap => "No pattern, so the highest flap counts",
+                ScoreStepKind.Seal => step.SealId!,
+                ScoreStepKind.Multiplier => step.SealId!,
                 _ => throw new InvalidOperationException("Nothing shows " + step.Kind + "."),
             };
-            return (what + ": +" + step.Proof + " Proof" + (step.Weight > 0 ? ", +" + step.Weight + " Weight" : "")).PadRight(56) +
-                step.ProofAfter + " x " + step.WeightAfter + " = " + step.TotalAfter;
+            if (step.Kind == ScoreStepKind.Multiplier)
+            {
+                string factor = (step.Multiplier / 1000m).ToString(CultureInfo.InvariantCulture);
+                return (what + ": x" + factor).PadRight(56) + step.TotalAfter;
+            }
+
+            string added = (step.Proof > 0 ? ", +" + step.Proof + " Proof" : "") + (step.Weight > 0 ? ", +" + step.Weight + " Weight" : "");
+            return (what + added).PadRight(56) + step.ProofAfter + " x " + step.WeightAfter + " = " + step.TotalAfter;
         }
 
         private static string Draw(int cell, CellView view) =>

@@ -1,0 +1,12 @@
+{
+  "id": "seal.last_whistle",
+  "name": "Last Whistle",
+  "text": "x2 on pull 3.",
+  "price": 6,
+  "rarity": "uncommon",
+  "effects": [
+    { "kind": "times_on_pull", "pull": 3, "multiplier": 2000 }
+  ],
+  "unlock": null,
+  "tested": true
+}

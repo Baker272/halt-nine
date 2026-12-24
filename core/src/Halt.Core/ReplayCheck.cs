@@ -19,7 +19,7 @@ namespace Halt.Core
         /// The state hash after the fixed run under <see cref="Simulation.RulesVersion"/>. When a
         /// change moves it, raise the rules version in the same commit. Never update it alone.
         /// </summary>
-        public const ulong ExpectedHash = 0xc167a989cd7de4f9UL;
+        public const ulong ExpectedHash = 0xf26d58adf2d2c6afUL;
 
         private const ulong Seed = 9;
 
@@ -35,6 +35,8 @@ namespace Halt.Core
                     2,
                     3,
                     2,
+                    3,
+                    5,
                     new[] { 800, 3600, 13000, 42000, 95000, 160000 },
                     new[] { 1000, 1400, 2000 },
                     new[]
@@ -44,10 +46,17 @@ namespace Halt.Core
                     }),
                 new MaterialTable(Array.Empty<VoxelMaterial>()),
                 Array.Empty<ModelDefinition>(),
-                Array.Empty<SealDefinition>(),
+                new[]
+                {
+                    Seal("seal.a", new ProofPerFlap(Suit.Paper, 4), new WeightPerPattern(null, 1)),
+                    Seal("seal.b", new PinnedValueAgain(2), new TimesIfSuitsScore(3, 1250)),
+                    Seal("seal.c", new WeightPerPatternInRow(1, 3), new TimesOnPull(3, 2000)),
+                    Seal("seal.d", new WeightPerPattern(PatternKind.Slant, 3)),
+                },
                 contentHash: 1);
 
             GameSession session = GameSession.Start(Seed, rules);
+            session.Execute(new TakeSeal(0));
             session.Execute(new OpenPlatform());
             session.Execute(new CallNextPassenger());
             session.Execute(new CallNextPassenger());
@@ -65,6 +74,7 @@ namespace Halt.Core
 
             session.Execute(new LeaveBoard());
             session.Execute(new EndDay());
+            session.Execute(new TakeSeal(1));
             session.Execute(new OpenPlatform());
             session.Execute(new CallNextPassenger());
             session.Execute(new SendTrain());
@@ -72,5 +82,8 @@ namespace Halt.Core
             session.Execute(new Reflip());
             return session.StateHash();
         }
+
+        private static SealDefinition Seal(string id, params SealEffect[] effects) =>
+            new SealDefinition(id, id, id, 1, "common", effects, null, false);
     }
 }

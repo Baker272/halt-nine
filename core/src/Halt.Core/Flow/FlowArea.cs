@@ -50,6 +50,9 @@ namespace Halt.Core.Flow
             _ => throw new DataFormatException("Unknown command number " + number + "."),
         };
 
+        /// <summary>Begins the first Dawn, so that every area hears about it like about any other.</summary>
+        public static void StartRun(RunState state, GameRules rules) => Start(Phase.Dawn, state, rules, new List<GameEvent>());
+
         /// <summary>Other areas call this when their phase is done.</summary>
         public static void FinishPhase(RunState state, GameRules rules, List<GameEvent> events) =>
             Start(PhaseAfter(state.Flow.Phase), state, rules, events);

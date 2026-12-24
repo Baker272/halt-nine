@@ -1,0 +1,12 @@
+{
+  "id": "seal.night_clerk",
+  "name": "Night Clerk",
+  "text": "+4 Proof each time a Paper flap scores.",
+  "price": 4,
+  "rarity": "common",
+  "effects": [
+    { "kind": "proof_per_flap", "suit": "paper", "proof": 4 }
+  ],
+  "unlock": null,
+  "tested": true
+}

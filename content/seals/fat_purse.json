@@ -1,0 +1,12 @@
+{
+  "id": "seal.fat_purse",
+  "name": "Fat Purse",
+  "text": "+4 Proof each time a Coin flap scores.",
+  "price": 4,
+  "rarity": "common",
+  "effects": [
+    { "kind": "proof_per_flap", "suit": "coin", "proof": 4 }
+  ],
+  "unlock": null,
+  "tested": true
+}

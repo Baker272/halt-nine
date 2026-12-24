@@ -14,16 +14,80 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["pass", "per", "amount"],
-        "properties": {
-          "pass": { "enum": ["add_proof", "add_weight", "multiply"] },
-          "per": { "enum": ["pull", "pattern", "flap"] },
-          "pattern": { "enum": ["trio", "quad", "through_line", "stack", "slant", "clean_sheet", "crossing"] },
-          "suit": { "enum": ["paper", "goods", "body", "word", "coin", "soot"] },
-          "amount": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "In thousandths for multiply, so 1250 means x1.25" }
-        }
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "suit", "proof"],
+            "properties": {
+              "kind": { "const": "proof_per_flap" },
+              "suit": { "enum": ["paper", "goods", "body", "word", "coin"] },
+              "proof": { "type": "integer", "minimum": 1, "maximum": 100000 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "times"],
+            "properties": {
+              "kind": { "const": "pinned_value_again" },
+              "times": { "type": "integer", "minimum": 1, "maximum": 100 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "weight"],
+            "properties": {
+              "kind": { "const": "weight_per_pattern" },
+              "pattern": {
+                "enum": ["trio", "quad", "through_line", "stack", "slant", "clean_sheet", "crossing"],
+                "description": "Leave out to count every pattern"
+              },
+              "weight": { "type": "integer", "minimum": 1, "maximum": 100000 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "row", "weight"],
+            "properties": {
+              "kind": { "const": "weight_per_pattern_in_row" },
+              "row": { "enum": ["top", "middle", "bottom"] },
+              "weight": { "type": "integer", "minimum": 1, "maximum": 100000 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "at_least", "multiplier"],
+            "properties": {
+              "kind": { "const": "times_if_suits_score" },
+              "at_least": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "multiplier": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "In thousandths, so 1250 means x1.25"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "pull", "multiplier"],
+            "properties": {
+              "kind": { "const": "times_on_pull" },
+              "pull": { "type": "integer", "minimum": 1, "maximum": 20 },
+              "multiplier": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "In thousandths, so 1250 means x1.25"
+              }
+            }
+          }
+        ]
       }
     },
     "unlock": { "type": ["string", "null"], "description": "What unlocks it in the Archive, or null" },

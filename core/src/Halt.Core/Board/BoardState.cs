@@ -11,9 +11,15 @@ namespace Halt.Core.Board
         /// Raise this whenever <see cref="Write"/> or <see cref="FlapStock.Write"/> changes, even
         /// when the size stays the same.
         /// </summary>
-        public const ushort LayoutVersion = 2;
+        public const ushort LayoutVersion = 3;
 
         public BoardStage Stage { get; set; }
+
+        /// <summary>The ids of the player's seals, from left to right.</summary>
+        public List<string> Rack { get; } = new List<string>();
+
+        /// <summary>The ids of the seals to choose from. Empty unless it is Dawn and none has been taken.</summary>
+        public List<string> Offer { get; } = new List<string>();
 
         /// <summary>Fixed when the Board opens. 0 before that.</summary>
         public long Duty { get; set; }
@@ -90,6 +96,8 @@ namespace Halt.Core.Board
         public void Write(StateWriter writer)
         {
             writer.WriteByte((byte)Stage);
+            WriteIds(writer, Rack);
+            WriteIds(writer, Offer);
             writer.WriteLong(Duty);
             writer.WriteInt(ReflipsUsed);
             foreach (BoardCell cell in Cells)
@@ -109,9 +117,11 @@ namespace Halt.Core.Board
             var state = new BoardState
             {
                 Stage = (BoardStage)reader.ReadByte(),
-                Duty = reader.ReadLong(),
-                ReflipsUsed = reader.ReadInt(),
             };
+            ReadIds(reader, state.Rack);
+            ReadIds(reader, state.Offer);
+            state.Duty = reader.ReadLong();
+            state.ReflipsUsed = reader.ReadInt();
             if (state.Stage > BoardStage.Closed || state.Duty < 0 || state.ReflipsUsed < 0)
             {
                 throw new DataFormatException("The Board has impossible numbers.");
@@ -137,6 +147,24 @@ namespace Halt.Core.Board
             }
 
             return state;
+        }
+
+        private static void WriteIds(StateWriter writer, List<string> ids)
+        {
+            writer.WriteInt(ids.Count);
+            foreach (string id in ids)
+            {
+                writer.WriteString(id);
+            }
+        }
+
+        private static void ReadIds(StateReader reader, List<string> ids)
+        {
+            int count = reader.ReadCount(sizeof(int));
+            for (int i = 0; i < count; i++)
+            {
+                ids.Add(reader.ReadString());
+            }
         }
     }
 }

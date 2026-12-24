@@ -1,0 +1,12 @@
+{
+  "id": "seal.plumb_bob",
+  "name": "Plumb Bob",
+  "text": "+3 Weight for each Stack.",
+  "price": 5,
+  "rarity": "common",
+  "effects": [
+    { "kind": "weight_per_pattern", "pattern": "stack", "weight": 3 }
+  ],
+  "unlock": null,
+  "tested": true
+}
