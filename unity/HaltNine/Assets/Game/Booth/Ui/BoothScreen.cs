@@ -1,0 +1,288 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Halt.Core;
+using Halt.Core.Flow;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace HaltNine.Booth
+{
+    /// <summary>
+    /// Everything flat on the screen. It is built again from the Observation and the view after every
+    /// change, and arranged for the shape of the screen. The stage is the hole the booth shows through.
+    /// </summary>
+    internal sealed class BoothScreen
+    {
+        private const long ToastMilliseconds = 2600;
+
+        private static readonly string[] LayoutClasses = { "layout-cover", "layout-inner", "layout-half", "layout-mac" };
+
+        private readonly IDesk _desk;
+        private readonly VisualElement _root;
+        private readonly VisualElement _frame = Make.Box("frame");
+        private readonly VisualElement _top = Make.Box("top");
+        private readonly VisualElement _case = Make.Box("case-panel");
+        private readonly VisualElement _dock = Make.Box("dock");
+        private readonly VisualElement _bottom = Make.Box("bottom");
+        private readonly Label _toast = Make.Text("", "toast");
+        private readonly Dictionary<string, Vector2> _scrolled = new Dictionary<string, Vector2>();
+        private ScreenShape _shape;
+        private bool _optionsOpen;
+        private bool _sureToStartOver;
+
+        public BoothScreen(VisualElement root, IDesk desk)
+        {
+            _root = root;
+            _desk = desk;
+            _root.AddToClassList("screen");
+            _root.pickingMode = PickingMode.Ignore;
+            _frame.pickingMode = PickingMode.Ignore;
+            _toast.pickingMode = PickingMode.Ignore;
+            _root.Holding(_frame, _toast);
+        }
+
+        /// <summary>The part of the screen that shows the booth. It takes the taps on the scene.</summary>
+        public VisualElement Stage { get; } = Make.Box("stage");
+
+        public void Arrange(ScreenShape shape)
+        {
+            _shape = shape;
+            foreach (string name in LayoutClasses)
+            {
+                _root.RemoveFromClassList(name);
+            }
+
+            _root.AddToClassList(LayoutClasses[(int)shape.Layout]);
+            SetTextSize();
+            _frame.style.paddingLeft = shape.Safe.xMin / shape.Scale;
+            _frame.style.paddingRight = (shape.Width - shape.Safe.xMax) / shape.Scale;
+            _frame.style.paddingTop = (shape.Height - shape.Safe.yMax) / shape.Scale;
+            _frame.style.paddingBottom = shape.Safe.yMin / shape.Scale;
+            _frame.Clear();
+            switch (shape.Layout)
+            {
+                case ScreenLayout.Cover:
+                    _frame.Holding(_top, Stage, _case, _bottom);
+                    break;
+                case ScreenLayout.Inner:
+                    _frame.Holding(Make.Box("column", "half").Holding(_top, Stage, _bottom), Make.Box("column", "half", "right").Holding(_case, _dock));
+                    break;
+                case ScreenLayout.HalfOpen:
+                    _frame.Holding(
+                        Make.Box("upper").Holding(_top, Stage),
+                        Make.Box("lower").Holding(Make.Box("column", "half").Holding(_case), Make.Box("column", "half", "right").Holding(_dock, _bottom)));
+                    break;
+                default:
+                    _frame.Holding(Make.Box("column", "side").Holding(_case), Make.Box("column", "grow").Holding(_top, Stage, _bottom), Make.Box("column", "side").Holding(_dock));
+                    break;
+            }
+        }
+
+        public void Draw()
+        {
+            PhaseContent content = BuildPhase();
+            Remember(_case);
+            Remember(_dock);
+            DrawTop();
+            DrawPages(content);
+            _bottom.Clear();
+            bool hasNews = !_optionsOpen && _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
+            if (hasNews)
+            {
+                _bottom.Add(Make.Box("controls").Holding(Make.Button(_desk.Words.GoOn, () => _desk.Change(view => view.ResultsSeen++), "main")));
+                return;
+            }
+
+            if (content.Strip != null)
+            {
+                _bottom.Add(content.Strip);
+            }
+
+            _bottom.Add(content.Controls);
+        }
+
+        public void Say(string text)
+        {
+            _toast.text = text;
+            _toast.AddToClassList("toast-on");
+            _toast.schedule.Execute(() =>
+            {
+                if (_toast.text == text)
+                {
+                    _toast.RemoveFromClassList("toast-on");
+                }
+            }).StartingIn(ToastMilliseconds);
+        }
+
+        /// <summary>The open part of the screen from 0 to 1, with the origin at the lower left.</summary>
+        public Rect OpenPart()
+        {
+            Rect stage = Stage.worldBound;
+            Rect all = _root.worldBound;
+            if (!(stage.width > 1f) || !(stage.height > 1f) || !(all.width > 1f))
+            {
+                return new Rect(0f, 0f, 1f, 1f);
+            }
+
+            return Rect.MinMaxRect(
+                (stage.xMin - all.xMin) / all.width,
+                1f - ((stage.yMax - all.yMin) / all.height),
+                (stage.xMax - all.xMin) / all.width,
+                1f - ((stage.yMin - all.yMin) / all.height));
+        }
+
+        private void ShowOptions(bool open)
+        {
+            _optionsOpen = open;
+            _sureToStartOver = false;
+            Draw();
+        }
+
+        private void OptionsChanged()
+        {
+            SetTextSize();
+            _desk.Change(_ => { });
+        }
+
+        private void StartOver()
+        {
+            if (_sureToStartOver)
+            {
+                _optionsOpen = false;
+                _sureToStartOver = false;
+                _desk.StartAgain();
+                return;
+            }
+
+            _sureToStartOver = true;
+            Draw();
+        }
+
+        private void SetTextSize()
+        {
+            foreach (int size in Options.TextSizes)
+            {
+                _root.EnableInClassList("text-" + size, Options.TextSize == size);
+            }
+        }
+
+        private PhaseContent BuildPhase() => _desk.Now.Phase switch
+        {
+            Phase.Dawn => DawnPhase.Build(_desk),
+            Phase.Train => DeskPhase.Build(_desk),
+            Phase.Board => BoardPhase.Build(_desk),
+            _ => EveningPhase.Build(_desk),
+        };
+
+        private void DrawTop()
+        {
+            Observation now = _desk.Now;
+            Words words = _desk.Words;
+            _top.Clear();
+            _top.Add(Make.Tap(() => ShowOptions(!_optionsOpen), "top-options").Holding(
+                Make.Text(words.Dawn(now.Day), "top-day"), Make.Text(words.Options, "counter-label")));
+            if (now.Phase == Phase.Train)
+            {
+                _top.Add(Counter(words.Pressure, now.Desk.Pressure.ToString(CultureInfo.InvariantCulture)));
+                _top.Add(Counter(words.PhaseName(now.Phase), now.Desk.PassengersCalled + "/" + now.Desk.PassengersOnTrain));
+            }
+            else
+            {
+                _top.Add(Counter(words.ScoreSoFar, words.Number(now.Board.Total.Value)));
+                _top.Add(Counter(words.Duty, words.Number(now.Board.Duty)));
+            }
+        }
+
+        private static VisualElement Counter(string label, string value) =>
+            Make.Box("counter").Holding(Make.Text(label, "counter-label"), Make.Text(value, "counter-value"));
+
+        private void DrawPages(PhaseContent content)
+        {
+            _case.Clear();
+            _dock.Clear();
+            if (_optionsOpen)
+            {
+                _case.Add(Scroll("options", OptionsPage.Build(_desk, _sureToStartOver, OptionsChanged, StartOver, () => ShowOptions(false))));
+                DrawDock(content);
+                return;
+            }
+
+            if (_desk.View.ResultsSeen < _desk.Now.Desk.Results.Count)
+            {
+                string news = "news" + _desk.View.ResultsSeen;
+                _case.Add(Scroll(news, EveningPhase.CaseCard(_desk, _desk.Now.Desk.Results[_desk.View.ResultsSeen])));
+                DrawDock(content);
+                return;
+            }
+
+            var pages = new List<Page>(content.Pages);
+            if (_shape.Layout == ScreenLayout.Cover && content.Docked != null)
+            {
+                pages.Add(content.Docked);
+            }
+
+            Page open = pages.FirstOrDefault(p => p.Id == _desk.View.Page) ?? pages[0];
+            if (pages.Count > 1)
+            {
+                VisualElement tabs = Make.Box("tabs");
+                foreach (Page page in pages)
+                {
+                    VisualElement tab = Make.Tap(() => _desk.Change(view => view.Page = page.Id), "tab").When(page == open, "tab-open");
+                    if (page.Sign != null)
+                    {
+                        tab.Add(Make.Sign(page.Sign, "tab-sign"));
+                    }
+
+                    tabs.Add(tab.Holding(Make.Text(page.Title, "tab-text")));
+                }
+
+                _case.Add(tabs);
+            }
+
+            _case.Add(Scroll(open.Id, open.Build()));
+            DrawDock(content);
+        }
+
+        private void DrawDock(PhaseContent content)
+        {
+            if (_shape.Layout != ScreenLayout.Cover && content.Docked != null)
+            {
+                _dock.Add(Scroll(content.Docked.Id, content.Docked.Build()));
+            }
+        }
+
+        /// <summary>Pages open where the player left them.</summary>
+        private ScrollView Scroll(string id, VisualElement page)
+        {
+            ScrollView scroll = Make.Scroll("page");
+            scroll.name = id;
+            scroll.Add(page);
+            if (_scrolled.TryGetValue(id, out Vector2 at))
+            {
+                scroll.scrollOffset = at;
+                scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(Restore);
+            }
+
+            return scroll;
+
+            void Restore(GeometryChangedEvent e)
+            {
+                scroll.contentContainer.UnregisterCallback<GeometryChangedEvent>(Restore);
+                scroll.scrollOffset = at;
+            }
+        }
+
+        private void Remember(VisualElement panel)
+        {
+            if (panel.Q<ScrollView>() is { } scroll && scroll.name.Length > 0)
+            {
+                _scrolled[scroll.name] = scroll.scrollOffset;
+            }
+        }
+
+        public void ForgetPlaces() => _scrolled.Clear();
+    }
+}

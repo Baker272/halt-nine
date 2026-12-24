@@ -1,0 +1,14 @@
+{
+  "name": "HaltNine.Booth",
+  "rootNamespace": "HaltNine.Booth",
+  "references": ["Halt.Core", "Halt.Content", "HaltNine.Voxel", "HaltNine.Voxel.Meshing", "HaltNine.Stage", "Unity.InputSystem"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
