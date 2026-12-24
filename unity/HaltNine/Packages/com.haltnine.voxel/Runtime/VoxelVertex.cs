@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace HaltNine.Voxel
 {
-    /// <summary>One corner of a face as the graphics card reads it, 32 bytes.</summary>
+    /// <summary>One corner of a face as the graphics card reads it, 40 bytes.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct VoxelVertex
     {
@@ -15,6 +15,9 @@ namespace HaltNine.Voxel
         /// </summary>
         public const int FarFromWear = 128;
 
+        public const int PatternAlongV = 8;
+        public const int PatternAtEnd = 16;
+
         public static readonly VertexAttributeDescriptor[] Layout =
         {
             new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
@@ -23,6 +26,7 @@ namespace HaltNine.Voxel
             new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm8, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.UNorm8, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.UNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.UNorm16, 4),
         };
 
         public Vector3 Position;
@@ -40,5 +44,13 @@ namespace HaltNine.Voxel
 
         /// <summary>How many voxels lie between this corner and the low U, high U, low V and high V side.</summary>
         public Color32 ToWorn;
+
+        /// <summary>The place in the volume along U, V and the way the face looks, in voxels. The pattern sits on it.</summary>
+        public ushort U;
+        public ushort V;
+        public ushort Depth;
+
+        /// <summary>The <see cref="SurfaceKind"/>, plus <see cref="PatternAlongV"/> or <see cref="PatternAtEnd"/>.</summary>
+        public ushort Pattern;
     }
 }

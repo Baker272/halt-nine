@@ -38,6 +38,7 @@ namespace HaltNine.Voxel
                         Surface = new Color32(
                             material.Smoothness, material.Metallic, material.Glow, (byte)Mathf.RoundToInt(open * 255f)),
                         Light = ToColour(material.Light),
+                        Kind = KindOf(material.SoundSet),
                     };
                 }
             }
@@ -55,6 +56,20 @@ namespace HaltNine.Voxel
             }
         }
 
+        /// <summary>What sounds like wood looks like wood. Sound sets that nobody thought of stay smooth.</summary>
+        private static SurfaceKind KindOf(string soundSet) => soundSet switch
+        {
+            "wood" => SurfaceKind.Wood,
+            "cloth" => SurfaceKind.Cloth,
+            "metal" => SurfaceKind.Metal,
+            "paper" => SurfaceKind.Paper,
+            "leather" => SurfaceKind.Leather,
+            "stone" => SurfaceKind.Rough,
+            "bread" => SurfaceKind.Rough,
+            "snow" => SurfaceKind.Rough,
+            _ => SurfaceKind.Plain,
+        };
+
         private static Color32 ToColour(Rgb colour) => new Color32(colour.Red, colour.Green, colour.Blue, 255);
     }
 
@@ -64,5 +79,6 @@ namespace HaltNine.Voxel
         public Color32 Colour;
         public Color32 Surface;
         public Color32 Light;
+        public SurfaceKind Kind;
     }
 }

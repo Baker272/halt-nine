@@ -40,6 +40,9 @@ namespace HaltNine.Voxel
         public Vector3Int Low;
         public Vector3Int Size;
 
+        /// <summary>Which way wood grain and brush marks run: 0 is X, 1 is Y, 2 is Z.</summary>
+        public int GrainAxis;
+
         public float VoxelMetres;
         public Vector3 Pivot;
 
@@ -281,6 +284,10 @@ namespace HaltNine.Voxel
                 Colour = look.Colour,
                 Surface = look.Surface,
                 Light = look.Light,
+                U = (ushort)(side.LowU + u),
+                V = (ushort)(side.LowV + v),
+                Depth = (ushort)(side.LowDepth + depth),
+                Pattern = (ushort)((int)look.Kind + side.Run),
             };
         }
 
@@ -299,6 +306,10 @@ namespace HaltNine.Voxel
             public int StrideV;
             public int StrideDepth;
             public int FirstVoxel;
+            public int LowU;
+            public int LowV;
+            public int LowDepth;
+            public int Run;
             public uint Normal;
             public Vector3 Start;
             public Vector3 AlongU;
@@ -322,6 +333,10 @@ namespace HaltNine.Voxel
                 StrideV = stride[axisV],
                 StrideDepth = stride[axis],
                 FirstVoxel = stride.x + stride.y + stride.z,
+                LowU = Low[axisU],
+                LowV = Low[axisV],
+                LowDepth = Low[axis],
+                Run = GrainAxis == axis ? VoxelVertex.PatternAtEnd : GrainAxis == axisV ? VoxelVertex.PatternAlongV : 0,
                 Normal = (step > 0 ? 127u : 129u) << (axis * 8),
                 Start = (new Vector3(Low.x, Low.y, Low.z) - Pivot) * VoxelMetres,
                 AlongU = Unit(axisU) * VoxelMetres,

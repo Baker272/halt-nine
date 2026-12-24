@@ -26,6 +26,7 @@ namespace HaltNine.Voxel
         private readonly VoxelPalette _palette;
         private readonly float _voxelMetres;
         private readonly Vector3 _pivot;
+        private readonly int _grainAxis;
         private readonly ChunkGrid _chunks;
         private readonly NativeList<VoxelVertex>[] _vertices;
         private Mesh? _mesh;
@@ -47,6 +48,9 @@ namespace HaltNine.Voxel
             _palette = palette;
             _voxelMetres = voxelMetres;
             _pivot = pivot;
+
+            // Boards and posts are cut along the grain, so it runs the long way.
+            _grainAxis = volume.SizeX >= volume.SizeY && volume.SizeX >= volume.SizeZ ? 0 : volume.SizeY >= volume.SizeZ ? 1 : 2;
             _chunks = new ChunkGrid(volume);
             _vertices = new NativeList<VoxelVertex>[_chunks.Count];
             _places = new int[_chunks.Count + 1];
@@ -138,6 +142,7 @@ namespace HaltNine.Voxel
                     Looks = _palette.Looks,
                     Low = new Vector3Int(box.LowX, box.LowY, box.LowZ),
                     Size = new Vector3Int(box.HighX - box.LowX, box.HighY - box.LowY, box.HighZ - box.LowZ),
+                    GrainAxis = _grainAxis,
                     VoxelMetres = _voxelMetres,
                     Pivot = _pivot,
                     Vertices = _vertices[chunks[i]],
