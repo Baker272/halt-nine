@@ -188,6 +188,12 @@ namespace Halt.Tests
                     Assert.True(distance < 0.2, bag.Key + " " + names[n] + ": " + distance + " with " + a.Length + " and " + b.Length);
                 }
 
+                // Twins are up to 25 g apart, so nobody can stand out by more than that.
+                foreach (int side in new[] { 0, 1 })
+                {
+                    Assert.All(careful, r => Assert.InRange(r[side], honest.Min(h => h[side]) - 25, honest.Max(h => h[side]) + 25));
+                }
+
                 Assert.True(honest.Count(r => Math.Abs(r[0]) > 10) > honest.Count / 3, bag.Key + " hardly ever leans.");
                 Assert.True(honest.Max(r => r[3]) - honest.Min(r => r[3]) > 2 * Rules.Desk.Allowances.Weight, bag.Key + " has clothes that anyone can weigh by eye.");
             }
@@ -383,7 +389,7 @@ namespace Halt.Tests
         }
 
         private static bool IsCareful(CaseDraft draft) =>
-            draft.Has(DocumentKind.FreightWaybill) && draft.Planted.Contains(TellKind.SomethingHidden) && !draft.Planted.Contains(TellKind.WeightMismatch) && !draft.Planted.Contains(TellKind.LeanMismatch);
+            draft.Planted.Contains(TellKind.SomethingHidden) && !draft.Planted.Contains(TellKind.WeightMismatch) && !draft.Planted.Contains(TellKind.LeanMismatch);
 
         private static IReadOnlyList<Tell> TellsOf(PersonRecord person, IReadOnlyList<Fact> rulebook) =>
             Detectors.FindTells(Inspection.Of(person, new BagContents(person.Bag, Rules), rulebook, Rules));

@@ -54,11 +54,8 @@ namespace Halt.Core.Desk.Cases
                 return;
             }
 
-            PaperFaults.Plant(draft, 1, today, needsSlip, random, rules);
-            if (!draft.Has(DocumentKind.FreightWaybill))
-            {
-                draft.Planted.Remove(TellKind.WeightMismatch);
-            }
+            // Without the waybill nobody could see what the scale has to say about the clumsy ones.
+            PaperFaults.Plant(draft, 1, today, needsSlip, random, rules, keepsWaybill: draft.Planted.Contains(TellKind.WeightMismatch));
         }
 
         private static void PackHidden(
@@ -145,26 +142,37 @@ namespace Halt.Core.Desk.Cases
                 long mass = rules.Turned(new PackedItem(contraband.Term.Id, 0, 0, 0, 0)).Moment.Mass;
                 random.Shuffle(rooms);
                 random.Shuffle(pieces);
-                foreach (int piece in pieces)
+                foreach (VoxelBox room in rooms)
                 {
-                    List<FoldedCloth>? lighter = Clothes.Lighten(draft.Clothes, piece, mass);
-                    if (lighter == null)
+                    // The first piece that works would do, but taking the best keeps careful bags from leaning a little to one side.
+                    long closest = long.MaxValue;
+                    PackedItem? best = null;
+                    List<FoldedCloth> left = draft.Clothes;
+                    foreach (int piece in pieces)
                     {
-                        break;
+                        List<FoldedCloth>? lighter = Clothes.Lighten(draft.Clothes, piece, mass);
+                        if (lighter == null)
+                        {
+                            break;
+                        }
+
+                        MassMoment without = others.Plus(Clothes.MomentOf(lighter, rules));
+                        PackedItem? hidden = Packer.PackForLean(interior, room, contraband, without, expected, wanted, rules, random, out long distance);
+                        if (hidden != null && distance < closest)
+                        {
+                            closest = distance;
+                            best = hidden;
+                            left = lighter;
+                        }
                     }
 
-                    MassMoment without = others.Plus(Clothes.MomentOf(lighter, rules));
-                    foreach (VoxelBox room in rooms)
+                    if (best != null)
                     {
-                        PackedItem? hidden = Packer.PackForLean(interior, room, contraband, without, expected, wanted, rules, random);
-                        if (hidden != null)
-                        {
-                            draft.Clothes = lighter;
-                            draft.Items.Add(hidden);
-                            draft.Planted.Add(TellKind.SomethingHidden);
-                            KeepWaybillWithinAllowance(draft, rules);
-                            return true;
-                        }
+                        draft.Clothes = left;
+                        draft.Items.Add(best);
+                        draft.Planted.Add(TellKind.SomethingHidden);
+                        KeepWaybillWithinAllowance(draft, rules);
+                        return true;
                     }
                 }
             }

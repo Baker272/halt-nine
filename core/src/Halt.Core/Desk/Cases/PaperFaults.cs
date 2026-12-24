@@ -21,11 +21,16 @@ namespace Halt.Core.Desk.Cases
             TellKind.PapersDisagree, TellKind.NameSpelledTwoWays, TellKind.MissingDocument,
         };
 
-        public static void Plant(CaseDraft draft, int count, int today, bool needsSlip, RandomStream random, GameRules rules)
+        public static void Plant(CaseDraft draft, int count, int today, bool needsSlip, RandomStream random, GameRules rules, bool keepsWaybill = false)
         {
             WorldDefinition world = rules.World;
             Region region = RegionOf(draft, world);
             var spoiled = new HashSet<DocumentKind> { DocumentKind.Passport };
+            if (keepsWaybill)
+            {
+                spoiled.Add(DocumentKind.FreightWaybill);
+            }
+
             var chosen = new List<TellKind>(InPlantingOrder);
             random.Shuffle(chosen);
             chosen.RemoveRange(count, chosen.Count - count);

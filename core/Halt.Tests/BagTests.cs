@@ -127,6 +127,32 @@ namespace Halt.Tests
             }
         }
 
+        /// <summary>Neither the grooves nor the missing layer on the floor may show how much is folded inside.</summary>
+        [Fact]
+        public void An_open_bag_looks_the_same_however_much_is_folded_inside_the_clothes()
+        {
+            for (int id = 1; id <= 60; id++)
+            {
+                BagRecord record = Person(id).Bag;
+                VoxelVolume none = Seen(piece => 0);
+                Assert.Equal(none, Seen(piece => piece.Unseen));
+                Assert.Equal(none, Seen(piece => piece.MostUnseen(Rules)));
+
+                VoxelVolume Seen(Func<FoldedCloth, int> unseen) => new BagOnDesk(
+                    1, new BagRecord(record.ModelId, record.Clothes.Select(c => c.With(unseen(c))).ToArray(), record.Items), Rules).Seen(true, Array.Empty<BagCut>());
+            }
+        }
+
+        [Fact]
+        public void Warm_clothes_are_rare_and_never_lie_side_by_side()
+        {
+            byte[][] covers = Enumerable.Range(1, 200).Select(id => Person(id).Bag.Clothes.Select(c => c.Cover).ToArray()).ToArray();
+            Assert.All(covers, row => Assert.All(row.Zip(row.Skip(1)), pair => Assert.False(
+                pair.First == pair.Second || (Rules.WarmCloths.Contains(pair.First) && Rules.WarmCloths.Contains(pair.Second)))));
+            int warm = covers.Sum(row => row.Count(Rules.WarmCloths.Contains));
+            Assert.InRange(warm * 100 / covers.Sum(row => row.Length), 8, 25);
+        }
+
         /// <summary>Or a careful smuggler could only be someone with heavy clothes.</summary>
         [Fact]
         public void The_lightest_clothes_can_make_up_for_something_of_each_forbidden_class()

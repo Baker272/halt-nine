@@ -117,7 +117,7 @@ namespace Halt.Content
             WorldDefinition? builtWorld = materials == null || problems.Count > 0 ? null : world.Build(models, rigs, materials);
             if (desk != null && materials != null)
             {
-                foreach (string key in desk.Clothes.Covers.Append(desk.Clothes.Light).Append(desk.Clothes.Heavy).Append(desk.PanelMaterial))
+                foreach (string key in desk.Clothes.Calm.Concat(desk.Clothes.Warm).Append(desk.Clothes.Light).Append(desk.Clothes.Heavy).Append(desk.PanelMaterial))
                 {
                     if (!HasMaterial(materials, key))
                     {
