@@ -1,0 +1,19 @@
+{
+  "sounds": [
+    {"id": "board.flap", "files": ["board/flap_01", "board/flap_02", "board/flap_03", "board/flap_04", "board/flap_05", "board/flap_06", "board/flap_07", "board/flap_08", "board/flap_09", "board/flap_10", "board/flap_11", "board/flap_12", "board/flap_13", "board/flap_14", "board/flap_15", "board/flap_16", "board/flap_17", "board/flap_18", "board/flap_19", "board/flap_20", "board/flap_21", "board/flap_22", "board/flap_23", "board/flap_24"], "order": "rising", "loop": false, "volume": 67, "vary_cents": 15, "use": "One flap passing in the wave. Step up through the files as patterns land."},
+    {"id": "board.flap_land", "files": ["board/flap_land_01", "board/flap_land_02", "board/flap_land_03", "board/flap_land_04"], "order": "any", "loop": false, "volume": 97, "vary_cents": 60, "use": "The last flap of a cell slapping home."},
+    {"id": "board.hesitate", "files": ["board/hesitate"], "order": "any", "loop": false, "volume": 34, "vary_cents": 20, "use": "A cell that could finish a big pattern hangs for 300 ms before it settles. Over after that time."},
+    {"id": "board.count", "files": ["board/count_01", "board/count_02", "board/count_03", "board/count_04", "board/count_05", "board/count_06", "board/count_07", "board/count_08", "board/count_09", "board/count_10", "board/count_11", "board/count_12", "board/count_13", "board/count_14", "board/count_15", "board/count_16"], "order": "rising", "loop": false, "volume": 29, "vary_cents": 0, "use": "One tap for each flap that is counted. Step up through the files, and stay on the last."},
+    {"id": "board.pattern_small", "files": ["board/pattern_small"], "order": "any", "loop": false, "volume": 28, "vary_cents": 0, "use": "A Trio, a Stack or a Slant scores."},
+    {"id": "board.pattern_medium", "files": ["board/pattern_medium"], "order": "any", "loop": false, "volume": 38, "vary_cents": 0, "use": "A Quad or a Clean Sheet scores."},
+    {"id": "board.pattern_large", "files": ["board/pattern_large"], "order": "any", "loop": false, "volume": 49, "vary_cents": 0, "use": "A Through Line or a Crossing scores."},
+    {"id": "board.seal", "files": ["board/seal"], "order": "any", "loop": false, "volume": 73, "vary_cents": 30, "use": "A seal in the rack takes effect: it is pressed onto the score."},
+    {"id": "board.multiplier", "files": ["board/multiplier"], "order": "any", "loop": false, "volume": 60, "vary_cents": 0, "use": "A multiplying seal lands. Play it after board.seal when the score is multiplied."},
+    {"id": "board.overload", "files": ["board/overload"], "order": "any", "loop": false, "volume": 76, "vary_cents": 0, "use": "The score beats the Duty three times over: sparks, lamp surge, whistle."},
+    {"id": "board.duty_met", "files": ["board/duty_met"], "order": "any", "loop": false, "volume": 62, "vary_cents": 0, "use": "The Duty is met and the train may leave."},
+    {"id": "board.duty_missed", "files": ["board/duty_missed"], "order": "any", "loop": false, "volume": 39, "vary_cents": 0, "use": "All pulls are spent and the Duty is not met."},
+    {"id": "lever.strain", "files": ["lever/strain"], "order": "any", "loop": true, "volume": 27, "vary_cents": 30, "use": "Loops while the lever is pulled against its spring. Raise the pitch a little as it goes down."},
+    {"id": "lever.notch", "files": ["lever/notch"], "order": "any", "loop": false, "volume": 86, "vary_cents": 20, "use": "The lever passes the notch and the pull counts."},
+    {"id": "lever.snap", "files": ["lever/snap"], "order": "any", "loop": false, "volume": 87, "vary_cents": 30, "use": "The lever flies back up and hits its stop."}
+  ]
+}
