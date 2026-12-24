@@ -5,19 +5,39 @@ If the Editor dies in between, the path stays, and it holds the name of the Mac 
 Only file names are printed, because the logs of this repository are public.
 """
 
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKS = "unity/HaltNine/Assets/Packs"
+UNITY = "unity/HaltNine/"
 SETTINGS = "unity/HaltNine/ProjectSettings/ProjectSettings.asset"
+
+# A pack from the store unpacks into a folder of its own, or adds a package that nobody else can load.
+# Both would be somebody else's work in a public repository, so anything new has to be named here first.
+OUR_FOLDERS = {"Game", "Lab", "Settings"}
+OUR_PACKAGES = re.compile(r"com\.(unity|haltnine)\.[a-z0-9.-]+")
+
 KEYSTORE = re.compile(rb"^[ \t]*AndroidKeystoreName:[ \t]*(\S.*)$", re.MULTILINE)
 HOME = re.compile(rb"/Users/([A-Za-z0-9][A-Za-z0-9._-]*)")
 
 # Words that stand for an account in docs, and the folder that every Mac has.
 NOT_AN_ACCOUNT = {b"shared", b"name", b"username", b"user", b"you"}
+
+
+def is_foreign(name: str) -> bool:
+    if not name.startswith(UNITY + "Assets/"):
+        return False
+    folder = name[len(UNITY + "Assets/"):].split("/")[0]
+    return folder.removesuffix(".meta") not in OUR_FOLDERS
+
+
+def foreign_packages() -> list:
+    manifest = json.loads((ROOT / UNITY / "Packages/manifest.json").read_text("utf-8"))
+    listed = [*manifest["dependencies"], *(registry["name"] for registry in manifest.get("scopedRegistries", []))]
+    return [name for name in listed if not OUR_PACKAGES.fullmatch(name)]
 
 
 def has_home_path(data: bytes) -> bool:
@@ -29,12 +49,13 @@ def main() -> int:
     problems = []
     for name in listed.decode("utf-8").split("\0"):
         path = ROOT / name
-        if name.startswith(PACKS):
-            problems.append(f"{name}: belongs to an asset pack, and its licence does not allow giving it away")
+        if is_foreign(name):
+            problems.append(f"{name}: not one of our folders. Asset packs must stay out of git")
 
         if name and path.is_file() and has_home_path(path.read_bytes()):
             problems.append(f"{name}: holds the path of somebody's home folder")
 
+    problems += [f"{name}: this package is not one of ours or Unity's" for name in foreign_packages()]
     if KEYSTORE.search((ROOT / SETTINGS).read_bytes()):
         problems.append(f"{SETTINGS}: AndroidKeystoreName is not empty")
 

@@ -9,6 +9,7 @@ The target is `assets-src/hero/frames`, booth and plate, approved by the owner (
 ## Rules for everyone here
 
 - The picture never tells more or less than the rules know. No glow, sound or effect may point at a smuggler, a hidden thing or a false paper.
+- Until the bag was weighed or opened, everything it does comes from the catalogue model of an ordinary bag: the dust where it lands, its thump, sag, bounce, shadow and the light on it. Never from what is really packed in it. A heavy bag that throws more dust would give a smuggler away for free.
 - Colour stays rare. Warm and handmade first, unease only at the edges, never horror.
 - Every effect has a quality level: Phone Battery may drop it, and reduced motion and no-flash are respected.
 - Budgets are those of Master 15. Mac numbers are named as Mac numbers. The phone stays unmeasured until the owner opens a build there, so expensive things get a switch.
@@ -19,11 +20,13 @@ The target is `assets-src/hero/frames`, booth and plate, approved by the owner (
 
 | Part | Thread | Model and effort | Owns |
 |---|---|---|---|
-| A. Room and light in the scene | W4, Mac | Opus 5.6, High | `unity/HaltNine/Assets/Game` |
+| A. Room and light in the scene | W4, Mac | Opus 5.6, High | `unity/HaltNine/Assets/Game`, `Assets/Settings`, and in the voxel package `Look`, `Runtime/Look`, `Editor/LookAssets.cs` and `XRayGlass.shader` |
 | B. Baked light and moving air from Blender | Hero frames thread, cloud | Opus 5.6, High | `assets-src/hero`, new `assets-src/light` and `assets-src/film`, new package `com.haltnine.film` |
 | C. The room's real models | W6, cloud | Opus 5.6, Medium | `assets-src/recipes`, `assets-src/people`, `content/models`, `content/materials` |
-| D. Voxel surface: worn edges, material detail | W3, code in the cloud or on the Mac | Opus 5.6, High | `com.haltnine.voxel` |
+| D. Voxel surface: worn edges, material detail | W3, code in the cloud or on the Mac | Opus 5.6, High | The rest of `com.haltnine.voxel`: meshing, `VoxelLit.shader` and the reader for the baked light |
 | E. Packs | W10 lists them, W4 uses them | Sonnet 5.6, Low for the list | `docs/PACKS.md` |
+
+`docs/ASSET-LICENSES.md` gets rows from several threads. Only add at the end, and never sort it.
 
 Only one thread has the Editor open. W4 has it by default. D and E get it when W4 is between two steps, and the coordinator passes it on.
 
@@ -46,7 +49,9 @@ Everything is a Python recipe that makes the same file again, with a `--check` l
 
 ### C. The room's models (W6)
 
-Turn the stand-ins of the pictures into real recipes and materials: painted boards, picture rail, blotter, Board frame in dull dark blue, trodden snow, frost for the panes, the lit coach and the platform lamp outside. Papers get a bigger, richer drawing with a photograph field and a seal field that the scene can fill from the facts. Passengers get more shape: shoulders, collars, scarves, sleeves and hands, without anything that hints at guilt or at who somebody is in real life. New materials get real density and hardness, because the rules read the same table.
+Turn the stand-ins of the pictures into real recipes and materials: painted boards, picture rail, blotter, Board frame in dull dark blue, trodden snow, frost for the closed panes, the lit coach and the platform lamp outside. Papers get a bigger, richer drawing with a photograph field and a seal field that the scene can fill from the facts. Passengers get more shape: shoulders, collars, scarves, sleeves and hands, without anything that hints at guilt or at who somebody is in real life. New materials get real density and hardness, because the rules read the same table. Each pull request says how many cases the solver settled.
+
+Frost and snow stay off the open half of the window (decision 79). Hats and marks have to be easy to read.
 
 ### D. Voxel surface (W3)
 
@@ -58,14 +63,14 @@ Turn the stand-ins of the pictures into real recipes and materials: painted boar
 
 1. W10 lists every pack that the owner already has: name, what is in it, licence, size, and whether it works with URP on 6000.7. Nothing is bought, claimed or accepted. The list goes to `docs/PACKS.md` without account names or order numbers.
 2. W4 names the slots: `effect.dust`, `effect.stamp`, `surface.wood` and so on. A slot asset in `Assets/Packs/Resources` maps them to pack files. When it is missing, the game uses our own answer, and the build prints which slots are empty.
-3. Effects, shaders, tools and post-processing can be tried right away. Pack models, textures and sounds that players would see or hear wait for the owner's yes to a changed hard rule.
+3. Whatever a player sees or hears from a pack waits for the owner's yes to a changed hard rule, effects and shaders included. For packs under the store licence the owner also decides whether agents may open them at all, because the licence bars use as input for AI programs.
 4. Each pack in use has a row in `docs/ASSET-LICENSES.md`.
 
 ## Phase 1 is polished when
 
-- Booth and plate stand beside their hero frames and an independent reader finds no large gap besides decision 86.
-- Someone who has never seen the game plays a day without help, and their three worst moments of confusion are fixed.
+- Booth and plate stand beside their hero frames in all four layouts. The Reviewer scores them with the visual scorecard, every row is 4 or more, and the only large gaps left are those of decision 86.
+- A fresh Claude thread that knows nothing about the game plays in the terminal without help, and its three worst moments of confusion are fixed. That is no person and no phone, and we say so.
 - The Fable ticket after Phase 1 (Master 19) is answered: is the loop fun, and what is the one change that matters most. That change is made.
-- No open finding of medium or higher in the reviews.
+- No review finding of medium or higher is open. Open means neither fixed nor answered by a decision.
 - All tests and the self-playing Mac build pass on the final commit.
-- What nobody measured is written down, above all the phone.
+- What nobody measured is written down, above all the phone. Gate 1 of the spec, the owner playing a day on the phone and wanting a second one, is still owed (decision 85).
