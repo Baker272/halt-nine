@@ -14,7 +14,7 @@ python3 assets-src/hero out_folder --frame town --size cover
 | `plate` | An X-ray plate with something wrong inside the lining |
 | `town` | The town from above in snow, lamps on, the Quiet past the fence |
 
-Sizes: `inner` is 2504 x 2256 and `cover` is 1080 x 2520.
+Sizes: `inner` is 2504 x 2256 and `cover` is 1080 x 2520. The finished pictures are in `frames`.
 
 ## What is real and what is a stand-in
 
