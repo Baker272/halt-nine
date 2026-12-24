@@ -37,12 +37,6 @@ namespace Halt.Content
         /// <summary>What somebody says to their stamp. It depends on the stamp and never on whether it was right.</summary>
         public TextLine Reaction(Observation now, int personId, Verdict stamp) => Spoken(now, personId, TextTable.KeyOf(stamp), StampTopic);
 
-        /// <summary>
-        /// The Observation gets a number for this with rules version 12, and then this returns it. Until
-        /// then every run starts with the same voices.
-        /// </summary>
-        private static int RunVoiceOf(Observation now) => 0;
-
         private TextLine Says(Observation now, int personId, Fact said) =>
             Spoken(now, personId, TextTable.KeyOf(said.Ref.Field), (int)said.Ref.Field, 0, Filled(SlotFor(said.Ref.Field), said));
 
@@ -58,7 +52,7 @@ namespace Halt.Content
 
         private TextLine Spoken(Observation now, int personId, string about, int topic, int turn = 0, params Slot[] slots)
         {
-            Voice voice = Voice.Of(personId, RunVoiceOf(now));
+            Voice voice = Voice.Of(personId, now.Voice);
             return _table.Line("say." + voice.Manner + "." + about + "." + voice.VersionFor(topic, turn), slots);
         }
     }
