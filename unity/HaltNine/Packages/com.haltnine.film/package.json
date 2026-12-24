@@ -1,0 +1,7 @@
+{
+  "name": "com.haltnine.film",
+  "version": "0.1.0",
+  "displayName": "Halt Nine Film",
+  "description": "What Blender works out for the game ahead of time: baked light, and later short film loops.",
+  "unity": "6000.7"
+}
