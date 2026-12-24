@@ -7,7 +7,7 @@ namespace Halt.Bots.Solver
     /// <summary>What the solver did with one passenger, next to how the game ended the case.</summary>
     public sealed class SolvedCase
     {
-        internal SolvedCase(int day, string bagModelId, IReadOnlyList<Finding> findings, IReadOnlyList<Finding> cited, int spent, Verdict stamp, CaseResult result, LeanReading? lean)
+        internal SolvedCase(int day, string bagModelId, IReadOnlyList<Finding> findings, IReadOnlyList<Finding> cited, int spent, Verdict stamp, CaseResult result, BagReading? bag)
         {
             Day = day;
             BagModelId = bagModelId;
@@ -16,7 +16,7 @@ namespace Halt.Bots.Solver
             Spent = spent;
             Stamp = stamp;
             Result = result;
-            Lean = lean;
+            Bag = bag;
         }
 
         public int Day { get; }
@@ -37,6 +37,6 @@ namespace Halt.Bots.Solver
         public CaseResult Result { get; }
 
         /// <summary>Null when the bag was not both weighed and opened.</summary>
-        public LeanReading? Lean { get; }
+        public BagReading? Bag { get; }
     }
 }

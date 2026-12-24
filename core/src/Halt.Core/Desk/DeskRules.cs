@@ -20,6 +20,7 @@ namespace Halt.Core.Desk
             DeskAllowances allowances,
             PassengerShares shares,
             string panelMaterial,
+            ClothesRules clothes,
             NumberRange belongings,
             NumberRange evidenceValue,
             NumberRange coinValue,
@@ -37,6 +38,7 @@ namespace Halt.Core.Desk
             Allowances = allowances;
             Shares = shares;
             PanelMaterial = panelMaterial;
+            Clothes = clothes;
             Belongings = belongings;
             EvidenceValue = evidenceValue;
             CoinValue = coinValue;
@@ -53,6 +55,8 @@ namespace Halt.Core.Desk
 
         /// <summary>The key of the voxel material that closes off compartments in a bag.</summary>
         public string PanelMaterial { get; }
+
+        public ClothesRules Clothes { get; }
 
         /// <summary>How many things people pack.</summary>
         public NumberRange Belongings { get; }

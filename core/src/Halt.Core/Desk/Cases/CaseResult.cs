@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using Halt.Core.Board;
+using Halt.Core.Desk.Facts;
 using Halt.Core.Serialization;
 
 namespace Halt.Core.Desk.Cases
@@ -8,7 +9,7 @@ namespace Halt.Core.Desk.Cases
     /// <summary>How one case ended, with everything that was wrong in it. This is public because the case is closed.</summary>
     public sealed class CaseResult
     {
-        internal const int SmallestStoredSize = (4 * sizeof(int)) + (4 * sizeof(byte));
+        internal const int SmallestStoredSize = (5 * sizeof(int)) + (4 * sizeof(byte));
 
         internal CaseResult(
             int personId,
@@ -18,7 +19,8 @@ namespace Halt.Core.Desk.Cases
             Verdict rightVerdict,
             bool wasRight,
             IReadOnlyList<Flap> flaps,
-            IReadOnlyList<Tell> tells)
+            IReadOnlyList<Tell> tells,
+            IReadOnlyList<DocumentKind> documents)
         {
             PersonId = personId;
             Name = name;
@@ -28,6 +30,7 @@ namespace Halt.Core.Desk.Cases
             WasRight = wasRight;
             Flaps = flaps;
             Tells = tells;
+            Documents = documents;
         }
 
         public int PersonId { get; }
@@ -50,6 +53,12 @@ namespace Halt.Core.Desk.Cases
 
         /// <summary>Everything that was wrong, found or missed. Empty for clean people.</summary>
         public IReadOnlyList<Tell> Tells { get; }
+
+        /// <summary>
+        /// The papers they had, in the order of the stack. The index of a <see cref="FactRef"/> to a
+        /// paper is its place here, so a text can name it after they have left.
+        /// </summary>
+        public IReadOnlyList<DocumentKind> Documents { get; }
 
         /// <summary>
         /// The tell that made <see cref="RightVerdict"/> right. Show its goods and its rule after a
@@ -90,6 +99,12 @@ namespace Halt.Core.Desk.Cases
             {
                 tell.Write(writer);
             }
+
+            writer.WriteInt(Documents.Count);
+            foreach (DocumentKind document in Documents)
+            {
+                writer.WriteByte((byte)document);
+            }
         }
 
         internal static CaseResult Read(StateReader reader)
@@ -117,8 +132,14 @@ namespace Halt.Core.Desk.Cases
                 tells[i] = Tell.Read(reader);
             }
 
+            var documents = new DocumentKind[reader.ReadCount(sizeof(byte))];
+            for (int i = 0; i < documents.Length; i++)
+            {
+                documents[i] = (DocumentKind)reader.ReadByte();
+            }
+
             return new CaseResult(
-                personId, name, type, verdict == 0 ? (Verdict?)null : (Verdict)verdict, rightVerdict, wasRight, flaps, tells);
+                personId, name, type, verdict == 0 ? (Verdict?)null : (Verdict)verdict, rightVerdict, wasRight, flaps, tells, documents);
         }
     }
 }

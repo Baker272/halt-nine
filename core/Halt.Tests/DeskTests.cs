@@ -228,6 +228,20 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void A_run_keeps_its_voice_and_other_runs_have_others()
+        {
+            GameRules rules = TestRules.Default();
+            Simulation run = AtTheCounter();
+            int voice = run.Observe().Voice;
+            run.Execute(new Weigh());
+            Assert.Equal(voice, run.Observe().Voice);
+            int[] voices = Enumerable.Range(0, 200).Select(seed => Simulation.StartRun((ulong)seed, rules).Observe().Voice).ToArray();
+            Assert.All(voices, v => Assert.InRange(v, 0, 1023));
+            Assert.Equal(voices, Enumerable.Range(0, 200).Select(seed => Simulation.StartRun((ulong)seed, rules).Observe().Voice));
+            Assert.True(voices.Distinct().Count() > 150);
+        }
+
+        [Fact]
         public void Cuts_beside_the_bag_are_refused()
         {
             Simulation run = AtTheCounter();

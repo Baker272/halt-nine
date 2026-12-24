@@ -27,6 +27,7 @@ RollPurpose.VerdictFlaps 202
 RollPurpose.PassengerTypes 203
 RollPurpose.Bulletin 204
 RollPurpose.Names 205
+RollPurpose.Voice 206
 RollPurpose.BoardLever 301
 RollPurpose.BoardReflip 302
 RollPurpose.SealOffer 303

@@ -1,6 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Interface text",
+  "title": "Texts by key",
+  "description": "One file for each topic. A key may only be in one file. {place} is a slot that the game fills, and {Place} fills it with a capital.",
   "type": "object",
-  "additionalProperties": { "type": "string", "minLength": 1 }
+  "propertyNames": { "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$" },
+  "additionalProperties": {
+    "type": "string",
+    "minLength": 1,
+    "pattern": "^([^{}]|\\{[A-Za-z][a-z_]*\\})+$"
+  }
 }

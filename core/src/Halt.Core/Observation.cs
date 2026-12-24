@@ -2,6 +2,7 @@
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Flow;
+using Halt.Core.Randomness;
 using Halt.Core.Rules;
 using Halt.Core.State;
 
@@ -13,8 +14,11 @@ namespace Halt.Core
     /// </summary>
     public sealed class Observation
     {
+        private const int Voices = 1024;
+
         internal Observation(RunState state, GameRules rules)
         {
+            Voice = state.Rolls.For(RollPurpose.Voice, 0, 0).Range(0, Voices);
             Day = state.Flow.Day;
             Circuit = state.Flow.Circuit;
             Phase = state.Flow.Phase;
@@ -22,6 +26,12 @@ namespace Halt.Core
             Flaps = new FlapsView(state.Flaps);
             Board = new BoardView(state, rules);
         }
+
+        /// <summary>
+        /// From 0 to 1023, and the same for the whole run. It only decides who talks in which manner.
+        /// It has a roll of its own, so it says nothing about the cases.
+        /// </summary>
+        public int Voice { get; }
 
         public int Day { get; }
 
