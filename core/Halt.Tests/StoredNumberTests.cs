@@ -36,6 +36,10 @@ namespace Halt.Tests
             Assert.All(commands, c => Assert.True(Enum.IsDefined(typeof(AreaId), (ushort)(c.Number / 100)), c.Name));
         }
 
+        [Fact]
+        public void Every_roll_purpose_belongs_to_an_area() =>
+            Assert.All(Enum.GetValues<RollPurpose>(), p => Assert.True(Enum.IsDefined(typeof(AreaId), (ushort)((int)p / 100)), p.ToString()));
+
         private static IEnumerable<string> Actual()
         {
             foreach (Type type in StoredEnums)

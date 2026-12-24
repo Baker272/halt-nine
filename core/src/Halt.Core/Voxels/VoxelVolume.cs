@@ -14,6 +14,7 @@ namespace Halt.Core.Voxels
         public const int MaxSide = 256;
 
         private readonly byte[] _voxels;
+        private bool _frozen;
 
         public VoxelVolume(int sizeX, int sizeY, int sizeZ)
         {
@@ -43,6 +44,7 @@ namespace Halt.Core.Voxels
                     throw new ArgumentOutOfRangeException(nameof(x), "The voxel is outside the volume.");
                 }
 
+                RequireWritable();
                 _voxels[IndexOf(x, y, z)] = value;
             }
         }
@@ -74,6 +76,10 @@ namespace Halt.Core.Voxels
             return count;
         }
 
+        /// <summary>From now on every change fails. Content uses this, so that no rule can edit a shared model.</summary>
+        public void Freeze() => _frozen = true;
+
+        /// <summary>A copy that can be changed.</summary>
         public VoxelVolume Clone()
         {
             var copy = new VoxelVolume(SizeX, SizeY, SizeZ);
@@ -84,6 +90,7 @@ namespace Halt.Core.Voxels
         /// <summary>Sets every voxel in the box. Filling with <see cref="Air"/> cuts the box out.</summary>
         public void Fill(VoxelBox box, byte material)
         {
+            RequireWritable();
             VoxelBox inside = box.ClippedTo(Bounds);
             for (int z = inside.LowZ; z < inside.HighZ; z++)
             {
@@ -98,6 +105,7 @@ namespace Halt.Core.Voxels
         /// <exception cref="ArgumentException">It does not fit inside this volume.</exception>
         public void Place(VoxelVolume other, int atX, int atY, int atZ)
         {
+            RequireWritable();
             var target = new VoxelBox(atX, atY, atZ, atX + other.SizeX, atY + other.SizeY, atZ + other.SizeZ);
             if (!Bounds.Contains(target))
             {
@@ -188,6 +196,14 @@ namespace Halt.Core.Voxels
             if (!IsSide(size))
             {
                 throw new ArgumentOutOfRangeException(name, "Sides go from 1 to " + MaxSide + ".");
+            }
+        }
+
+        private void RequireWritable()
+        {
+            if (_frozen)
+            {
+                throw new InvalidOperationException("This volume is shared. Change a clone of it.");
             }
         }
 
