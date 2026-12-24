@@ -1,17 +1,8 @@
 #nullable enable
+using Halt.Core.Voxels;
+
 namespace HaltNine.Voxel.Meshing
 {
-    /// <summary>The six directions a face can point. Axis is value / 2, and odd values point the negative way.</summary>
-    public enum FaceDirection : byte
-    {
-        Right = 0,
-        Left = 1,
-        Up = 2,
-        Down = 3,
-        Away = 4,
-        Toward = 5,
-    }
-
     /// <summary>A corner of a face in whole voxel steps, with how open it is to light.</summary>
     public readonly struct VoxelCorner
     {
