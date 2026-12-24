@@ -10,6 +10,9 @@ namespace Halt.Core.Flow
     /// </summary>
     internal sealed class FlowState
     {
+        /// <summary>Raise this whenever <see cref="Write"/> changes, even when the size stays the same.</summary>
+        public const ushort LayoutVersion = 1;
+
         private const int DeepestStack = 8;
 
         private readonly List<Phase> _phases;

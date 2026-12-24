@@ -66,7 +66,7 @@ namespace Halt.Tests
         [Fact]
         public void The_same_roll_can_be_asked_for_again() =>
             Assert.Equal(
-                new Rolls(77).For(RollPurpose.Shop, 3, 1).NextULong(),
-                new Rolls(77).For(RollPurpose.Shop, 3, 1).NextULong());
+                new Rolls(77).For(RollPurpose.CaseSeed, 3, 1).NextULong(),
+                new Rolls(77).For(RollPurpose.CaseSeed, 3, 1).NextULong());
     }
 }

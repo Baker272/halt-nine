@@ -46,17 +46,25 @@ namespace Halt.Core.Saves
                 return true;
             }
 
-            Simulation replay = Simulation.FromSnapshot(Checkpoint, rules);
-            var reader = new StateReader(Commands);
-            for (int i = 0; i < CommandCount; i++)
+            try
             {
-                if (!replay.Execute(Areas.AreaList.ReadCommand(reader)).Accepted)
+                Simulation replay = Simulation.FromSnapshot(Checkpoint, rules);
+                var reader = new StateReader(Commands);
+                for (int i = 0; i < CommandCount; i++)
                 {
-                    return false;
+                    if (!replay.Execute(Areas.AreaList.ReadCommand(reader)).Accepted)
+                    {
+                        return false;
+                    }
                 }
-            }
 
-            return replay.StateHash() == Hash64.Of(Snapshot);
+                reader.ExpectEnd();
+                return replay.StateHash() == Hash64.Of(Snapshot);
+            }
+            catch (DataFormatException)
+            {
+                return false;
+            }
         }
     }
 }

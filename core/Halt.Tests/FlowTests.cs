@@ -45,6 +45,7 @@ namespace Halt.Tests
             PhaseStarted started = run.Execute(new EndDay()).Events.OfType<PhaseStarted>().Single();
             Assert.Equal(2, started.Day);
             Assert.Equal(Phase.Dawn, started.Phase);
+            Assert.Equal(0, run.Observe().Desk.PassengersOnTrain);
         }
 
         [Fact]

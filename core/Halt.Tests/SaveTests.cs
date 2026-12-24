@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Halt.Core;
 using Halt.Core.Desk;
 using Halt.Core.Flow;
 using Halt.Core.Saves;
@@ -103,6 +104,28 @@ namespace Halt.Tests
 
             // After an update a different result is expected, so there is nothing to report.
             Assert.True(save.ReplayMatches(TestRules.With(11, 1, contentHash: 2)));
+        }
+
+        [Fact]
+        public void Broken_command_bytes_are_a_mismatch_and_not_a_crash()
+        {
+            SaveData save = SessionAfter(2).ToSave();
+            foreach (byte[] commands in new[] { save.Commands[..^1], save.Commands.Append((byte)0).ToArray() })
+            {
+                var changed = new SaveData(save.RulesVersion, save.ContentHash, save.Snapshot, save.Checkpoint, save.CommandCount, commands);
+                Assert.False(changed.ReplayMatches(TestRules.Default()));
+            }
+        }
+
+        /// <summary>Until Gate 2 a layout may change without a migration, but never without being noticed.</summary>
+        [Fact]
+        public void A_state_part_with_another_layout_is_refused()
+        {
+            byte[] snapshot = TestRules.AtTheDesk().TakeSnapshot();
+
+            // Seed (8 bytes), number of the first part (2), its length (4), then its layout version.
+            snapshot[14]++;
+            Assert.Throws<DataFormatException>(() => Simulation.FromSnapshot(snapshot, TestRules.Default()));
         }
 
         [Fact]

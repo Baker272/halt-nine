@@ -20,7 +20,7 @@ namespace Halt.Core.Modifiers
     public sealed class Modifier
     {
         /// <param name="sourceId">A content id, so the player can be told what did it.</param>
-        public Modifier(string sourceId, ModifierKind kind, int amount)
+        public Modifier(string sourceId, ModifierKind kind, long amount)
         {
             SourceId = sourceId;
             Kind = kind;
@@ -31,6 +31,6 @@ namespace Halt.Core.Modifiers
 
         public ModifierKind Kind { get; }
 
-        public int Amount { get; }
+        public long Amount { get; }
     }
 }

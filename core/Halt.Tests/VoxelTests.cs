@@ -57,6 +57,18 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void Nothing_can_change_a_shared_model()
+        {
+            VoxelVolume model = new ModelDefinition("model.test", 5, Solid(3, 3, 3, 1), Array.Empty<ModelSpace>()).Volume;
+            Assert.Throws<InvalidOperationException>(() => model[0, 0, 0] = 2);
+            Assert.Throws<InvalidOperationException>(() => model.Fill(model.Bounds, 2));
+            Assert.Throws<InvalidOperationException>(() => model.Place(Solid(1, 1, 1, 2), 0, 0, 0));
+            VoxelVolume copy = model.Clone();
+            copy[0, 0, 0] = 2;
+            Assert.Equal(1, model[0, 0, 0]);
+        }
+
+        [Fact]
         public void Placing_keeps_what_shows_through_the_gaps()
         {
             VoxelVolume bag = Solid(4, 4, 4, 1);

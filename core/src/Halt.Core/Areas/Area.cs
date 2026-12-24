@@ -34,6 +34,15 @@ namespace Halt.Core.Areas
         /// <exception cref="DataFormatException">The number is unknown.</exception>
         public abstract Command ReadCommand(ushort number, StateReader reader);
 
+        /// <summary>
+        /// Checks a loaded state against the content of this build. Every content id in the state
+        /// must still exist, because a missing one would otherwise fail in the middle of a command.
+        /// </summary>
+        /// <exception cref="DataFormatException">The state needs something that is gone.</exception>
+        public virtual void CheckLoaded(RunState state, GameRules rules)
+        {
+        }
+
         /// <summary>Called for every area each time a phase starts, in area order.</summary>
         public virtual void PhaseStarted(Phase phase, RunState state, GameRules rules, List<GameEvent> events)
         {

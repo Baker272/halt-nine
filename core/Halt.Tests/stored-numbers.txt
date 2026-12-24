@@ -18,11 +18,7 @@ Suit.Body 3
 Suit.Word 4
 Suit.Coin 5
 Suit.Soot 6
-RollPurpose.Cases 1
-RollPurpose.Board 2
-RollPurpose.Shop 3
-RollPurpose.Events 4
-RollPurpose.Names 5
+RollPurpose.CaseSeed 201
 OpenPlatform 101
 EndDay 102
 CallNextPassenger 201

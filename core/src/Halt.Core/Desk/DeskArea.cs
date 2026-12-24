@@ -20,6 +20,12 @@ namespace Halt.Core.Desk
 
         public override void PhaseStarted(Phase phase, RunState state, GameRules rules, List<GameEvent> events)
         {
+            if (phase == Phase.Dawn)
+            {
+                // Yesterday's train is gone.
+                state.Desk.Clear();
+            }
+
             if (phase != Phase.Train)
             {
                 return;
@@ -30,13 +36,12 @@ namespace Halt.Core.Desk
             var seeds = new ulong[rules.Desk.PassengersOnDay(day)];
             for (int i = 0; i < seeds.Length; i++)
             {
-                seeds[i] = state.Rolls.For(RollPurpose.Cases, day, i).NextULong();
+                seeds[i] = state.Rolls.For(RollPurpose.CaseSeed, day, i).NextULong();
             }
 
             state.Desk.CaseSeeds = seeds;
-            state.Desk.PassengersCalled = 0;
-            state.Desk.Pressure = Queries.Resolve(
-                Query.TrainPressure, checked(seeds.Length * rules.Desk.PressurePerPassenger), state, rules).Value;
+            state.Desk.Pressure = (int)Queries.Resolve(
+                new Query(QueryKind.TrainPressure), (long)seeds.Length * rules.Desk.PressurePerPassenger, state, rules).Value;
         }
 
         public override Rejection Check(RunState state, GameRules rules, Command command)
