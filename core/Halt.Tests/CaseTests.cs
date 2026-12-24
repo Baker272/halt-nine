@@ -256,6 +256,23 @@ namespace Halt.Tests
             Assert.NotEqual(names.Of(1), new NameList(new Rolls(4), Rules.World.People).Of(1));
         }
 
+        /// <summary>Grace runs over the end of a month and could run over the end of a year.</summary>
+        [Fact]
+        public void The_rulebook_says_how_to_count_dates()
+        {
+            IReadOnlyList<Fact> rulebook = RulebookOf(0);
+            int month = rulebook.Single(l => l.Ref.Field == FactField.DaysPerMonth).Value.Number;
+            int year = month * rulebook.Single(l => l.Ref.Field == FactField.MonthsPerYear).Value.Number;
+            for (int date = Calendar.DateOfDay(1); date < Calendar.DateOfDay(1) + year; date++)
+            {
+                Assert.Equal(Calendar.DayOfMonth(date), Calendar.DayOfMonth(date + month));
+                Assert.Equal((Calendar.MonthOf(date) % 12) + 1, Calendar.MonthOf(date + month));
+                Assert.Equal(
+                    (Calendar.YearOf(date) + 1, Calendar.MonthOf(date), Calendar.DayOfMonth(date)),
+                    (Calendar.YearOf(date + year), Calendar.MonthOf(date + year), Calendar.DayOfMonth(date + year)));
+            }
+        }
+
         [Fact]
         public void The_order_of_the_stamps_comes_from_the_rulebook()
         {
