@@ -24,6 +24,12 @@ namespace Halt.Core.Desk.Cases
         private const int LongestValidity = 720;
         private const int LongestSlipValidity = 60;
 
+        /// <summary>Everyone guilty has to give themselves away twice. Smugglers do it with the goods.</summary>
+        private const int FewestTells = 2;
+
+        /// <summary>One in this many has a third thing wrong, so that two finds never prove that this was all.</summary>
+        private const int OneInHasAThird = 4;
+
         /// <summary>Waybills are written in round numbers.</summary>
         private const int WaybillStep = 50;
 
@@ -37,18 +43,21 @@ namespace Halt.Core.Desk.Cases
             switch (type)
             {
                 case PassengerType.PaperFault:
-                    PaperFaults.Plant(draft, today, needsSlip, random, rules);
+                    PaperFaults.Plant(draft, RollTells(random), today, needsSlip, random, rules);
                     break;
                 case PassengerType.Smuggler:
-                    Smuggling.Plant(draft, random, rules);
+                    Smuggling.Plant(draft, today, needsSlip, random, rules);
                     break;
                 case PassengerType.Liar:
-                    Lies.Plant(draft, random, rules);
+                    Lies.Plant(draft, RollTells(random), random, rules);
                     break;
             }
 
             return draft;
         }
+
+        /// <summary>True for one in four.</summary>
+        public static bool RollExtraTell(RandomStream random) => random.Range(0, OneInHasAThird) == 0;
 
         public static bool IsRequired(DocumentKind kind, Inspection bulletin) =>
             bulletin.LineWith(FactField.RequiredDocument, FactValue.Of(FactKind.Document, (int)kind)) != null;
@@ -85,6 +94,8 @@ namespace Halt.Core.Desk.Cases
             BagInterior interior = rules.EmptyBag(draft.BagModelId);
             return BagContents.MomentOf(interior, draft.Items, rules).Grams(interior.Model.VoxelMillimetres);
         }
+
+        private static int RollTells(RandomStream random) => RollExtraTell(random) ? FewestTells + 1 : FewestTells;
 
         private static CaseDraft BuildHonest(PassengerType type, int today, bool needsSlip, RandomStream random, GameRules rules)
         {

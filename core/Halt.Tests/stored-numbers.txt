@@ -71,6 +71,7 @@ TellKind.WrongStay 40
 TellKind.WrongLandmark 41
 TellKind.WrongOrigin 42
 TellKind.WrongPurpose 43
+TellKind.WrongDestination 44
 DocumentKind.Passport 1
 DocumentKind.TransitCard 2
 DocumentKind.WorkOrder 3
