@@ -88,6 +88,17 @@ namespace HaltNine.Voxel.Tests
         }
 
         [Test]
+        public void TheBoothsOwnLightLoads()
+        {
+            using BakedLight? booth = BakedLight.Load("HaltLight/booth");
+            Assert.That(booth, Is.Not.Null);
+            Vector3 onDesk = booth!.Sample(BakedLight.Layer.Lamp, new Vector3(0.3f, 0f, -0.1f), Vector3.up);
+            Vector3 farWall = booth.Sample(BakedLight.Layer.Lamp, new Vector3(-1.5f, 1.5f, 0.2f), Vector3.back);
+            Assert.That(onDesk.magnitude + farWall.magnitude, Is.GreaterThan(0f));
+            Assert.That(BakedLight.Load("HaltLight/nothing"), Is.Null);
+        }
+
+        [Test]
         public void DamagedFilesAreRefused()
         {
             string header = File.ReadAllText(Path.GetFullPath(Example + ".json"));

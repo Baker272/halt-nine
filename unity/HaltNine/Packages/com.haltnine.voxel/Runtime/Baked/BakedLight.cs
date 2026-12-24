@@ -103,6 +103,29 @@ namespace HaltNine.Voxel.Baked
             }
         }
 
+        /// <summary>Reads both files from a Resources folder, where they share one name. Null when they are not there.</summary>
+        /// <param name="path">Such as HaltLight/booth.</param>
+        public static BakedLight? Load(string path)
+        {
+            TextAsset? header = null;
+            TextAsset? data = null;
+            foreach (TextAsset asset in Resources.LoadAll<TextAsset>(path))
+            {
+                // Resources knows no file endings. Only the header is a text that names its version.
+                byte[] bytes = asset.bytes;
+                if (System.Text.Encoding.ASCII.GetString(bytes, 0, Math.Min(64, bytes.Length)).Contains("\"version\""))
+                {
+                    header = asset;
+                }
+                else
+                {
+                    data = asset;
+                }
+            }
+
+            return header != null && data != null ? Read(header.text, data.bytes) : null;
+        }
+
         /// <summary>
         /// Lights every voxel thing with this from now on. Turn the window light and nothing else off
         /// while it is shown, because the cold light is already in here.
