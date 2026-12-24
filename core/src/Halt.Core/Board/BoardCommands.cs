@@ -123,4 +123,22 @@ namespace Halt.Core.Board
 
         internal override ushort Number => StoredNumber;
     }
+
+    /// <summary>At Dawn: takes one of the seals on offer and puts it at the right end of the rack.</summary>
+    public sealed class TakeSeal : Command
+    {
+        internal const ushort StoredNumber = 309;
+
+        /// <param name="index">The place in <see cref="BoardView.Offer"/>.</param>
+        public TakeSeal(int index)
+        {
+            Index = index;
+        }
+
+        public int Index { get; }
+
+        internal override ushort Number => StoredNumber;
+
+        internal override void WriteFields(StateWriter writer) => writer.WriteInt(Index);
+    }
 }

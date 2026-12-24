@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Globalization;
+using System.Numerics;
 
 namespace Halt.Core.Board
 {
@@ -33,6 +34,17 @@ namespace Halt.Core.Board
             }
 
             return new Score(weight != 0 && proof > Ceiling / weight ? Ceiling : proof * weight);
+        }
+
+        /// <summary>Multiplies by a factor in thousandths and rounds down.</summary>
+        public Score Times(long thousandths)
+        {
+            if (thousandths < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(thousandths), "A score is never negative.");
+            }
+
+            return new Score((long)BigInteger.Min(Ceiling, (BigInteger)_value * thousandths / 1000));
         }
 
         public static Score operator +(Score left, Score right) => new Score(Math.Min(left._value + right._value, Ceiling));

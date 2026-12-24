@@ -117,4 +117,14 @@ namespace Halt.Core.Board
         /// <summary>The flap that is now in the pool.</summary>
         public Flap Flap { get; }
     }
+
+    public sealed class SealTaken : GameEvent
+    {
+        public SealTaken(string sealId)
+        {
+            SealId = sealId;
+        }
+
+        public string SealId { get; }
+    }
 }

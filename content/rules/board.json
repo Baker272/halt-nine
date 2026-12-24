@@ -3,6 +3,8 @@
   "reflips_per_pull": 2,
   "pins_per_pull": 3,
   "true_suit_bonus": 2,
+  "seals_offered": 3,
+  "rack_slots": 5,
   "duty_by_circuit": [800, 3600, 13000, 42000, 95000, 160000],
   "duty_by_day_of_circuit": [1000, 1400, 2000],
   "patterns": [

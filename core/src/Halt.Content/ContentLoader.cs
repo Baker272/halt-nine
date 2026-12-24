@@ -165,7 +165,10 @@ namespace Halt.Content
             var effects = new List<SealEffect>();
             foreach (ObjectReader effect in reader.Objects("effects"))
             {
-                effects.Add(ReadEffect(effect));
+                if (SealEffectReader.Read(effect) is { } known)
+                {
+                    effects.Add(known);
+                }
             }
 
             string? unlock = reader.OptionalText("unlock");
@@ -176,17 +179,6 @@ namespace Halt.Content
 
         private static string IdFor(string path, string folder, string prefix) =>
             prefix + path.Substring(folder.Length, path.Length - folder.Length - JsonEnding.Length);
-
-        private static SealEffect ReadEffect(ObjectReader reader)
-        {
-            string pass = reader.Choice("pass", "add_proof", "add_weight", "multiply");
-            string per = reader.Choice("per", "pull", "pattern", "flap");
-            string? pattern = reader.OptionalChoice("pattern", BoardRulesReader.PatternNames);
-            string? suit = reader.OptionalChoice("suit", "paper", "goods", "body", "word", "coin", "soot");
-            int amount = reader.Number("amount", 1, 100000);
-            reader.Finish();
-            return new SealEffect(pass, per, pattern, suit, amount);
-        }
 
         /// <summary>Covers everything except interface text, which cannot change a run.</summary>
         private static ulong HashRules(List<string> sortedPaths, IReadOnlyDictionary<string, byte[]> files)

@@ -16,6 +16,9 @@ namespace Halt.Core.Randomness
 
         /// <summary>The flaps of each re-flip. The index holds the pull and the re-flip.</summary>
         BoardReflip = 302,
+
+        /// <summary>The seals on offer at Dawn. There is one offer a day, so the index is 0.</summary>
+        SealOffer = 303,
     }
 
     /// <summary>

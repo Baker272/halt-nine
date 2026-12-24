@@ -1,0 +1,12 @@
+{
+  "id": "seal.rubber_stamp",
+  "name": "Rubber Stamp",
+  "text": "+1 Weight for each pattern.",
+  "price": 6,
+  "rarity": "uncommon",
+  "effects": [
+    { "kind": "weight_per_pattern", "weight": 1 }
+  ],
+  "unlock": null,
+  "tested": true
+}

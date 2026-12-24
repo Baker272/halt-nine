@@ -18,11 +18,13 @@ namespace Halt.Content
             int reflips = reader.Number("reflips_per_pull", 0, 20);
             int pins = reader.Number("pins_per_pull", 0, BoardGrid.Cells);
             int bonus = reader.Number("true_suit_bonus", 0, 1000);
+            int offered = reader.Number("seals_offered", 0, 10);
+            int slots = reader.Number("rack_slots", 0, 20);
             IReadOnlyList<int> byCircuit = reader.Numbers("duty_by_circuit", RunLayout.Circuits, 1, 100000000);
             IReadOnlyList<int> byDay = reader.Numbers("duty_by_day_of_circuit", RunLayout.DaysPerCircuit, 1000, 10000);
             PatternValue[] patterns = ReadPatterns(reader);
             reader.Finish();
-            return new BoardRules(pulls, reflips, pins, bonus, byCircuit, byDay, patterns);
+            return new BoardRules(pulls, reflips, pins, bonus, offered, slots, byCircuit, byDay, patterns);
         }
 
         private static PatternValue[] ReadPatterns(ObjectReader reader)

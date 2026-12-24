@@ -34,11 +34,13 @@ namespace Halt.Core.Board
             int reflipsPerPull,
             int pinsPerPull,
             int trueSuitBonus,
+            int sealsOffered,
+            int rackSlots,
             IReadOnlyList<int> dutyByCircuit,
             IReadOnlyList<int> dutyByDayOfCircuit,
             IReadOnlyList<PatternValue> patterns)
         {
-            if (pullsPerTrain < 1 || reflipsPerPull < 0 || pinsPerPull < 0 || trueSuitBonus < 0)
+            if (pullsPerTrain < 1 || reflipsPerPull < 0 || pinsPerPull < 0 || trueSuitBonus < 0 || sealsOffered < 0 || rackSlots < 0)
             {
                 throw new ArgumentException("The Board has impossible numbers.");
             }
@@ -47,6 +49,8 @@ namespace Halt.Core.Board
             ReflipsPerPull = reflipsPerPull;
             PinsPerPull = pinsPerPull;
             TrueSuitBonus = trueSuitBonus;
+            SealsOffered = sealsOffered;
+            RackSlots = rackSlots;
             _dutyByCircuit = CopyPositive(dutyByCircuit, RunLayout.Circuits, nameof(dutyByCircuit));
             _dutyByDayOfCircuit = CopyPositive(dutyByDayOfCircuit, RunLayout.DaysPerCircuit, nameof(dutyByDayOfCircuit));
             if (patterns.Count != (int)PatternKind.Crossing)
@@ -69,6 +73,12 @@ namespace Halt.Core.Board
 
         /// <summary>Added to the value of Evidence that is filed under its true suit.</summary>
         public int TrueSuitBonus { get; }
+
+        /// <summary>How many seals the player can choose from at Dawn.</summary>
+        public int SealsOffered { get; }
+
+        /// <summary>How many seals fit on the rack.</summary>
+        public int RackSlots { get; }
 
         public PatternValue ValueOf(PatternKind kind) => _patterns[(int)kind - 1];
 

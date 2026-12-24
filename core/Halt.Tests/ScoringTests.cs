@@ -98,7 +98,7 @@ namespace Halt.Tests
                     board[cell] = new CellFlap(flap, false);
                 }
 
-                ScoreSheet sheet = Scoring.Score(board, rules);
+                ScoreSheet sheet = Scoring.Score(board, Array.Empty<SealDefinition>(), new ScoreContext(rules, 1));
                 long proof = 0;
                 long weight = 0;
                 foreach (ScoreStep step in sheet.Steps)
@@ -163,17 +163,18 @@ namespace Halt.Tests
             .Select(s => s.Pattern + " " + string.Join(" ", s.Cells));
 
         private static ScoreSheet ScoreOf(string board) => Scoring.Score(
-            board.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(ReadCell).ToArray(), TestRules.Board());
+            board.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(ReadCell).ToArray(), Array.Empty<SealDefinition>(), new ScoreContext(TestRules.Board(), 1));
 
-        private static CellFlap ReadCell(string text)
+        internal static CellFlap ReadCell(string text)
         {
-            Flap? flap = text switch
+            // A "!" at the end means pinned.
+            Flap? flap = text.TrimEnd('!') switch
             {
                 "--" => null,
                 "**" => Flap.Soot,
                 _ => new Flap((Suit)("PGBWC".IndexOf(text[0]) + 1), text[1] - '0'),
             };
-            return new CellFlap(flap, false);
+            return new CellFlap(flap, text.EndsWith('!'));
         }
     }
 }

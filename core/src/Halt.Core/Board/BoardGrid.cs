@@ -10,6 +10,8 @@ namespace Halt.Core.Board
 
         public static int CellAt(int row, int column) => (row * Columns) + column;
 
+        public static int RowOf(int cell) => cell / Columns;
+
         public static bool IsCell(int cell) => cell >= 0 && cell < Cells;
     }
 }

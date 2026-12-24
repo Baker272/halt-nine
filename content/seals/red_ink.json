@@ -1,0 +1,12 @@
+{
+  "id": "seal.red_ink",
+  "name": "Red Ink",
+  "text": "+4 Weight for each Trio.",
+  "price": 5,
+  "rarity": "common",
+  "effects": [
+    { "kind": "weight_per_pattern", "pattern": "trio", "weight": 4 }
+  ],
+  "unlock": null,
+  "tested": true
+}

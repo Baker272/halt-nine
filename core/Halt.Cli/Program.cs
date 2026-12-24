@@ -103,6 +103,11 @@ namespace Halt.Cli
             Console.WriteLine();
             Console.WriteLine("Day " + now.Day + ", " + now.Phase + ". " + now.Desk.PassengersCalled + " of " +
                 now.Desk.PassengersOnTrain + " passengers called, " + now.Desk.Pressure + " Pressure.");
+            if (now.Phase == Phase.Dawn)
+            {
+                BoardConsole.ShowOffer(now.Board);
+            }
+
             if (now.Phase == Phase.Board)
             {
                 BoardConsole.Show(now);

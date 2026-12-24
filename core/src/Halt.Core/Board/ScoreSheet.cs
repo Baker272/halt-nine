@@ -7,8 +7,8 @@ namespace Halt.Core.Board
     /// <summary>A score with every step that led to it. The count-up, the maths panel and the bots all read this.</summary>
     public sealed class ScoreSheet
     {
-        // Kind, pattern, cell count, Proof, Weight and both running numbers.
-        private const int SmallestStep = (2 * sizeof(byte)) + (3 * sizeof(int)) + (2 * sizeof(long));
+        // Kind, pattern, the lengths of the seal id and the cells, and six numbers.
+        private const int SmallestStep = (2 * sizeof(byte)) + (2 * sizeof(int)) + (6 * sizeof(long));
 
         /// <param name="steps">At least one.</param>
         internal ScoreSheet(IReadOnlyList<ScoreStep> steps)

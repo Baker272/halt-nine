@@ -1,0 +1,12 @@
+{
+  "id": "seal.evidence_locker",
+  "name": "Evidence Locker",
+  "text": "Each time a pinned flap scores, it adds its value 2 more times.",
+  "price": 7,
+  "rarity": "rare",
+  "effects": [
+    { "kind": "pinned_value_again", "times": 2 }
+  ],
+  "unlock": null,
+  "tested": true
+}

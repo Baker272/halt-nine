@@ -36,6 +36,8 @@ namespace Halt.Core.Board
         {
             BoardState board = state.Board;
             Stage = board.Stage;
+            Rack = BoardArea.SealsWith(board.Rack, rules);
+            Offer = BoardArea.SealsWith(board.Offer, rules);
             bool notOpenedYet = state.Flow.Phase == Phase.Dawn || state.Flow.Phase == Phase.Train;
             Duty = notOpenedYet ? BoardArea.DutyToday(state, rules) : board.Duty;
             Total = board.Total;
@@ -52,10 +54,16 @@ namespace Halt.Core.Board
             }
 
             Cells = cells;
-            Preview = Stage == BoardStage.Flipping ? Scoring.Score(shown, rules.Board) : null;
+            Preview = Stage == BoardStage.Flipping ? Scoring.Score(shown, Rack, new ScoreContext(rules.Board, board.Results.Count + 1)) : null;
         }
 
         public BoardStage Stage { get; }
+
+        /// <summary>The player's seals from left to right.</summary>
+        public IReadOnlyList<SealDefinition> Rack { get; }
+
+        /// <summary>The seals to choose from. Empty unless it is Dawn, none has been taken and the rack has room.</summary>
+        public IReadOnlyList<SealDefinition> Offer { get; }
 
         /// <summary>What today's pulls have to reach together. Known from Dawn on.</summary>
         public long Duty { get; }

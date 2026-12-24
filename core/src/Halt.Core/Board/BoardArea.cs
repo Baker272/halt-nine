@@ -35,6 +35,32 @@ namespace Halt.Core.Board
 
         public static bool CanFileUnder(Suit suit) => suit >= Suit.Paper && suit <= Suit.Coin;
 
+        /// <exception cref="InvalidOperationException">An id is unknown. <see cref="CheckLoaded"/> keeps that out.</exception>
+        public static IReadOnlyList<SealDefinition> SealsWith(IReadOnlyList<string> ids, GameRules rules)
+        {
+            var seals = new SealDefinition[ids.Count];
+            for (int i = 0; i < seals.Length; i++)
+            {
+                seals[i] = FindSeal(ids[i], rules) ?? throw new InvalidOperationException("There is no seal " + ids[i] + ".");
+            }
+
+            return seals;
+        }
+
+        public override void CheckLoaded(RunState state, GameRules rules)
+        {
+            foreach (List<string> ids in new[] { state.Board.Rack, state.Board.Offer })
+            {
+                foreach (string id in ids)
+                {
+                    if (FindSeal(id, rules) == null)
+                    {
+                        throw new DataFormatException("The seal " + id + " no longer exists.");
+                    }
+                }
+            }
+        }
+
         public override void PhaseStarted(Phase phase, RunState state, GameRules rules, List<GameEvent> events)
         {
             switch (phase)
@@ -42,6 +68,10 @@ namespace Halt.Core.Board
                 case Phase.Dawn:
                     state.Board.Results.Clear();
                     state.Board.Duty = 0;
+                    OfferSeals(state, rules);
+                    break;
+                case Phase.Train:
+                    state.Board.Offer.Clear();
                     break;
                 case Phase.Board:
                     state.Board.Duty = DutyToday(state, rules);
@@ -54,6 +84,12 @@ namespace Halt.Core.Board
         public override Rejection Check(RunState state, GameRules rules, Command command)
         {
             BoardState board = state.Board;
+            if (command is TakeSeal take)
+            {
+                return state.Flow.Phase != Phase.Dawn ? Rejection.NotInThisPhase
+                    : take.Index < 0 || take.Index >= board.Offer.Count ? Rejection.NotOnOffer : Rejection.None;
+            }
+
             if (board.Stage == BoardStage.Idle)
             {
                 return Rejection.NotInThisPhase;
@@ -122,6 +158,12 @@ namespace Halt.Core.Board
                 case LeaveBoard _:
                     Leave(state, rules, events);
                     break;
+                case TakeSeal take:
+                    string sealId = board.Offer[take.Index];
+                    board.Rack.Add(sealId);
+                    board.Offer.Clear();
+                    events.Add(new SealTaken(sealId));
+                    break;
             }
         }
 
@@ -129,6 +171,11 @@ namespace Halt.Core.Board
         public override void AddLegal(RunState state, GameRules rules, List<Command> legal)
         {
             var candidates = new List<Command> { new PullLever(), new Reflip(), new ScoreBoard(), new LeaveBoard() };
+            for (int i = 0; i < state.Board.Offer.Count; i++)
+            {
+                candidates.Add(new TakeSeal(i));
+            }
+
             int firstFree = Array.FindIndex(state.Board.Cells, cell => cell.IsEmpty);
             for (int i = 0; i < state.Flaps.Evidence.Count; i++)
             {
@@ -161,8 +208,50 @@ namespace Halt.Core.Board
             ScoreBoard.StoredNumber => new ScoreBoard(),
             FileIntoPool.StoredNumber => new FileIntoPool(reader.ReadInt()),
             LeaveBoard.StoredNumber => new LeaveBoard(),
+            TakeSeal.StoredNumber => new TakeSeal(reader.ReadInt()),
             _ => throw new DataFormatException("Unknown command number " + number + "."),
         };
+
+        private static SealDefinition? FindSeal(string id, GameRules rules)
+        {
+            foreach (SealDefinition seal in rules.Seals)
+            {
+                if (seal.Id == id)
+                {
+                    return seal;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Picks from the seals the player does not have. A full rack gets no offer.</summary>
+        private static void OfferSeals(RunState state, GameRules rules)
+        {
+            BoardState board = state.Board;
+            board.Offer.Clear();
+            if (board.Rack.Count >= rules.Board.RackSlots)
+            {
+                return;
+            }
+
+            var missing = new List<string>();
+            foreach (SealDefinition seal in rules.Seals)
+            {
+                if (!board.Rack.Contains(seal.Id))
+                {
+                    missing.Add(seal.Id);
+                }
+            }
+
+            RandomStream luck = state.Rolls.For(RollPurpose.SealOffer, state.Flow.Day, 0);
+            while (missing.Count > 0 && board.Offer.Count < rules.Board.SealsOffered)
+            {
+                int pick = luck.Range(0, missing.Count);
+                board.Offer.Add(missing[pick]);
+                missing.RemoveAt(pick);
+            }
+        }
 
         private static BoardStage StageFor(Command command)
         {
@@ -307,7 +396,8 @@ namespace Halt.Core.Board
         {
             BoardState board = state.Board;
             CellFlap[] shown = board.Show(state.Flaps, rules.Board);
-            var result = new PullResult(shown, Scoring.Score(shown, rules.Board));
+            var context = new ScoreContext(rules.Board, board.Results.Count + 1);
+            var result = new PullResult(shown, Scoring.Score(shown, SealsWith(board.Rack, rules), context));
             board.Results.Add(result);
 
             for (int i = state.Flaps.Evidence.Count - 1; i >= 0; i--)
