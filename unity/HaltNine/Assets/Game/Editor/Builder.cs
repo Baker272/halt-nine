@@ -49,6 +49,7 @@ namespace HaltNine.Editor
                 locationPathName = Path.Combine(folder, fileName),
                 target = target,
                 options = BuildOptions.StrictMode,
+                extraScriptingDefines = Environment.GetEnvironmentVariable("HALT_PLAY_LOG") == "1" ? new[] { "HALT_PLAY_LOG" } : Array.Empty<string>(),
             });
             if (report.summary.result != BuildResult.Succeeded)
             {

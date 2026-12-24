@@ -28,6 +28,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      - name: No private paths
+        run: python tools/check_private.py
       - name: Core tests
         run: dotnet test core/HaltNine.sln
       - name: Same run check

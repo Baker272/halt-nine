@@ -510,7 +510,7 @@ namespace HaltNine.Booth
             BuildDesk();
             BuildLight();
 
-            BuildWindow();
+            _shelf.Stand("booth_window", transform, new Vector3(-0.5f, 0.06f, 0.335f));
             _shelf.PutRig("rig.booth_clock", transform, new Vector3(0.13f, 0.66f, 0.28f));
             _lamp = _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
             _shelf.Stand("booth_tray", transform, new Vector3(0.93f, 0f, -0.26f));
@@ -646,18 +646,6 @@ namespace HaltNine.Booth
             Light bulb = AddLamp("Lamp Bulb", Vector3.zero, Lamplight, 0.22f, 0.8f);
             bulb.transform.SetParent(_lamp.Joint("shade").transform, false);
             bulb.transform.localPosition = new Vector3(0f, -0.1f, -0.03f);
-        }
-
-        /// <summary>
-        /// The window with its right half slid open, because people speak through it and their face has
-        /// to be free. The sash that is missing stands behind the left half.
-        /// </summary>
-        private void BuildWindow()
-        {
-            ModelDefinition model = _shelf.Model("booth_window");
-            VoxelVolume window = model.Volume.Clone();
-            window.Fill(new VoxelBox(105, 17, 5, 186, 146, 12), VoxelVolume.Air);
-            _shelf.Put("Window", window, model.VoxelMillimetres, new Vector3(window.SizeX / 2f, 0f, window.SizeZ / 2f), transform, new Vector3(-0.5f, 0.06f, 0.335f));
         }
 
         private void MoveStrike(float seconds)

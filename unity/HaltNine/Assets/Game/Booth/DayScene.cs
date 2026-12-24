@@ -26,7 +26,7 @@ namespace HaltNine.Booth
     /// into commands, and what the Observation says afterwards is drawn. Events only choose what to
     /// open next.
     /// </summary>
-    public sealed class DayScene : MonoBehaviour, IDesk
+    public sealed partial class DayScene : MonoBehaviour, IDesk
     {
         private const float StampSteadyAfter = 0.35f;
 
@@ -45,7 +45,6 @@ namespace HaltNine.Booth
         private Shot _framedShot;
         private float _framedAspect;
         private StepLoop _steps = null!;
-        private PlayLog _log = null!;
         private Shows _shows = null!;
         private Foley _foley = null!;
         private StageTouch _touch = null!;
@@ -173,7 +172,7 @@ namespace HaltNine.Booth
                 }
             }
 
-            _log.Note(command.GetType().Name + " to new picture", watch);
+            LogWork(command.GetType().Name + " to new picture", watch);
             SaveView();
             return result;
         }
@@ -236,7 +235,7 @@ namespace HaltNine.Booth
             }
 
             View = ViewState.From(_run.ViewData, Now);
-            _log = new PlayLog(Application.persistentDataPath);
+            StartLog();
             _booth = BoothSet.Create(_shelf, steps, transform);
             _camera = new BoothCamera(boothCamera);
             _booth.Shaken += _camera.Shake;
@@ -274,7 +273,7 @@ namespace HaltNine.Booth
         private void Update()
         {
             FitScreen();
-            _log.Tick(_shape);
+            LogFrame();
             _camera.Tick(Time.deltaTime);
             FrameBooth(atOnce: false);
             ReadKeys();
@@ -294,7 +293,7 @@ namespace HaltNine.Booth
         {
             if (paused && _run != null)
             {
-                _log.Write();
+                WriteLog();
                 SaveView();
             }
         }
@@ -385,6 +384,15 @@ namespace HaltNine.Booth
             }
         }
 
+        // Only builds with HALT_PLAY_LOG have a body for these. In all others the calls are not even compiled.
+        partial void StartLog();
+
+        partial void LogFrame();
+
+        partial void LogWork(string work, System.Diagnostics.Stopwatch watch);
+
+        partial void WriteLog();
+
         private bool EndShow()
         {
             bool wasRunning = _shows.IsRunning;
@@ -399,7 +407,7 @@ namespace HaltNine.Booth
             _steps.SettleNow();
             if (wasMoving)
             {
-                _log.Note("SettleNow with " + _booth.Pieces.InUse.Count() + " pieces", watch);
+                LogWork("SettleNow with " + _booth.Pieces.InUse.Count() + " pieces", watch);
             }
         }
 
