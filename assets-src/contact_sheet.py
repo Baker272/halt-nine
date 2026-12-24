@@ -133,7 +133,7 @@ def render(recipe, name, target):
     scene.cycles.use_denoising = True
     scene.render.resolution_x, scene.render.resolution_y = TILE
     scene.view_settings.view_transform = "AgX"
-    scene.view_settings.exposure = 0.7
+    scene.view_settings.exposure = 1.0
     _, size = make_object(name, recipe.build(), recipe.VOXEL_MM, make_materials())
     set_stage(size)
     scene.render.filepath = str(target)
