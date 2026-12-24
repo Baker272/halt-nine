@@ -42,6 +42,11 @@ namespace Halt.Content
                 {
                     lines.Add(_table.Line("bulletin.medical_slip", Filled("paper", line)));
                 }
+                else if (line.Ref.Field == FactField.RequiredDocument && line.Value.Number == (int)DocumentKind.FreightWaybill && now.Options.IsFirstRun && now.Day == 2)
+                {
+                    // The first day of a first run goes without it, so somebody has to say that it is new.
+                    lines.Add(_table.Line("bulletin.waybill", Filled("paper", line)));
+                }
             }
 
             if (now.Day == 1)

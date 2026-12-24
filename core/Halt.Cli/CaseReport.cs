@@ -23,15 +23,32 @@ namespace Halt.Cli
         public static bool Print(GameRules rules, int cases)
         {
             FairnessAudit audit = FairnessAudit.Run(rules, cases);
-            Console.WriteLine(audit.Sensible.Count + " cases. The solver stamped " + audit.Sensible.Count(c => c.Result.WasRight) +
-                " right when it stopped as soon as it was sure, and " + audit.Thorough.Count(c => c.Result.WasRight) + " when it looked at everything.");
-            Console.WriteLine();
+            PrintSummary(audit);
             PrintTypes(audit);
             PrintTells(audit);
             PrintBags(audit);
             PrintBalance(rules, cases / BalanceShare);
             PrintDisagreements(audit.Disagreements);
             return audit.Disagreements.Count == 0;
+        }
+
+        /// <summary>The same for the first day of first runs, which has a cast of its own.</summary>
+        /// <returns>False when any case breaks the Fairness Contract.</returns>
+        public static bool PrintFirstDays(GameRules rules, int days)
+        {
+            FairnessAudit audit = FairnessAudit.RunFirstDays(rules, days);
+            PrintSummary(audit);
+            PrintTypes(audit);
+            PrintTells(audit);
+            PrintDisagreements(audit.Disagreements);
+            return audit.Disagreements.Count == 0;
+        }
+
+        private static void PrintSummary(FairnessAudit audit)
+        {
+            Console.WriteLine(audit.Sensible.Count + " cases. The solver stamped " + audit.Sensible.Count(c => c.Result.WasRight) +
+                " right when it stopped as soon as it was sure, and " + audit.Thorough.Count(c => c.Result.WasRight) + " when it looked at everything.");
+            Console.WriteLine();
         }
 
         private static void PrintTypes(FairnessAudit audit)

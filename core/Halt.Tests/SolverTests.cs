@@ -38,6 +38,14 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void The_solver_settles_every_first_day_of_a_first_run()
+        {
+            FairnessAudit first = FairnessAudit.RunFirstDays(RealContent.Rules, 1_000);
+            Assert.Equal(4_000, first.Sensible.Count);
+            Assert.True(first.Disagreements.Count == 0, string.Join("\n", first.Disagreements.Take(20)));
+        }
+
+        [Fact]
         public void Every_kind_of_passenger_and_tell_was_there()
         {
             Assert.True(_audit.Sensible.Count >= 10_000);

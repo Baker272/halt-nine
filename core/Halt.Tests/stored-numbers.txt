@@ -6,6 +6,7 @@ AreaId.Town 5
 AreaId.Night 6
 AreaId.Meta 7
 StatePart.Flow 101
+StatePart.Options 102
 StatePart.Desk 201
 StatePart.Flaps 301
 StatePart.Board 302
@@ -28,6 +29,7 @@ RollPurpose.PassengerTypes 203
 RollPurpose.Bulletin 204
 RollPurpose.Names 205
 RollPurpose.Voice 206
+RollPurpose.FirstDayCast 207
 RollPurpose.BoardLever 301
 RollPurpose.BoardReflip 302
 RollPurpose.SealOffer 303

@@ -8,6 +8,7 @@ namespace Halt.Core.State
     internal enum StatePart : ushort
     {
         Flow = 101,
+        Options = 102,
         Desk = 201,
         Flaps = 301,
         Board = 302,
