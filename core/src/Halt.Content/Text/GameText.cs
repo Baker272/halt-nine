@@ -47,6 +47,9 @@ namespace Halt.Content
 
         public string NameOf(GameWord word) => Named("word", word);
 
+        /// <summary>A hiding place by its name in the core, such as false_bottom.</summary>
+        public string NameOfHidingPlace(string name) => Template.Capitalised(_table.Text("space." + name));
+
         /// <summary>A flap in short, such as Goods 5.</summary>
         public string NameOf(Flap flap) => flap.Suit == Suit.Soot
             ? NameOf(flap.Suit)

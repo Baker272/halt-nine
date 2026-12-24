@@ -33,7 +33,7 @@ namespace Halt.Core.Desk
                 case Phase.Dawn:
                     // Yesterday's train is gone, and today's rulebook is on the desk.
                     desk.Clear();
-                    desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(state.Flow.Day, state.Rolls, rules));
+                    desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(state.Flow.Day, state.Rolls, rules, FirstDay.IsToday(state)));
                     break;
                 case Phase.Train:
                     Arrival.Fill(state, rules, CostsNow(state, rules));
@@ -352,7 +352,7 @@ namespace Halt.Core.Desk
                 return Rejection.NothingNew;
             }
 
-            return knowledge.Citations.Count == Knowledge.MostCitations ? Rejection.TooManyCitations : Rejection.None;
+            return knowledge.Citations.Count == Cite.MostForOneCase ? Rejection.TooManyCitations : Rejection.None;
         }
 
         /// <summary>A fact from the rulebook or about the passenger at the desk. Null while the player has not found it.</summary>

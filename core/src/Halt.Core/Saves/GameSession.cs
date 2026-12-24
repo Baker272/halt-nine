@@ -23,8 +23,9 @@ namespace Halt.Core.Saves
             _checkpoint = simulation.TakeSnapshot();
         }
 
-        public static GameSession Start(ulong seed, GameRules rules) =>
-            new GameSession(Simulation.StartRun(seed, rules), rules);
+        /// <param name="options">Null for a run like any other. Say here when it is the player's first.</param>
+        public static GameSession Start(ulong seed, GameRules rules, RunOptions? options = null) =>
+            new GameSession(Simulation.StartRun(seed, rules, options), rules);
 
         /// <summary>Picks a run up exactly where it was saved, also after the rules or the balance changed.</summary>
         /// <exception cref="SaveException">The save is damaged.</exception>

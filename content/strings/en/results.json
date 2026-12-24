@@ -26,7 +26,7 @@
   "case.earned.flap": "You earn a {suit} flap worth {number}.",
   "case.earned.soot": "A Soot flap goes into your pool.",
   "case.found": "Found",
-  "case.missed": "Missed",
+  "case.not_filed": "Not filed",
 
   "tell.expired": "The {paper} was good until {fact}. Today is {against}.",
   "tell.issued_on_closed_day": "The passport was issued on {fact}. That office is closed on a {against}.",
