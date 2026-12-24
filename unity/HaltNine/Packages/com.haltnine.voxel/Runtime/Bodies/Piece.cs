@@ -13,11 +13,15 @@ namespace HaltNine.Voxel.Bodies
 
         public Rigidbody Body { get; private set; } = null!;
 
-        /// <summary>Which cut it comes from and which of its pieces it is. Together they are its name in a saved desk.</summary>
+        /// <summary>Which cut it comes from, and which voxels of that cut it is made of.</summary>
         public int Cut { get; private set; }
 
-        public int Number { get; private set; }
+        public VoxelBox Box { get; private set; }
 
+        /// <summary>Where it last lay still, counted from the desk. Null while it falls for the first time.</summary>
+        internal Pose? LastStill { get; set; }
+
+        /// <summary>Counted from the last time it woke up.</summary>
         internal float SecondsAwake { get; set; }
 
         internal static Piece Create(Transform parent, Material material)
@@ -35,18 +39,37 @@ namespace HaltNine.Voxel.Bodies
             return piece;
         }
 
-        internal void Become(VoxelVolume volume, int voxelMillimetres, VoxelPalette palette, int cut, int number)
+        internal void Become(VoxelVolume taken, VoxelBox box, int voxelMillimetres, VoxelPalette palette, int cut)
         {
             FreeMesh();
             Cut = cut;
-            Number = number;
+            Box = box;
+            LastStill = null;
             SecondsAwake = 0f;
+            VoxelVolume volume = taken.CopyOf(box);
             var size = new Vector3(volume.SizeX, volume.SizeY, volume.SizeZ);
             float metres = voxelMillimetres / 1000f;
             _filter.sharedMesh = VoxelMeshBuilder.Build(volume, palette, metres, size / 2f);
             VoxelBody.SetBox(_shape, volume.Bounds, size / 2f, metres, SurfaceFeel.Of(MostlyMadeOf(volume, palette.Materials).SoundSet));
             VoxelBody.SetWeight(Body, Balance.Of(volume, palette.Materials), size, voxelMillimetres, size / 2f);
             gameObject.SetActive(true);
+        }
+
+        /// <summary>Whether anything holds it. A piece at the top of its flight is slow too, so speed does not tell.</summary>
+        internal bool IsTouchingSomething(Collider[] found)
+        {
+            const float Near = 0.004f;
+            int count = Physics.OverlapBoxNonAlloc(
+                transform.TransformPoint(_shape.center), (_shape.size / 2f) + (Vector3.one * Near), found, transform.rotation);
+            for (int i = 0; i < count; i++)
+            {
+                if (found[i] != _shape)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static VoxelMaterial MostlyMadeOf(VoxelVolume volume, MaterialTable materials)

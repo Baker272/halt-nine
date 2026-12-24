@@ -75,7 +75,8 @@ namespace HaltNine.Lab
             }
 
             _pieces = PiecePool.Create(
-                Mathf.Max(48, QualityPresets.PiecesFor(QualityPresets.Current)),
+                QualityPresets.PiecesFor(QualityPresets.Current),
+                transform,
                 new Bounds(new Vector3(0f, -DeskSize.y / 2f, 0f), DeskSize),
                 _palette,
                 look.VoxelMaterial,
