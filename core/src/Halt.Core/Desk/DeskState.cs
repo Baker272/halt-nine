@@ -17,6 +17,7 @@ namespace Halt.Core.Desk
         public const ushort LayoutVersion = 4;
 
         private readonly Dictionary<int, IReadOnlyList<Tell>> _tells = new Dictionary<int, IReadOnlyList<Tell>>();
+        private readonly Dictionary<int, ClosedCaseView> _closedCases = new Dictionary<int, ClosedCaseView>();
         private BagOnDesk? _bag;
 
         /// <summary>The next person gets this id. It never goes back, so an id is unique in the run.</summary>
@@ -73,6 +74,28 @@ namespace Halt.Core.Desk
             return tells;
         }
 
+        /// <summary>
+        /// The truth about everyone whose case is closed. This is the one place that decides who that is:
+        /// leave a result out here, and no screen can show what it hides. Kept, so that a bag is built
+        /// once, but never saved.
+        /// </summary>
+        public IReadOnlyList<ClosedCaseView> ClosedCases(GameRules rules)
+        {
+            var cases = new List<ClosedCaseView>();
+            foreach (CaseResult result in Results)
+            {
+                if (!_closedCases.TryGetValue(result.PersonId, out ClosedCaseView? view))
+                {
+                    view = new ClosedCaseView(Train.Find(p => p.Id == result.PersonId)!, result, rules);
+                    _closedCases.Add(result.PersonId, view);
+                }
+
+                cases.Add(view);
+            }
+
+            return cases;
+        }
+
         /// <summary>Keeps what the fairness check already found out.</summary>
         public void RememberTells(int personId, IReadOnlyList<Tell> tells) => _tells[personId] = tells;
 
@@ -82,6 +105,7 @@ namespace Halt.Core.Desk
             Context = DeskContext.Empty;
             Train.Clear();
             _tells.Clear();
+            _closedCases.Clear();
             PassengersCalled = 0;
             Pressure = 0;
             Knowledge = null;
@@ -138,6 +162,11 @@ namespace Halt.Core.Desk
             for (int i = 0; i < results; i++)
             {
                 desk.Results.Add(CaseResult.Read(reader));
+            }
+
+            if (desk.Results.Exists(result => !desk.Train.Exists(person => person.Id == result.PersonId)))
+            {
+                throw new DataFormatException("A closed case belongs to nobody on the train.");
             }
 
             if (desk.PassengersCalled < 0 || desk.PassengersCalled > people || desk.Pressure < 0 || results > people ||

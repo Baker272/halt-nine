@@ -29,6 +29,7 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 
 - A **fact** is one detail with a `FactRef` that says where it is: a paper, the rulebook, the scale, the bag, the plate, an answer or the face. Its value is typed. Names of ids come from `WorldDefinition.NameOf`.
 - Papers, face and first words are free. Tools and questions add facts to `Knowledge`. `PassengerView` shows exactly these.
+- `DeskView.ClosedCases` shows how a case really was, with the real voxels, once it is closed. `DeskState.ClosedCases` is the one place that decides whose case that is.
 - `CaseFacts` is the only place that makes references. A new kind of fact needs a `FactField`, a line there, and for tools the reveal in `DeskArea`.
 - A reference or a list must never look different because someone is guilty. Every bag has all its compartments and the plate lists all of them. Goods are numbered by where they lie.
 - The expected lean is a guess, as a clerk would make it: `BagView.EmptyBag` plus each open thing as if all its weight sat in the middle of its box. It leaves the clothes out. Honest bags are packed until the guess is within the allowance, and they are nearly always off by a little.

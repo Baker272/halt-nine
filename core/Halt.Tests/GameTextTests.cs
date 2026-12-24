@@ -149,6 +149,7 @@ namespace Halt.Tests
                 {
                     var shadow = new Fact(new FactRef(FactSource.Plate, 0, FactField.Shadow), FactValue.Of(FactKind.Number, 0), space.Name);
                     Check(Text.Detail(shadow), new[] { shadow }, LongestOther);
+                    CheckNames(new[] { Text.NameOfHidingPlace(space.Name) });
                 }
             }
         }
