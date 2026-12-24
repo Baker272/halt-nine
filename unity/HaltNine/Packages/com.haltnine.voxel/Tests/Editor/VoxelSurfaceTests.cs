@@ -104,7 +104,25 @@ namespace HaltNine.Voxel.Tests
             Assert.That(cuts.OrderBy(c => c).ElementAt(10), Is.LessThan(8), "A cut has to fit into one frame.");
         }
 
-        private static void AssertSame(Mesh mesh, VoxelVolume volume, Vector3 pivot, string what)
+        /// <summary>How far the corner is from every worn side of its rectangle.</summary>
+        private static Color32 ToWorn(VoxelQuad quad, VoxelCorner corner)
+        {
+            int axis = (int)quad.Direction / 2;
+            int axisU = (axis + 1) % 3;
+            int axisV = (axis + 2) % 3;
+            var corners = new[] { quad.A, quad.B, quad.C, quad.D };
+            return new Color32(
+                Far(WornSides.LowU, Along(corner, axisU) - corners.Min(c => Along(c, axisU))),
+                Far(WornSides.HighU, corners.Max(c => Along(c, axisU)) - Along(corner, axisU)),
+                Far(WornSides.LowV, Along(corner, axisV) - corners.Min(c => Along(c, axisV))),
+                Far(WornSides.HighV, corners.Max(c => Along(c, axisV)) - Along(corner, axisV)));
+
+            byte Far(WornSides side, int voxels) => (byte)(voxels + ((quad.Worn & side) != 0 ? 0 : VoxelVertex.FarFromWear));
+
+            static int Along(VoxelCorner c, int along) => along == 0 ? c.X : along == 1 ? c.Y : c.Z;
+        }
+
+        private void AssertSame(Mesh mesh, VoxelVolume volume, Vector3 pivot, string what)
         {
             var grid = new ChunkGrid(volume);
             var quads = new List<VoxelQuad>();
@@ -119,6 +137,7 @@ namespace HaltNine.Voxel.Tests
             int at = 0;
             foreach (VoxelQuad quad in quads)
             {
+                VoxelMaterial material = _content.Rules.Materials[quad.Material];
                 foreach (VoxelCorner corner in new[] { quad.A, quad.B, quad.C, quad.D })
                 {
                     VoxelVertex vertex = vertices[at++];
@@ -126,6 +145,8 @@ namespace HaltNine.Voxel.Tests
                     var expected = new Vector3(corner.X, corner.Y, corner.Z);
                     bool right = Vector3.Distance(place, expected) < 0.02f
                         && Mathf.Abs(vertex.Surface.a - (corner.Openness * 85)) <= 1
+                        && vertex.Light.r == material.Light.Red && vertex.Light.g == material.Light.Green && vertex.Light.b == material.Light.Blue
+                        && vertex.ToWorn.Equals(ToWorn(quad, corner))
                         && vertex.Normal == ((int)quad.Direction % 2 == 0 ? 127u : 129u) << ((int)quad.Direction / 2 * 8);
                     if (!right)
                     {

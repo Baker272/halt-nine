@@ -1,4 +1,5 @@
 #nullable enable
+using HaltNine.Voxel.Meshing;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
@@ -18,6 +19,14 @@ namespace HaltNine.Voxel
         /// edges but not corners, and without the overlap light shines through the seams.
         /// </summary>
         internal const float Overlap = 0.01f;
+
+        // A face is one number: the material, 2 bits for the openness of each corner, 4 for the worn sides.
+        private const int LookBits = 0xFFFF;
+        private const int WornShift = 16;
+
+        // The sides that two neighbours along U, or along V, have in common.
+        private const int AcrossU = (int)(WornSides.LowV | WornSides.HighV) << WornShift;
+        private const int AcrossV = (int)(WornSides.LowU | WornSides.HighU) << WornShift;
 
         /// <summary>The chunk with one more voxel on every side.</summary>
         [ReadOnly]
@@ -82,28 +91,32 @@ namespace HaltNine.Voxel
                     }
 
                     any = true;
+                    int frontLowU = Solid(front - alongU);
+                    int frontHighU = Solid(front + alongU);
+                    int frontLowV = Solid(front - alongV);
+                    int frontHighV = Solid(front + alongV);
+
+                    // The surface bends away where nothing lies beside the voxel, nor in front of that.
+                    int worn = ((frontLowU | Solid(at - alongU)) == 0 ? (int)WornSides.LowU : 0)
+                        | ((frontHighU | Solid(at + alongU)) == 0 ? (int)WornSides.HighU : 0)
+                        | ((frontLowV | Solid(at - alongV)) == 0 ? (int)WornSides.LowV : 0)
+                        | ((frontHighV | Solid(at + alongV)) == 0 ? (int)WornSides.HighV : 0);
                     faces[u + (v * sizeU)] = material
-                        | (Openness(front, -alongU, -alongV) << 8)
-                        | (Openness(front, alongU, -alongV) << 10)
-                        | (Openness(front, alongU, alongV) << 12)
-                        | (Openness(front, -alongU, alongV) << 14);
+                        | (Openness(frontLowU, frontLowV, front - alongU - alongV) << 8)
+                        | (Openness(frontHighU, frontLowV, front + alongU - alongV) << 10)
+                        | (Openness(frontHighU, frontHighV, front + alongU + alongV) << 12)
+                        | (Openness(frontLowU, frontHighV, front - alongU + alongV) << 14)
+                        | (worn << WornShift);
                 }
             }
 
             return any;
         }
 
-        private int Openness(int front, int stepU, int stepV)
-        {
-            int sideU = Voxels[front + stepU] != 0 ? 1 : 0;
-            int sideV = Voxels[front + stepV] != 0 ? 1 : 0;
-            if (sideU + sideV == 2)
-            {
-                return 0;
-            }
+        private int Solid(int at) => Voxels[at] != 0 ? 1 : 0;
 
-            return 3 - sideU - sideV - (Voxels[front + stepU + stepV] != 0 ? 1 : 0);
-        }
+        private int Openness(int sideU, int sideV, int corner) =>
+            sideU + sideV == 2 ? 0 : 3 - sideU - sideV - Solid(corner);
 
         private void MergeFaces(NativeArray<int> faces, int axis, int step, int depth)
         {
@@ -125,17 +138,23 @@ namespace HaltNine.Voxel
                     bool evenAlongU = Corner(face, 0) == Corner(face, 1) && Corner(face, 3) == Corner(face, 2);
                     bool evenAlongV = Corner(face, 0) == Corner(face, 3) && Corner(face, 1) == Corner(face, 2);
 
+                    // Neighbours in a rectangle hide the side between them. Only the outer sides have to be
+                    // worn alike along their whole length.
                     int width = 1;
-                    while (evenAlongU && u + width < sizeU && faces[u + width + (v * sizeU)] == face)
+                    while (evenAlongU && u + width < sizeU && Continues(faces[u + width + (v * sizeU)], face, AcrossU))
                     {
                         width++;
                     }
 
                     int height = 1;
-                    while (evenAlongV && v + height < sizeV && RowMatches(faces, face, u + ((v + height) * sizeU), width))
+                    while (evenAlongV && v + height < sizeV && RowContinues(faces, u + (v * sizeU), u + ((v + height) * sizeU), width))
                     {
                         height++;
                     }
+
+                    int worn = ((face >> WornShift) & (int)(WornSides.LowU | WornSides.LowV))
+                        | ((faces[u + width - 1 + (v * sizeU)] >> WornShift) & (int)WornSides.HighU)
+                        | ((faces[u + ((v + height - 1) * sizeU)] >> WornShift) & (int)WornSides.HighV);
 
                     for (int row = 0; row < height; row++)
                     {
@@ -145,17 +164,20 @@ namespace HaltNine.Voxel
                         }
                     }
 
-                    AddQuad(face, axis, step, u, v, width, height, depth);
+                    AddQuad(face, worn, axis, step, u, v, width, height, depth);
                     u += width;
                 }
             }
         }
 
-        private static bool RowMatches(NativeArray<int> faces, int face, int start, int width)
+        /// <summary>Looks the same, and is worn the same on the sides that the two would share.</summary>
+        private static bool Continues(int face, int other, int shared) => ((face ^ other) & (LookBits | shared)) == 0;
+
+        private static bool RowContinues(NativeArray<int> faces, int firstRow, int row, int width)
         {
             for (int i = 0; i < width; i++)
             {
-                if (faces[start + i] != face)
+                if (!Continues(faces[row + i], faces[firstRow + i], AcrossV) || !Continues(faces[row + i], faces[row], AcrossU))
                 {
                     return false;
                 }
@@ -167,13 +189,23 @@ namespace HaltNine.Voxel
         /// <summary>The openness of a corner: 0 is low U low V, 1 high low, 2 high high, 3 low high.</summary>
         private static int Corner(int face, int corner) => (face >> (8 + (corner * 2))) & 3;
 
-        private void AddQuad(int face, int axis, int step, int u, int v, int width, int height, int depth)
+        private void AddQuad(int face, int worn, int axis, int step, int u, int v, int width, int height, int depth)
         {
             int surface = step > 0 ? depth + 1 : depth;
             VoxelVertex lowLow = MakeVertex(face, 0, axis, step, u - Overlap, v - Overlap, surface);
             VoxelVertex highLow = MakeVertex(face, 1, axis, step, u + width + Overlap, v - Overlap, surface);
             VoxelVertex highHigh = MakeVertex(face, 2, axis, step, u + width + Overlap, v + height + Overlap, surface);
             VoxelVertex lowHigh = MakeVertex(face, 3, axis, step, u - Overlap, v + height + Overlap, surface);
+
+            // How far each corner is from the four sides. A side that is not worn counts as far away.
+            int lowU = (worn & (int)WornSides.LowU) != 0 ? 0 : VoxelVertex.FarFromWear;
+            int highU = (worn & (int)WornSides.HighU) != 0 ? 0 : VoxelVertex.FarFromWear;
+            int lowV = (worn & (int)WornSides.LowV) != 0 ? 0 : VoxelVertex.FarFromWear;
+            int highV = (worn & (int)WornSides.HighV) != 0 ? 0 : VoxelVertex.FarFromWear;
+            lowLow.ToWorn = new Color32((byte)lowU, (byte)(highU + width), (byte)lowV, (byte)(highV + height));
+            highLow.ToWorn = new Color32((byte)(lowU + width), (byte)highU, (byte)lowV, (byte)(highV + height));
+            highHigh.ToWorn = new Color32((byte)(lowU + width), (byte)highU, (byte)(lowV + height), (byte)highV);
+            lowHigh.ToWorn = new Color32((byte)lowU, (byte)(highU + width), (byte)(lowV + height), (byte)highV);
 
             // Split along the brighter diagonal, or shading shows a crease on one side only.
             bool splitLowToHigh = Corner(face, 0) + Corner(face, 2) >= Corner(face, 1) + Corner(face, 3);
@@ -219,6 +251,7 @@ namespace HaltNine.Voxel
                 Normal = (step > 0 ? 127u : 129u) << (axis * 8),
                 Colour = look.Colour,
                 Surface = look.Surface,
+                Light = look.Light,
             };
         }
     }

@@ -37,6 +37,7 @@ namespace HaltNine.Voxel
                         Colour = Color32.Lerp(ToColour(material.Dark), ToColour(material.Middle), open),
                         Surface = new Color32(
                             material.Smoothness, material.Metallic, material.Glow, (byte)Mathf.RoundToInt(open * 255f)),
+                        Light = ToColour(material.Light),
                     };
                 }
             }
@@ -62,5 +63,6 @@ namespace HaltNine.Voxel
     {
         public Color32 Colour;
         public Color32 Surface;
+        public Color32 Light;
     }
 }
