@@ -16,15 +16,11 @@ namespace Halt.Core.Desk
             PassengersOnTrain = desk.Train.Count;
             PassengersCalled = desk.PassengersCalled;
             Pressure = desk.Pressure;
-            Costs = new DeskCosts(
-                DeskArea.CostOf(DeskTool.Call, state, rules),
-                DeskArea.CostOf(DeskTool.Scale, state, rules),
-                DeskArea.CostOf(DeskTool.Bag, state, rules),
-                DeskArea.CostOf(DeskTool.XRay, state, rules),
-                DeskArea.CostOf(DeskTool.PryBar, state, rules),
-                DeskArea.CostOf(DeskTool.Question, state, rules));
+            Costs = DeskArea.CostsNow(state, rules);
             Rulebook = desk.Context.Rulebook;
-            Passenger = desk.Knowledge == null ? null : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules));
+            Passenger = desk.Knowledge == null
+                ? null
+                : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules), rules.World.People);
             Results = desk.Results.ToArray();
         }
 

@@ -1,19 +1,25 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Voxels;
+using Halt.Core.World;
 
 namespace Halt.Core.Desk
 {
     /// <summary>The passenger at the desk, as far as the player knows them.</summary>
     public sealed class PassengerView
     {
-        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag)
+        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag, PeopleDefinition people)
         {
             PersonId = person.Id;
             Number = number;
+            BodyId = person.BodyId;
+            HatModelId = people.ModelOf(person.FaceValue(FactField.Hat));
+            MarkModelId = people.ModelOf(person.FaceValue(FactField.Scar));
             Facts = CaseFacts.Known(person, knowledge);
             var documents = new List<DocumentView>();
             for (int i = 0; i < person.Documents.Count; i++)
@@ -26,9 +32,11 @@ namespace Halt.Core.Desk
             Statement = FactsOf(FactSource.Answer, 0);
             Bag = new BagView(person.Bag.ModelId, knowledge, bag, FactsFrom(FactSource.Bag));
             Weight = Find(CaseFacts.ScaleWeight);
+            Lean = LeanFrom(CaseFacts.Shown(FactField.SideLean), CaseFacts.Shown(FactField.DepthLean));
+            ExpectedLean = LeanFrom(CaseFacts.Expected(FactField.SideLean), CaseFacts.Expected(FactField.DepthLean));
             Plate = knowledge.PlateAfterCuts == null
                 ? null
-                : new PlateView(bag.Plate(knowledge.Cuts, knowledge.PlateAfterCuts.Value), FactsFrom(FactSource.Plate), bag.Contents.Interior.HidingRooms);
+                : new PlateView(bag.Plate(knowledge.Cuts, knowledge.PlateAfterCuts.Value), FactsFrom(FactSource.Plate), bag.Interior.HidingRooms);
             var questions = new List<QuestionView>();
             for (int i = 0; i < knowledge.Questions.Count; i++)
             {
@@ -45,6 +53,15 @@ namespace Halt.Core.Desk
         /// <summary>1 for the first passenger on this train.</summary>
         public int Number { get; }
 
+        /// <summary>The rig of their body, such as rig.porter.</summary>
+        public string BodyId { get; }
+
+        /// <summary>The model of the hat on their head. Null when they wear none, or when it has no model yet.</summary>
+        public string? HatModelId { get; }
+
+        /// <summary>The model of the mark on their face. Null when they have none, or when it has no model yet.</summary>
+        public string? MarkModelId { get; }
+
         /// <summary>Everything known about them. The lists below hold the same facts, sorted by where they are.</summary>
         public IReadOnlyList<Fact> Facts { get; }
 
@@ -60,6 +77,15 @@ namespace Halt.Core.Desk
         /// <summary>Null until the bag was weighed.</summary>
         public Fact? Weight { get; }
 
+        /// <summary>How the bag stands on the scale. Null until it was weighed.</summary>
+        public LeanView? Lean { get; }
+
+        /// <summary>
+        /// How it should stand, going by the bag itself and the things in it that lie open. Null until
+        /// the bag was both weighed and opened.
+        /// </summary>
+        public LeanView? ExpectedLean { get; }
+
         /// <summary>Null until a plate was taken.</summary>
         public PlateView? Plate { get; }
 
@@ -70,6 +96,9 @@ namespace Halt.Core.Desk
 
         /// <summary>Null when the player does not know it.</summary>
         public Fact? Find(FactRef reference) => FactList.Find(Facts, reference);
+
+        private LeanView? LeanFrom(FactRef side, FactRef depth) =>
+            Find(side) is { } x && Find(depth) is { } z ? new LeanView(x, z) : null;
 
         private List<Fact> FactsFrom(FactSource source)
         {
@@ -93,6 +122,21 @@ namespace Halt.Core.Desk
         }
     }
 
+    public sealed class LeanView
+    {
+        internal LeanView(Fact side, Fact depth)
+        {
+            Side = side;
+            Depth = depth;
+        }
+
+        /// <summary>How many grams more the right end carries than the left end.</summary>
+        public Fact Side { get; }
+
+        /// <summary>How many grams more the back carries than the front.</summary>
+        public Fact Depth { get; }
+    }
+
     public sealed class DocumentView
     {
         internal DocumentView(int index, DocumentKind kind, IReadOnlyList<Fact> facts)
@@ -112,16 +156,22 @@ namespace Halt.Core.Desk
 
     /// <summary>
     /// The bag as anyone can see it. The volumes show the true outside and whatever lies open.
-    /// Everything out of sight is filled in with one material and says nothing.
+    /// Everything out of sight is filled in with one material and says nothing. The volumes are built
+    /// when first read, and then kept.
     /// </summary>
     public sealed class BagView
     {
+        private readonly BagOnDesk _bag;
+        private readonly BagCut[] _cuts;
+        private readonly bool _isOpen;
+
         internal BagView(string modelId, Knowledge knowledge, BagOnDesk bag, IReadOnlyList<Fact> goods)
         {
             ModelId = modelId;
-            Closed = bag.Seen(open: false, knowledge.Cuts);
-            Opened = knowledge.IsBagOpen ? bag.Seen(open: true, knowledge.Cuts) : null;
-            Cuts = knowledge.Cuts.ToArray();
+            Front = Array.ConvertAll(bag.Interior.Rooms.ToArray(), BagInterior.LidOf);
+            _bag = bag;
+            _cuts = knowledge.Cuts.ToArray();
+            _isOpen = knowledge.IsBagOpen;
             var items = new List<BagItemView>();
             foreach (Fact fact in goods)
             {
@@ -140,12 +190,21 @@ namespace Halt.Core.Desk
         public string ModelId { get; }
 
         /// <summary>The closed bag with every hole cut so far. It is frozen, and stays the same object until something changes.</summary>
-        public VoxelVolume Closed { get; }
+        public VoxelVolume Closed => _bag.Seen(open: false, _cuts);
 
         /// <summary>The bag without its front. Null until it was opened.</summary>
-        public VoxelVolume? Opened { get; }
+        public VoxelVolume? Opened => _isOpen ? _bag.Seen(open: true, _cuts) : null;
 
-        public IReadOnlyList<BagCut> Cuts { get; }
+        /// <summary>
+        /// The parts of the closed bag that come off when it is opened. They turn around their lower
+        /// edge and end up lying in front of the bag.
+        /// </summary>
+        public IReadOnlyList<VoxelBox> Front { get; }
+
+        public IReadOnlyList<BagCut> Cuts => _cuts;
+
+        /// <summary>The real voxels each cut took out, in a volume as big as its box. The same order as <see cref="Cuts"/>.</summary>
+        public IReadOnlyList<VoxelVolume> Pieces => _cuts.Select((_, cut) => _bag.PiecesOf(_cuts, cut)).ToArray();
 
         /// <summary>The things found so far.</summary>
         public IReadOnlyList<BagItemView> Items { get; }

@@ -24,7 +24,9 @@ namespace Halt.Content
         private readonly List<Place> _places = new List<Place>();
         private readonly List<Purpose> _purposes = new List<Purpose>();
         private readonly List<(ObjectReader Entry, Term Term, string ModelId)> _goods = new List<(ObjectReader, Term, string)>();
+        private readonly List<(ObjectReader Entry, string ModelId)> _looks = new List<(ObjectReader, string)>();
         private PeopleDefinition? _people;
+        private ObjectReader? _peopleReader;
 
         public void Read(string path, ObjectReader reader)
         {
@@ -37,9 +39,12 @@ namespace Halt.Content
                             ReadTerm(entry, "region."),
                             ReadWholeTerm(entry.Object("seal_shape"), "shape."),
                             entry.Number("closed_weekday", 0, Calendar.DaysPerWeek - 1),
-                            entry.Number("serial_multiple", 2, 9)));
+                            entry.Number("serial_multiple", 2, 9),
+                            entry.Number("grace_days", 0, 15)));
                         entry.Finish();
                     }
+
+                    ReportIfOnlyOne(reader, _regions.Count, "regions");
 
                     break;
                 case PlacesPath:
@@ -50,9 +55,9 @@ namespace Halt.Content
                         entry.Finish();
                     }
 
-                    if (_places.FindAll(p => p.IsOnLine).Count < 2)
+                    if (_places.FindAll(p => p.IsOnLine).Count < 2 || _places.TrueForAll(p => p.IsOnLine))
                     {
-                        reader.Report("At least two places must be on the line.");
+                        reader.Report("At least two places must be on the line and at least one must not.");
                     }
 
                     break;
@@ -62,6 +67,8 @@ namespace Halt.Content
                         _purposes.Add(new Purpose(ReadTerm(entry, "purpose."), entry.Boolean("work")));
                         entry.Finish();
                     }
+
+                    ReportIfOnlyOne(reader, _purposes.Count, "purposes");
 
                     break;
                 case PeoplePath:
@@ -83,8 +90,8 @@ namespace Halt.Content
             reader.Finish();
         }
 
-        /// <summary>Puts the parts together once the models are known. Null when a part is missing.</summary>
-        public WorldDefinition? Build(IReadOnlyList<ModelDefinition> models, MaterialTable materials)
+        /// <summary>Puts the parts together once the models and rigs are known. Null when a part is missing.</summary>
+        public WorldDefinition? Build(IReadOnlyList<ModelDefinition> models, IReadOnlyList<RigDefinition> rigs, MaterialTable materials)
         {
             var byId = new Dictionary<string, ModelDefinition>();
             foreach (ModelDefinition model in models)
@@ -109,6 +116,28 @@ namespace Halt.Content
                 }
             }
 
+            foreach ((ObjectReader entry, string modelId) in _looks)
+            {
+                if (!byId.ContainsKey(modelId))
+                {
+                    entry.Report("There is no model \"" + modelId + "\".");
+                }
+            }
+
+            var rigIds = new HashSet<string>();
+            foreach (RigDefinition rig in rigs)
+            {
+                rigIds.Add(rig.Id);
+            }
+
+            foreach (string body in _people?.Bodies ?? Array.Empty<string>())
+            {
+                if (!rigIds.Contains(body))
+                {
+                    _peopleReader!.Report("There is no rig \"" + body + "\".");
+                }
+            }
+
             goods.Sort((a, b) => string.CompareOrdinal(a.Term.Id, b.Term.Id));
             return _people == null ? null : new WorldDefinition(_regions, _places, _purposes, _people, goods);
         }
@@ -130,18 +159,41 @@ namespace Halt.Content
             }
 
             NumberRange height = reader.Range("height_cm", 50, 250);
-            _people = new PeopleDefinition(given, family, ReadTerms(reader, "hats", "hat."), ReadTerms(reader, "scars", "scar."), height.Low, height.High);
+            var modelIds = new Dictionary<string, string>();
+            List<Term> hats = ReadLooks("hats", "hat.");
+            List<Term> scars = ReadLooks("scars", "scar.");
+            IReadOnlyList<string> bodies = reader.Texts("bodies");
+            _people = new PeopleDefinition(given, family, hats, scars, height.Low, height.High, bodies, modelIds);
+            _peopleReader = reader;
+
+            List<Term> ReadLooks(string list, string prefix)
+            {
+                var terms = new List<Term>();
+                foreach (ObjectReader entry in reader.Objects(list))
+                {
+                    Term term = ReadTerm(entry, prefix);
+                    if (entry.Has("model"))
+                    {
+                        string modelId = entry.Text("model");
+                        modelIds[term.Id] = modelId;
+                        _looks.Add((entry, modelId));
+                    }
+
+                    terms.Add(term);
+                    entry.Finish();
+                }
+
+                ReportIfOnlyOne(reader, terms.Count, list);
+                return terms;
+            }
         }
 
-        private List<Term> ReadTerms(ObjectReader reader, string list, string prefix)
+        private static void ReportIfOnlyOne(ObjectReader reader, int count, string list)
         {
-            var terms = new List<Term>();
-            foreach (ObjectReader entry in reader.Objects(list))
+            if (count < 2)
             {
-                terms.Add(ReadWholeTerm(entry, prefix));
+                reader.Report("There must be at least two " + list + ", or nobody could have the wrong one.");
             }
-
-            return terms;
         }
 
         private Term ReadWholeTerm(ObjectReader entry, string prefix)

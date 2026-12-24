@@ -45,13 +45,16 @@ namespace Halt.Core.Desk.Cases
         // In the order they lie in the stack, which is the same for everyone.
         private readonly SortedDictionary<int, (DocumentKind Kind, DetailSheet Sheet)> _papers = new SortedDictionary<int, (DocumentKind, DetailSheet)>();
 
-        public CaseDraft(PassengerType type, string bagModelId)
+        public CaseDraft(PassengerType type, string bodyId, string bagModelId)
         {
             Type = type;
+            BodyId = bodyId;
             BagModelId = bagModelId;
         }
 
         public PassengerType Type { get; }
+
+        public string BodyId { get; }
 
         public DetailSheet Face { get; } = new DetailSheet();
 
@@ -93,7 +96,7 @@ namespace Halt.Core.Desk.Cases
                 documents.Add(new Document(kind, sheet.Details));
             }
 
-            return new PersonRecord(id, Type, Face.Details, documents, Statement.Details, new BagRecord(BagModelId, Items));
+            return new PersonRecord(id, Type, BodyId, Face.Details, documents, Statement.Details, new BagRecord(BagModelId, Items));
         }
 
         private static int PlaceOf(DocumentKind kind) => (int)kind;

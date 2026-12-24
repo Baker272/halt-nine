@@ -12,9 +12,9 @@ namespace Halt.Core.Desk.Bags
     {
         /// <summary>
         /// Stacks the goods in the open rooms of the bag, one layer deep, so each of them can be seen
-        /// from the front. Goods that no longer fit are left out.
+        /// from the front. Goods that no longer fit are left out and the next ones get their chance.
         /// </summary>
-        public static List<PackedItem> PackRooms(IReadOnlyList<VoxelBox> rooms, IReadOnlyList<GoodsDefinition> goods, RandomStream random)
+        public static List<PackedItem> PackRooms(IReadOnlyList<VoxelBox> rooms, IReadOnlyList<GoodsDefinition> goods, int most, RandomStream random)
         {
             var packed = new List<PackedItem>();
             var heights = new int[rooms.Count][];
@@ -25,6 +25,11 @@ namespace Halt.Core.Desk.Bags
 
             foreach (GoodsDefinition item in goods)
             {
+                if (packed.Count == most)
+                {
+                    break;
+                }
+
                 PackedItem? placed = null;
                 for (int i = 0; i < heights.Length && placed == null; i++)
                 {

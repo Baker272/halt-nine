@@ -102,11 +102,12 @@ namespace Halt.Core.Desk.Cases
             Purpose purpose = random.Pick(world.Purposes);
             FactValue reason = FactValue.Of(FactKind.Purpose, purpose.Term.Id);
 
-            var draft = new CaseDraft(type, random.Pick(rules.Bags).Id)
+            var draft = new CaseDraft(type, random.Pick(people.Bodies), random.Pick(rules.Bags).Id)
             {
                 ReasonPaper = purpose.IsWork ? DocumentKind.WorkOrder : DocumentKind.InvitationLetter,
             };
-            draft.Items = Packer.PackRooms(rules.EmptyBag(draft.BagModelId).Rooms, PickBelongings(rules, random), random);
+            draft.Items = Packer.PackRooms(
+                rules.EmptyBag(draft.BagModelId).Rooms, ShuffleBelongings(rules, random), rules.Desk.Belongings.Roll(random), random);
 
             draft.Face[FactField.Hat] = FactValue.Of(FactKind.Hat, random.Pick(people.Hats).Id);
             draft.Face[FactField.Scar] = FactValue.Of(FactKind.Scar, random.Pick(people.Scars).Id);
@@ -152,7 +153,7 @@ namespace Halt.Core.Desk.Cases
             return draft;
         }
 
-        private static List<GoodsDefinition> PickBelongings(GameRules rules, RandomStream random)
+        private static List<GoodsDefinition> ShuffleBelongings(GameRules rules, RandomStream random)
         {
             var allowed = new List<GoodsDefinition>();
             foreach (GoodsDefinition goods in rules.World.Goods)
@@ -164,7 +165,7 @@ namespace Halt.Core.Desk.Cases
             }
 
             random.Shuffle(allowed);
-            return allowed.GetRange(0, Math.Min(rules.Desk.Belongings.Roll(random), allowed.Count));
+            return allowed;
         }
 
         private static int RollIssued(int today, Region region, RandomStream random)

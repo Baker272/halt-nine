@@ -139,14 +139,19 @@ namespace Halt.Tests
             AssertRefused(run, new Ask(FaceHeight, WaybillWeight), Rejection.NotComparable);
             AssertRefused(run, new Ask(FaceHeight, FaceHeight), Rejection.NotComparable);
 
-            Assert.Equal(Reply.NothingToExplain, ReplyTo(run, new Ask(FaceHeight, PassportHeight)));
+            Assert.Equal(ExpectedReply(FaceHeight, PassportHeight), ReplyTo(run, new Ask(FaceHeight, PassportHeight)));
             AssertRefused(run, new Ask(PassportHeight, FaceHeight), Rejection.NothingNew);
 
             run.Execute(new Weigh());
-            PassengerView person = run.Observe().Desk.Passenger!;
-            bool isExact = person.Weight!.Value.Equals(person.Find(WaybillWeight)!.Value);
-            Assert.Equal(isExact ? Reply.NothingToExplain : Reply.GoodReason, ReplyTo(run, new Ask(ScaleWeight, WaybillWeight)));
+            Assert.Equal(ExpectedReply(ScaleWeight, WaybillWeight), ReplyTo(run, new Ask(ScaleWeight, WaybillWeight)));
             Assert.Equal(2, run.Observe().Desk.Passenger!.Questions.Count);
+
+            // Honest people always have a good reason when two facts differ.
+            Reply ExpectedReply(FactRef first, FactRef second)
+            {
+                PassengerView person = run.Observe().Desk.Passenger!;
+                return person.Find(first)!.Value.Equals(person.Find(second)!.Value) ? Reply.NothingToExplain : Reply.GoodReason;
+            }
         }
 
         [Fact]
@@ -218,13 +223,21 @@ namespace Halt.Tests
         public void People_another_area_wants_come_first_and_ids_are_never_used_twice()
         {
             RunState state = RunState.New(3);
-            state.Desk.Expected.Add(PassengerType.Clean);
-            Arrival.Fill(state, TestRules.Default());
+            state.Desk.Expected.Add(PassengerType.Liar);
+            Fill();
             Assert.Empty(state.Desk.Expected);
+            Assert.Equal(PassengerType.Liar, state.Desk.Train[0].Type);
             int[] first = state.Desk.Train.Select(p => p.Id).ToArray();
             state.Desk.Clear();
-            Arrival.Fill(state, TestRules.Default());
+            Fill();
             Assert.Empty(first.Intersect(state.Desk.Train.Select(p => p.Id)));
+
+            void Fill()
+            {
+                GameRules rules = TestRules.Default();
+                state.Desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(1, state.Rolls, rules));
+                Arrival.Fill(state, rules, rules.Desk.Costs);
+            }
         }
 
         [Fact]
@@ -240,7 +253,7 @@ namespace Halt.Tests
 
         private static readonly FactRef FaceHeight = new FactRef(FactSource.Face, 0, FactField.Height);
         private static readonly FactRef PassportHeight = new FactRef(FactSource.Document, 0, FactField.Height);
-        private static readonly FactRef WaybillWeight = new FactRef(FactSource.Document, 1, FactField.Weight);
+        private static readonly FactRef WaybillWeight = new FactRef(FactSource.Document, 3, FactField.Weight);
         private static readonly FactRef ScaleWeight = new FactRef(FactSource.Scale, 0, FactField.Weight);
 
         private static Simulation AtTheCounter()

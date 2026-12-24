@@ -112,7 +112,7 @@ namespace Halt.Content
                 RequireFile(path, files, problems);
             }
 
-            WorldDefinition? builtWorld = materials == null || problems.Count > 0 ? null : world.Build(models, materials);
+            WorldDefinition? builtWorld = materials == null || problems.Count > 0 ? null : world.Build(models, rigs, materials);
             if (desk != null && materials != null && !HasMaterial(materials, desk.PanelMaterial))
             {
                 problems.Add(DeskRulesPath + ":1: There is no material \"" + desk.PanelMaterial + "\".");

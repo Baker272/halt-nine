@@ -70,7 +70,7 @@ namespace Halt.Core.Desk.Cases
             {
                 var all = new List<GoodsDefinition>(belongings);
                 all.Insert(random.Range(0, all.Count + 1), contraband);
-                List<PackedItem> packed = Packer.PackRooms(interior.Rooms, all, random);
+                List<PackedItem> packed = Packer.PackRooms(interior.Rooms, all, all.Count, random);
                 if (packed.Count == all.Count)
                 {
                     draft.Items = packed;

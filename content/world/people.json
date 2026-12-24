@@ -42,5 +42,6 @@
     {"id": "scar.nose", "name": "a scar across the nose"},
     {"id": "scar.cheek", "name": "a scar on the right cheek"}
   ],
-  "height_cm": [150, 198]
+  "height_cm": [150, 198],
+  "bodies": ["rig.bundler", "rig.cloaked", "rig.joiner", "rig.knitter", "rig.porter", "rig.stilts"]
 }
