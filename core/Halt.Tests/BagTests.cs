@@ -116,7 +116,7 @@ namespace Halt.Tests
         }
 
         private static PersonRecord Person(int id) =>
-            CaseBuilder.Build(id, PassengerType.Clean, Calendar.DateOfDay(1), RandomStream.Create((ulong)id, 1), Rules);
+            CaseBuilder.Build(PassengerType.Clean, RulebookWriter.Write(1, new Rolls(1), Rules), RandomStream.Create((ulong)id, 1), Rules).ToRecord(id);
 
         private static IEnumerable<(int X, int Y)> Cells(VoxelBox box) =>
             Enumerable.Range(box.LowY, box.HighY - box.LowY).SelectMany(y => Enumerable.Range(box.LowX, box.HighX - box.LowX).Select(x => (x, y)));

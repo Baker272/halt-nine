@@ -1,7 +1,9 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Flow;
+using Halt.Core.Randomness;
 
 namespace Halt.Core.Desk
 {
@@ -15,7 +17,8 @@ namespace Halt.Core.Desk
             int pressurePerPassenger,
             IReadOnlyList<int> passengersByCircuit,
             DeskCosts costs,
-            int weightAllowance,
+            DeskAllowances allowances,
+            PassengerShares shares,
             string panelMaterial,
             NumberRange belongings,
             NumberRange evidenceValue,
@@ -31,7 +34,8 @@ namespace Halt.Core.Desk
             _valueBonusByCircuit = OnePerCircuit(valueBonusByCircuit, 0, nameof(valueBonusByCircuit));
             PressurePerPassenger = pressurePerPassenger;
             Costs = costs;
-            WeightAllowance = weightAllowance;
+            Allowances = allowances;
+            Shares = shares;
             PanelMaterial = panelMaterial;
             Belongings = belongings;
             EvidenceValue = evidenceValue;
@@ -43,8 +47,9 @@ namespace Halt.Core.Desk
         /// <summary>Before seals and other effects change them.</summary>
         public DeskCosts Costs { get; }
 
-        /// <summary>How many grams a waybill may be off.</summary>
-        public int WeightAllowance { get; }
+        public DeskAllowances Allowances { get; }
+
+        public PassengerShares Shares { get; }
 
         /// <summary>The key of the voxel material that closes off compartments in a bag.</summary>
         public string PanelMaterial { get; }
@@ -83,6 +88,57 @@ namespace Halt.Core.Desk
         }
     }
 
+    /// <summary>How far honest papers may be off. Each one is a line in the rulebook.</summary>
+    public readonly struct DeskAllowances
+    {
+        public DeskAllowances(int weight, int lean, int height)
+        {
+            Weight = weight;
+            Lean = lean;
+            Height = height;
+        }
+
+        /// <summary>In grams, for the waybill against the scale.</summary>
+        public int Weight { get; }
+
+        /// <summary>In grams, for the lean of a bag against what lies open in it.</summary>
+        public int Lean { get; }
+
+        /// <summary>In centimetres, for the passport against the person.</summary>
+        public int Height { get; }
+    }
+
+    /// <summary>How common each type of passenger is. Only the proportions count.</summary>
+    public readonly struct PassengerShares
+    {
+        private readonly int _clean;
+        private readonly int _paperFault;
+        private readonly int _smuggler;
+        private readonly int _liar;
+
+        public PassengerShares(int clean, int paperFault, int smuggler, int liar)
+        {
+            if (clean < 0 || paperFault < 0 || smuggler < 0 || liar < 0 || clean + paperFault + smuggler + liar == 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(clean), "Shares are 0 or more, and one of them must be more.");
+            }
+
+            _clean = clean;
+            _paperFault = paperFault;
+            _smuggler = smuggler;
+            _liar = liar;
+        }
+
+        internal PassengerType Roll(RandomStream random)
+        {
+            int roll = random.Range(0, _clean + _paperFault + _smuggler + _liar);
+            return roll < _clean ? PassengerType.Clean
+                : roll < _clean + _paperFault ? PassengerType.PaperFault
+                : roll < _clean + _paperFault + _smuggler ? PassengerType.Smuggler
+                : PassengerType.Liar;
+        }
+    }
+
     /// <summary>Whole numbers from low to high, both included.</summary>
     public readonly struct NumberRange
     {
@@ -101,6 +157,6 @@ namespace Halt.Core.Desk
 
         public int High { get; }
 
-        internal int Roll(Randomness.RandomStream random) => random.Range(Low, High + 1);
+        internal int Roll(RandomStream random) => random.Range(Low, High + 1);
     }
 }

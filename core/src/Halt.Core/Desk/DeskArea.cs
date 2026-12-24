@@ -33,10 +33,10 @@ namespace Halt.Core.Desk
                 case Phase.Dawn:
                     // Yesterday's train is gone, and today's rulebook is on the desk.
                     desk.Clear();
-                    desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(state.Flow.Day, rules));
+                    desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(state.Flow.Day, state.Rolls, rules));
                     break;
                 case Phase.Train:
-                    Arrival.Fill(state, rules);
+                    Arrival.Fill(state, rules, CostsNow(state, rules));
                     desk.Pressure = (int)Queries.Resolve(
                         new Query(QueryKind.TrainPressure), (long)desk.Train.Count * rules.Desk.PressurePerPassenger, state, rules).Value;
                     break;
@@ -52,6 +52,11 @@ namespace Halt.Core.Desk
                     throw new DataFormatException("The bag " + person.Bag.ModelId + " no longer exists.");
                 }
 
+                if (!rules.World.People.HasBody(person.BodyId))
+                {
+                    throw new DataFormatException("The body " + person.BodyId + " no longer exists.");
+                }
+
                 foreach (PackedItem item in person.Bag.Items)
                 {
                     if (!rules.World.HasGoods(item.GoodsId))
@@ -62,8 +67,16 @@ namespace Halt.Core.Desk
             }
         }
 
+        public static DeskCosts CostsNow(RunState state, GameRules rules) => new DeskCosts(
+            CostOf(DeskTool.Call, state, rules),
+            CostOf(DeskTool.Scale, state, rules),
+            CostOf(DeskTool.Bag, state, rules),
+            CostOf(DeskTool.XRay, state, rules),
+            CostOf(DeskTool.PryBar, state, rules),
+            CostOf(DeskTool.Question, state, rules));
+
         /// <summary>What an action costs right now.</summary>
-        public static int CostOf(string tool, RunState state, GameRules rules)
+        private static int CostOf(string tool, RunState state, GameRules rules)
         {
             DeskCosts costs = rules.Desk.Costs;
             int start = tool switch
@@ -145,14 +158,14 @@ namespace Halt.Core.Desk
             switch (command)
             {
                 case Weigh _:
-                    Fact weight = CaseFacts.Weight(bag.Contents);
-                    knowledge.Reveal(weight);
-                    events.Add(new BagWeighed(weight, Spend(state, rules, DeskTool.Scale), desk.Pressure));
+                    List<Fact> shown = CaseFacts.OnTheScale(bag.Contents);
+                    shown.ForEach(knowledge.Reveal);
+                    events.Add(new BagWeighed(shown, RevealExpectedLean(knowledge, bag), Spend(state, rules, DeskTool.Scale), desk.Pressure));
                     break;
                 case OpenBag _:
                     knowledge.IsBagOpen = true;
                     IReadOnlyList<Fact> inside = RevealGoods(knowledge, bag, removed: null);
-                    events.Add(new BagOpened(inside, Spend(state, rules, DeskTool.Bag), desk.Pressure));
+                    events.Add(new BagOpened(inside, RevealExpectedLean(knowledge, bag), Spend(state, rules, DeskTool.Bag), desk.Pressure));
                     break;
                 case TakeXRay _:
                     knowledge.PlateAfterCuts = knowledge.Cuts.Count;
@@ -164,7 +177,7 @@ namespace Halt.Core.Desk
                     var made = new BagCut(cut.Face, cut.U, cut.V, FindCut(state, rules, cut));
                     knowledge.Cuts.Add(made);
                     IReadOnlyList<Fact> behind = RevealGoods(knowledge, bag, made.Removed);
-                    events.Add(new BagWasCut(made, behind, Spend(state, rules, DeskTool.PryBar), desk.Pressure));
+                    events.Add(new BagWasCut(made, bag.PiecesOf(knowledge.Cuts, knowledge.Cuts.Count - 1), behind, Spend(state, rules, DeskTool.PryBar), desk.Pressure));
                     break;
                 case Ask ask:
                     knowledge.Questions.Add(new Citation(ask.First, ask.Second));
@@ -362,7 +375,7 @@ namespace Halt.Core.Desk
             {
                 Fact goods = CaseFacts.Goods(bag.Contents.Record.Items[i]);
                 bool isSeen = bag.Contents.CanRecognise(i, closed) ||
-                    (open != null && bag.Contents.CanRecognise(i, open)) ||
+                    (open != null && (bag.Contents.LiesOpen(i) || bag.Contents.CanRecognise(i, open))) ||
                     (removed != null && bag.Contents.IsTouchedBy(i, removed.Value, bag.Closed(knowledge.Cuts, knowledge.Cuts.Count - 1)));
                 if (isSeen && FactList.Find(knowledge.Facts, goods.Ref) == null)
                 {
@@ -376,9 +389,25 @@ namespace Halt.Core.Desk
             return found;
         }
 
+        /// <summary>
+        /// The player knows the bag from the catalogue and sees what lies in it, so they know how it
+        /// should stand on the scale. Empty until the bag was both weighed and opened.
+        /// </summary>
+        private static IReadOnlyList<Fact> RevealExpectedLean(Knowledge knowledge, BagOnDesk bag)
+        {
+            if (!knowledge.IsBagOpen || FactList.Find(knowledge.Facts, CaseFacts.ScaleWeight) == null)
+            {
+                return Array.Empty<Fact>();
+            }
+
+            List<Fact> expected = CaseFacts.ExpectedOnTheScale(bag.Contents);
+            expected.ForEach(knowledge.Reveal);
+            return expected;
+        }
+
         private static Reply ReplyTo(Ask ask, RunState state, GameRules rules)
         {
-            foreach (Tell tell in TellsOf(state.Desk.Current, state, rules))
+            foreach (Tell tell in state.Desk.TellsOf(state.Desk.Current, rules))
             {
                 if (tell.IsProvenBy(ask.First, ask.Second))
                 {
@@ -410,7 +439,7 @@ namespace Halt.Core.Desk
         {
             int day = state.Flow.Day;
             CaseResult result = Judge.Close(
-                person, verdict, TellsOf(person, state, rules), citations, rules.Desk, day, state.Rolls.For(RollPurpose.VerdictFlaps, day, person.Id));
+                person, verdict, state.Desk.TellsOf(person, rules), citations, rules.Desk, day, state.Rolls.For(RollPurpose.VerdictFlaps, day, person.Id));
             foreach (Flap flap in result.Flaps)
             {
                 (flap.Suit == Suit.Soot ? state.Flaps.Pool : state.Flaps.Evidence).Add(flap);
@@ -419,9 +448,6 @@ namespace Halt.Core.Desk
             state.Desk.Results.Add(result);
             return result;
         }
-
-        // Every passenger is clean until the detectors arrive.
-        private static IReadOnlyList<Tell> TellsOf(PersonRecord person, RunState state, GameRules rules) => Array.Empty<Tell>();
 
         private static int Spend(RunState state, GameRules rules, string tool)
         {

@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Voxels;
@@ -20,7 +21,7 @@ namespace Halt.Core.Rules
         private const byte Fog = 5;
         private const byte Wire = 6;
 
-        public static GameRules Create(int pressurePerPassenger = 11, int callCost = 2, ulong contentHash = 1)
+        public static GameRules Create(int pressurePerPassenger = 11, int callCost = 2, ulong contentHash = 1, PassengerShares? shares = null)
         {
             var materials = new MaterialTable(new[]
             {
@@ -47,7 +48,8 @@ namespace Halt.Core.Rules
                     pressurePerPassenger,
                     new[] { 4, 5, 5, 6, 6, 6 },
                     new DeskCosts(callCost, weigh: 1, openBag: 1, xRay: 3, cut: 2, ask: 1),
-                    weightAllowance: 60,
+                    new DeskAllowances(weight: 60, lean: 60, height: 2),
+                    shares ?? new PassengerShares(clean: 1, paperFault: 1, smuggler: 1, liar: 1),
                     "panel",
                     new NumberRange(1, 3),
                     new NumberRange(4, 7),
@@ -83,8 +85,8 @@ namespace Halt.Core.Rules
         private static WorldDefinition World(GoodsDefinition[] goods) => new WorldDefinition(
             new[]
             {
-                new Region(Name("region.north"), Name("shape.bell"), closedWeekday: 1, serialMultiple: 3),
-                new Region(Name("region.south"), Name("shape.key"), closedWeekday: 4, serialMultiple: 7),
+                new Region(Name("region.north"), Name("shape.bell"), closedWeekday: 1, serialMultiple: 3, graceDays: 0),
+                new Region(Name("region.south"), Name("shape.key"), closedWeekday: 4, serialMultiple: 7, graceDays: 4),
             },
             new[]
             {
@@ -99,7 +101,9 @@ namespace Halt.Core.Rules
                 new[] { Name("hat.none"), Name("hat.cap") },
                 new[] { Name("scar.none"), Name("scar.chin") },
                 150,
-                195),
+                195,
+                new[] { "rig.short", "rig.tall" },
+                new Dictionary<string, string> { ["hat.cap"] = "model.cap" }),
             goods);
 
         private static Term Name(string id) => new Term(id, id.Substring(id.IndexOf('.') + 1));

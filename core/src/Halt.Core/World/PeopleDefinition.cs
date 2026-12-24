@@ -6,13 +6,17 @@ namespace Halt.Core.World
     /// <summary>What passengers can be called and look like.</summary>
     public sealed class PeopleDefinition
     {
+        private readonly IReadOnlyDictionary<string, string> _modelIds;
+
         public PeopleDefinition(
             IReadOnlyList<string> givenNames,
             IReadOnlyList<FamilyName> familyNames,
             IReadOnlyList<Term> hats,
             IReadOnlyList<Term> scars,
             int lowestHeight,
-            int highestHeight)
+            int highestHeight,
+            IReadOnlyList<string> bodies,
+            IReadOnlyDictionary<string, string> modelIds)
         {
             GivenNames = givenNames;
             FamilyNames = familyNames;
@@ -20,6 +24,8 @@ namespace Halt.Core.World
             Scars = scars;
             LowestHeight = lowestHeight;
             HighestHeight = highestHeight;
+            Bodies = bodies;
+            _modelIds = modelIds;
         }
 
         public IReadOnlyList<string> GivenNames { get; }
@@ -36,5 +42,24 @@ namespace Halt.Core.World
         public int LowestHeight { get; }
 
         public int HighestHeight { get; }
+
+        /// <summary>The rigs people are drawn with. Who gets which one is pure chance.</summary>
+        public IReadOnlyList<string> Bodies { get; }
+
+        public bool HasBody(string id)
+        {
+            foreach (string body in Bodies)
+            {
+                if (body == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The model of a hat or a scar. Null when there is nothing to draw for it.</summary>
+        public string? ModelOf(string id) => _modelIds.TryGetValue(id, out string? model) ? model : null;
     }
 }

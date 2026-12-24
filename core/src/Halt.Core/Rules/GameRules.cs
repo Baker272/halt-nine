@@ -36,7 +36,7 @@ namespace Halt.Core.Rules
                 if (model.Spaces.Count > 0)
                 {
                     bags.Add(model);
-                    _emptyBags.Add(model.Id, BagInterior.Of(model, panel));
+                    _emptyBags.Add(model.Id, BagInterior.Of(model, materials, panel));
                 }
             }
 

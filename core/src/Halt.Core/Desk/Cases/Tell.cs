@@ -6,7 +6,10 @@ using Halt.Core.Serialization;
 
 namespace Halt.Core.Desk.Cases
 {
-    /// <summary>The ways a case can give itself away. Stored in saves. Never reuse or renumber one.</summary>
+    /// <summary>
+    /// The ways a case can give itself away: papers from 1, goods from 20, words from 40. Stored in
+    /// saves. Never reuse or renumber one.
+    /// </summary>
     public enum TellKind : byte
     {
         Expired = 1,
@@ -22,6 +25,7 @@ namespace Halt.Core.Desk.Cases
         WeightMismatch = 20,
         SomethingHidden = 21,
         ForbiddenGoods = 22,
+        LeanMismatch = 23,
 
         WrongStay = 40,
         WrongLandmark = 41,

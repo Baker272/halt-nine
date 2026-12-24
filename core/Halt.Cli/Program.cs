@@ -83,11 +83,17 @@ namespace Halt.Cli
             {
                 ShowWhere(session, desk);
                 IReadOnlyList<Command> legal = session.LegalCommands();
-                Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf).Distinct()) + "), rules or quit > ");
+                Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf).Distinct()) + "), look, rules or quit > ");
                 string? line = Console.ReadLine()?.Trim();
                 if (line == "rules")
                 {
                     desk.ShowRulebook(session.Observe());
+                    continue;
+                }
+
+                if (line == "look")
+                {
+                    desk.LookAgain();
                     continue;
                 }
 
@@ -98,7 +104,7 @@ namespace Halt.Cli
                     return 0;
                 }
 
-                Command? command = desk.Parse(line, session.Observe()) ?? BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => NameOf(c) == line);
+                Command? command = desk.Parse(line, session.Observe()) ?? BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => string.Equals(NameOf(c), line, StringComparison.OrdinalIgnoreCase));
                 if (command == null)
                 {
                     Console.WriteLine("That is not possible now.");

@@ -9,7 +9,7 @@
   "properties": {
     "purposes": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,

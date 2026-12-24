@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Facts;
@@ -33,7 +34,26 @@ namespace Halt.Core.Desk.Cases
             return facts;
         }
 
-        public static Fact Weight(BagContents bag) => new Fact(ScaleWeight, FactValue.Of(FactKind.Weight, bag.Grams));
+        /// <summary>What the scale shows for the lean in one direction.</summary>
+        public static FactRef Shown(FactField lean) => new FactRef(FactSource.Scale, 0, lean);
+
+        /// <summary>What the scale should show for the lean, going by what lies open in the bag.</summary>
+        public static FactRef Expected(FactField lean) => new FactRef(FactSource.Scale, 1, lean);
+
+        public static List<Fact> OnTheScale(BagContents bag)
+        {
+            var facts = new List<Fact> { new Fact(ScaleWeight, FactValue.Of(FactKind.Weight, bag.Grams)) };
+            AddLean(facts, bag.Lean, Shown);
+            return facts;
+        }
+
+        /// <summary>Known once the bag was both weighed and opened. Every bag has these, so they give nothing away.</summary>
+        public static List<Fact> ExpectedOnTheScale(BagContents bag)
+        {
+            var facts = new List<Fact>();
+            AddLean(facts, bag.ExpectedLean, Expected);
+            return facts;
+        }
 
         public static Fact Goods(PackedItem item) => new Fact(
             new FactRef(FactSource.Bag, item.FactIndex, FactField.Goods), FactValue.Of(FactKind.Goods, item.GoodsId));
@@ -71,6 +91,12 @@ namespace Halt.Core.Desk.Cases
             (a.Value.Kind == b.Value.Kind || IsDateAndWeekday(a, b) || IsDateAndWeekday(b, a));
 
         private static bool IsDateAndWeekday(Fact a, Fact b) => a.Value.Kind == FactKind.Date && b.Value.Kind == FactKind.Weekday;
+
+        private static void AddLean(List<Fact> facts, Lean lean, Func<FactField, FactRef> place)
+        {
+            facts.Add(new Fact(place(FactField.SideLean), FactValue.Of(FactKind.SideLean, checked((int)lean.X))));
+            facts.Add(new Fact(place(FactField.DepthLean), FactValue.Of(FactKind.DepthLean, checked((int)lean.Z))));
+        }
 
         private static void Add(List<Fact> facts, FactSource source, int index, IReadOnlyList<Detail> details)
         {
