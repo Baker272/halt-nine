@@ -15,3 +15,4 @@ One row per real decision. Newest at the bottom. "Owner" means the owner said so
 | 9 | 2026-12-24 | Our own small JSON reader in `Halt.Content`, whole numbers only | No dependency, no reflection for the phone build to strip, and a float in content becomes an error with a line number | Lead |
 | 10 | 2026-12-24 | Voxel volumes and the material table live in `Halt.Core`. Meshing and drawing live in `com.haltnine.voxel` | Weighing, cutting and X-ray are rules, so they need the bytes without Unity | Lead |
 | 11 | 2026-12-24 | Content entries keep their English name and text inline, as in Master 17.4. Other interface text goes in `/content/strings`. A translation table is generated from both | Settles 17.4 against "all strings in tables" in section 25 | Lead |
+| 12 | 2026-12-24 | Pull requests merge by fast-forward, never with GitHub's squash button | A squash made by GitHub can stamp the account's email on a public commit | Lead |
