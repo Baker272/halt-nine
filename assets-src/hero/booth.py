@@ -22,11 +22,11 @@ FLOOR = -0.28
 LAYOUTS = {
     "inner": {
         "case": (0.27, -0.035), "board": (0.81, 0.20), "clock": (0.215, 0.60), "rows": 4, "stamps": (-0.57, 0.165, -0.545), "lever": (0.98, 0.0),
-        "papers": (-0.34, -0.18), "tray": (0.62, -0.43), "passenger": (-0.96, 1.9), "queue": (0.40, 3.4), "ground": -2.17,
+        "papers": (-0.34, -0.18), "tray": (0.62, -0.43), "passenger": (-0.96, 1.9), "queue": (-0.20, 3.7), "ground": -2.17,
     },
     "cover": {
         "case": (-0.27, -0.06), "board": (-0.36, 0.86), "clock": (0.30, 0.60), "rows": 7, "stamps": (-0.68, 0.160, -0.95), "lever": (0.10, 0.14),
-        "papers": (-0.62, -0.56), "tray": (-0.14, -0.60), "passenger": (-0.80, 1.9), "queue": (0.10, 3.4), "ground": -2.42,
+        "papers": (-0.62, -0.56), "tray": (-0.14, -0.60), "passenger": (-0.80, 1.9), "queue": (0.16, 3.6), "ground": -2.42,
     },
 }
 
@@ -95,17 +95,18 @@ def _outside(stage, spots):
     stage.place(np.full((200, 4, 200), _snow(), np.uint8), 50, (0, 5.5, ground - 0.2))
     walk = _waiting()
     stage.rig(walk[0], 25, (*spots["passenger"], ground), turn=8, pose=walk[1], only=walk[2])
-    stage.rig(real.person("stilts", "fur_hat"), 25, (*spots["queue"], ground), turn=-20, pose={"head": {"y": 20}})
+    stage.rig(real.person("bundler", "fur_hat"), 25, (*spots["queue"], ground), turn=-12, pose={"head": {"y": 20}})
     stage.place(room.coach(), 50, (0.8, 6.4, ground - 0.55))
-    stage.place(room.platform_lamp(), 25, (WINDOW[0] + 0.12, 3.6, ground))
-    stage.light("POINT", 60, "#FFC777", (WINDOW[0] + 0.12, 3.3, ground + 2.8), size=0.15)
+    stage.place(room.platform_lamp(), 25, (WINDOW[0] + 1.05, 4.6, ground))
+    stage.light("POINT", 60, "#FFC777", (WINDOW[0] + 0.9, 4.2, ground + 2.8), size=0.15)
     stage.light("AREA", 260, "#7FA3BD", (0, 3.2, 3.6), (0, 3.2, 0), 6)
     # What the desk lamp throws on whoever stands at the glass.
-    face = Vector((*spots["passenger"], ground + 1.75))
-    stage.light("AREA", 2.6, "#FFD3A0", face + Vector((0.55, -1.0, -0.25)), face, 0.35, spread=70)
+    for who, tall, watts in (("passenger", 1.75, 2.6), ("queue", 1.35, 2.2)):
+        face = Vector((*spots[who], ground + tall))
+        stage.light("AREA", watts, "#FFD3A0", face + Vector((0.55, -1.0, -0.25)), face, 0.35, spread=70)
     # Fog in front of everything further off, thicker with distance.
     for i in range(7):
-        y = 2.3 + i * 0.45
+        y = 3.0 + i * 0.35
         stage.card(f"fog{i}", _fog(i), Matrix.Translation((0, y, ground + 1.8)), 9, 4.4, glow=0.32)
     _snowfall(stage)
 
