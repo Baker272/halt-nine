@@ -6,6 +6,9 @@ namespace Halt.Core.World
     /// <summary>Something that can lie in a bag.</summary>
     public sealed class GoodsDefinition
     {
+        /// <summary>A thing in a bag counts as found once this many of its voxels lie open, so nothing may be smaller.</summary>
+        public const int VoxelsToRecognise = 8;
+
         public GoodsDefinition(Term term, ModelDefinition model, ContrabandClass contraband)
         {
             Term = term;

@@ -177,7 +177,7 @@ namespace Halt.Core.Desk
                     var made = new BagCut(cut.Face, cut.U, cut.V, FindCut(state, rules, cut));
                     knowledge.Cuts.Add(made);
                     IReadOnlyList<Fact> behind = RevealGoods(knowledge, bag, made.Removed);
-                    events.Add(new BagWasCut(made, bag.PiecesOf(knowledge.Cuts, knowledge.Cuts.Count - 1), behind, Spend(state, rules, DeskTool.PryBar), desk.Pressure));
+                    events.Add(new BagWasCut(made, bag, knowledge, behind, Spend(state, rules, DeskTool.PryBar), desk.Pressure));
                     break;
                 case Ask ask:
                     knowledge.Questions.Add(new Citation(ask.First, ask.Second));

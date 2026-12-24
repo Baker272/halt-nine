@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core.Board;
 using Halt.Core.Randomness;
@@ -103,9 +104,10 @@ namespace Halt.Core.Desk.Cases
 
         private static Suit SuitOf(PassengerType type) => type switch
         {
+            PassengerType.PaperFault => Suit.Paper,
             PassengerType.Smuggler => Suit.Goods,
             PassengerType.Liar => Suit.Word,
-            _ => Suit.Paper,
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "This type gives no Evidence."),
         };
     }
 }
