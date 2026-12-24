@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Halt.Content;
+using Halt.Core.Rules;
 using Halt.Core.Voxels;
 using HaltNine.Voxel;
 using UnityEngine;
@@ -28,7 +28,7 @@ namespace HaltNine.Stage
 
         private readonly FrameMeter _meter = new FrameMeter();
         private readonly string[] _lines = new string[5];
-        private GameContent _content = null!;
+        private GameRules _rules = null!;
         private Transform _suitcase = null!;
         private MeshFilter _letters = null!;
         private Bounds _view;
@@ -42,10 +42,10 @@ namespace HaltNine.Stage
         {
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-            _content = LoadedContent.Load();
+            _rules = LoadedContent.Load().Rules;
             _letterId = IdOf(LetterMaterial);
             _sameRun = DeviceChecks.PlaysTheSameRun();
-            _savesWork = DeviceChecks.SavesSurviveStorage(_content.Rules);
+            _savesWork = DeviceChecks.SavesSurviveStorage(_rules);
             BuildSuitcase();
             BuildPlate();
             WritePlate();
@@ -71,7 +71,7 @@ namespace HaltNine.Stage
 
         private void BuildSuitcase()
         {
-            ModelDefinition model = _content.Models.Single(m => m.Id == SuitcaseId);
+            ModelDefinition model = _rules.Models.Single(m => m.Id == SuitcaseId);
             VoxelVolume volume = model.Volume;
             float voxelMetres = model.VoxelMillimetres / 1000f;
             var pivot = new Vector3(volume.SizeX / 2f, 0f, volume.SizeZ / 2f);
@@ -117,7 +117,7 @@ namespace HaltNine.Stage
             _lines[1] = "FPS " + _meter.LastSecond + (_settled && _meter.SlowestSecond != int.MaxValue ? " LOW " + _meter.SlowestSecond : "");
             _lines[2] = "SAME RUN " + (_sameRun ? "YES" : "NO");
             _lines[3] = "SAVES " + (_savesWork ? "YES" : "NO");
-            _lines[4] = $"{NameOf(FoldState.Current)} UP {(int)running.TotalMinutes:00}:{running.Seconds:00}";
+            _lines[4] = $"{NameOf(FoldState.Current)} {(int)running.TotalMinutes:00}:{running.Seconds:00}";
 
             if (_letters.sharedMesh != null)
             {
@@ -126,14 +126,14 @@ namespace HaltNine.Stage
 
             VoxelVolume letters = PixelLettering.Build(_lines, PlateColumns, _letterId);
             _letters.sharedMesh = VoxelMeshBuilder.Build(
-                letters, _content.Materials, LetterMetres, new Vector3(letters.SizeX / 2f, letters.SizeY, 0f));
+                letters, _rules.Materials, LetterMetres, new Vector3(letters.SizeX / 2f, letters.SizeY, 0f));
         }
 
         private static string NameOf(FoldPosture posture) => posture switch
         {
             FoldPosture.Flat => "OPEN",
             FoldPosture.HalfOpen => "HALF",
-            _ => "SHUT",
+            _ => "FOLDED",
         };
 
         /// <summary>Keeps everything in view on any screen shape, and again after every fold.</summary>
@@ -156,11 +156,11 @@ namespace HaltNine.Stage
         {
             var result = new GameObject(objectName, typeof(MeshFilter), typeof(MeshRenderer));
             result.transform.SetParent(transform, false);
-            result.GetComponent<MeshFilter>().sharedMesh = VoxelMeshBuilder.Build(volume, _content.Materials, voxelMetres, pivot);
+            result.GetComponent<MeshFilter>().sharedMesh = VoxelMeshBuilder.Build(volume, _rules.Materials, voxelMetres, pivot);
             result.GetComponent<MeshRenderer>().sharedMaterial = voxelMaterial;
             return result;
         }
 
-        private byte IdOf(string key) => _content.Materials.ByKey(key).Id;
+        private byte IdOf(string key) => _rules.Materials.ByKey(key).Id;
     }
 }

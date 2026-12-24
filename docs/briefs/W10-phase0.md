@@ -38,4 +38,4 @@ Model and effort: Sonnet 5.6, Low. After two failed attempts at the same problem
 - `docs/gates/gate-0.md` has the five things for the owner to try, the measured numbers, and what is broken. The phone's numbers stay "not measured" until the owner reads them off the plate.
 - One draft pull request with the frames attached. Leave out any "Requested by" line. The Lead merges.
 
-**What the plate means.** `SAME RUN` compares this device with the cloud. `SAVES` writes and reads a real save. `FPS` is the last second and `LOW` the slowest since start. The last line shows `SHUT`, `OPEN` or `HALF` and the time since the app started. If folding makes that time jump back to 00:00, the app restarted and the gate fails.
+**What the plate means.** `SAME RUN` compares this device with the cloud. `SAVES` writes and reads a real save. `FPS` is the last second and `LOW` the slowest since start. The last line shows `FOLDED`, `OPEN` or `HALF` and the time since the app started. If folding makes that time jump back to 00:00, the app restarted and the gate fails.

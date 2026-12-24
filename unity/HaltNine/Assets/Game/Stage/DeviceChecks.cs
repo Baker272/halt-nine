@@ -2,7 +2,8 @@
 using System;
 using System.IO;
 using Halt.Core;
-using Halt.Core.Commands;
+using Halt.Core.Desk;
+using Halt.Core.Flow;
 using Halt.Core.Rules;
 using Halt.Core.Saves;
 using UnityEngine;
@@ -28,11 +29,12 @@ namespace HaltNine.Stage
             {
                 var slot = new SaveSlot(new DiskSaveStorage(folder), "check");
                 GameSession session = GameSession.Start(9, rules);
+                session.Execute(new OpenPlatform());
                 slot.SaveCheckpoint(session);
                 session.Execute(new CallNextPassenger());
                 slot.Save(session);
                 LoadedRun? loaded = slot.Load(rules);
-                bool same = loaded != null && loaded.Problem == null && loaded.Session.StateHash() == session.StateHash();
+                bool same = loaded != null && loaded.Problem == null && loaded.Save.ReplayMatches(rules) && loaded.Session.StateHash() == session.StateHash();
                 Debug.Log($"Save check: {(same ? "passed" : "FAILED")}");
                 return same;
             }

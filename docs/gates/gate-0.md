@@ -8,7 +8,7 @@ Status: Mac done. The phone build waits for the owner's signing key.
 2. Ask for the Android build, then install the APK on the Fold.
 3. Read the plate. `SAME RUN` and `SAVES` should both say `YES`.
 4. Watch `FPS` and `LOW` for a minute. The target is 60.
-5. Fold and unfold. The time after `UP` must keep counting and not return to 00:00.
+5. Fold and unfold. The time in the last line must keep counting and not return to 00:00.
 
 ## Measured
 
