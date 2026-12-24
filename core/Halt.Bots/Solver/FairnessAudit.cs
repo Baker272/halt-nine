@@ -159,7 +159,7 @@ namespace Halt.Bots.Solver
                 report(5, "The solver could not find " + tell.Kind + " at " + tell.Fact.Ref + " from the rulebook.");
             }
 
-            if (solved.Lean is { GameAgrees: false })
+            if (solved.Bag is { GameAgrees: false })
             {
                 report(5, "The solver expects the bag to lean another way than the game says.");
             }
