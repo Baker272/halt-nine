@@ -2,7 +2,8 @@ Shader "Halt Nine/Voxel Lit"
 {
     // Colour comes from the vertices: dark in corners, middle in the open. UV0 holds smoothness,
     // metallic, glow and openness, UV1 the colour of worn edges, and UV2 how many voxels lie between
-    // the corner and each side of its rectangle that is worn.
+    // the corner and each side of its rectangle that is worn. UV3 is the place in the volume and which
+    // fine pattern the material has, for VoxelDetail.hlsl.
     Properties
     {
         _GlowStrength ("Glow strength", Float) = 4
@@ -41,6 +42,7 @@ Shader "Halt Nine/Voxel Lit"
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "VoxelDetail.hlsl"
 
             struct Attributes
             {
@@ -50,6 +52,7 @@ Shader "Halt Nine/Voxel Lit"
                 float4 surface : TEXCOORD0;
                 half4 light : TEXCOORD1;
                 float4 toWorn : TEXCOORD2;
+                float4 place : TEXCOORD3;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -63,6 +66,8 @@ Shader "Halt Nine/Voxel Lit"
                 half fog : TEXCOORD4;
                 half3 light : TEXCOORD5;
                 float4 toWorn : TEXCOORD6;
+                float3 place : TEXCOORD7;
+                nointerpolation uint pattern : TEXCOORD8;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -79,6 +84,8 @@ Shader "Halt Nine/Voxel Lit"
                 output.color = half4(SRGBToLinear(input.color.rgb), 1);
                 output.light = SRGBToLinear(input.light.rgb);
                 output.toWorn = input.toWorn * 255.0;
+                output.place = input.place.xyz * 65535.0;
+                output.pattern = uint(round(input.place.w * 65535.0));
                 output.surface = input.surface;
                 output.fog = ComputeFogFactor(position.positionCS.z);
                 return output;
@@ -100,6 +107,8 @@ Shader "Halt Nine/Voxel Lit"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 half3 colour = lerp(input.color.rgb, input.light, Wear(input.toWorn, input.surface.w) * _Wear);
+                half detail = HaltDetail(input.place, input.pattern);
+                colour *= 1.0 + detail;
 
                 InputData lighting = (InputData)0;
                 lighting.positionWS = input.positionWS;
@@ -113,7 +122,7 @@ Shader "Halt Nine/Voxel Lit"
 
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = colour;
-                surface.smoothness = input.surface.x;
+                surface.smoothness = saturate(input.surface.x - detail * 0.25);
                 surface.metallic = input.surface.y;
                 surface.emission = colour * input.surface.z * _GlowStrength;
                 surface.occlusion = lerp(0.45, 1, input.surface.w);

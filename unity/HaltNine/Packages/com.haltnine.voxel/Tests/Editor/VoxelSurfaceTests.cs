@@ -160,6 +160,9 @@ namespace HaltNine.Voxel.Tests
                         && Mathf.Abs(vertex.Surface.a - (corner.Openness * 85)) <= 1
                         && vertex.Light.r == material.Light.Red && vertex.Light.g == material.Light.Green && vertex.Light.b == material.Light.Blue
                         && vertex.ToWorn.Equals(ToWorn(quad, corner))
+                        && vertex.U == Along(corner, ((int)quad.Direction / 2 + 1) % 3)
+                        && vertex.V == Along(corner, ((int)quad.Direction / 2 + 2) % 3)
+                        && vertex.Depth == Along(corner, (int)quad.Direction / 2)
                         && vertex.Normal == ((int)quad.Direction % 2 == 0 ? 127u : 129u) << ((int)quad.Direction / 2 * 8);
                     if (!right)
                     {
