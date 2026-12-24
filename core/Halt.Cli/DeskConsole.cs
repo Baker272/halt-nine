@@ -181,7 +181,7 @@ namespace Halt.Cli
         private string TopicOf(Fact line) =>
             line.Subject.Length > 0 ? _world.NameOf(line.Subject)
             : line.Ref.Field == FactField.Stop ? Value(line.Value)
-            : line.Ref.Field >= FactField.StampForPapers ? "Stamps"
+            : line.Ref.Field >= FactField.StampForPapers ? "Stamps, the strictest one counts"
             : line.Ref.Field is FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument ? Words(line.Ref.Field.ToString())
             : "General";
 
@@ -193,6 +193,12 @@ namespace Halt.Cli
             FactField.FreeToChange => "the " + Lower(Value(line.Value)) + " may differ from the photo",
             FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument => Value(line.Value),
             FactField.WeightAllowance or FactField.LeanAllowance or FactField.HeightAllowance => Words(line.Ref.Field.ToString()) + " up to " + Value(line.Value),
+            FactField.StampForPapers => "faulty papers " + Value(line.Value),
+            FactField.StampForStory => "a story that no paper backs " + Value(line.Value),
+            FactField.StampForIdentity => "a photo of somebody else " + Value(line.Value),
+            FactField.StampForHiding => "anything hidden, and weight nobody can explain " + Value(line.Value),
+            FactField.StampForClassA => "class A goods " + Value(line.Value),
+            FactField.StampForClassB => "class B goods " + Value(line.Value),
             _ => Words(line.Ref.Field.ToString()) + " " + Value(line.Value),
         };
 
@@ -211,7 +217,7 @@ namespace Halt.Cli
             result.Name + ", " + Words(result.Type.ToString()).ToLowerInvariant() + ": " + (result.Verdict?.ToString() ?? "not checked") + " was " +
             (result.WasRight ? "right" : "wrong, " + result.RightVerdict + " was right") + ". Earned: " +
             (result.Flaps.Count == 0 ? "nothing" : string.Join(", ", result.Flaps)) + "." +
-            string.Concat(result.Tells.Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
+            string.Concat(result.Tells.GroupBy(t => t.Kind).Select(g => g.FirstOrDefault(t => t.WasFound) ?? g.First()).Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
                 Describe(t.Fact) + (t.Against.Count == 0 ? "" : " against " + Describe(t.Against[0]))));
 
         private string Describe(Fact fact) =>

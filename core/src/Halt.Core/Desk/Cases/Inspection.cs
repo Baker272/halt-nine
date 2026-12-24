@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Rules;
-using Halt.Core.Voxels;
 
 namespace Halt.Core.Desk.Cases
 {
@@ -39,7 +38,7 @@ namespace Halt.Core.Desk.Cases
             List<Fact> facts = CaseFacts.Free(person);
             facts.AddRange(CaseFacts.OnTheScale(bag));
             facts.AddRange(CaseFacts.ExpectedOnTheScale(bag));
-            facts.AddRange(CaseFacts.Shadows(bag, new XRayPlate(bag.Whole, rules.Materials)));
+            facts.AddRange(CaseFacts.Shadows(bag.Interior, bag.Whole, rules.Materials));
             foreach (PackedItem item in bag.Record.Items)
             {
                 facts.Add(CaseFacts.Goods(item));

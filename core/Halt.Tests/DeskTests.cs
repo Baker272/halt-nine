@@ -123,6 +123,37 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void A_cut_hands_over_the_real_voxels_it_took_out()
+        {
+            Simulation run = AtTheCounter();
+            VoxelVolume before = run.Observe().Desk.Passenger!.Bag.Closed;
+            var cut = Assert.IsType<BagWasCut>(Assert.Single(run.Execute(new Cut(FaceDirection.Toward, 12, 10)).Events));
+            VoxelBox box = cut.Cut.Removed;
+            Assert.Equal((box.HighX - box.LowX, box.HighY - box.LowY, box.HighZ - box.LowZ), (cut.Pieces.SizeX, cut.Pieces.SizeY, cut.Pieces.SizeZ));
+            Assert.Equal(before[box.LowX, box.LowY, box.LowZ], cut.Pieces[0, 0, 0]);
+            Assert.True(cut.Pieces.CountSolid() > 0);
+            Assert.Equal(cut.Pieces, Assert.Single(run.Observe().Desk.Passenger!.Bag.Pieces));
+        }
+
+        [Fact]
+        public void The_lean_to_expect_comes_up_once_the_bag_was_weighed_and_opened()
+        {
+            foreach (bool weighFirst in new[] { true, false })
+            {
+                Simulation run = AtTheCounter();
+                run.Execute(weighFirst ? new Weigh() : (Command)new OpenBag());
+                PassengerView halfway = run.Observe().Desk.Passenger!;
+                Assert.Equal(weighFirst, halfway.Lean != null);
+                Assert.Null(halfway.ExpectedLean);
+
+                run.Execute(weighFirst ? new OpenBag() : (Command)new Weigh());
+                PassengerView done = run.Observe().Desk.Passenger!;
+                Assert.Equal(done.Lean!.Side.Value, done.ExpectedLean!.Side.Value);
+                Assert.Equal(done.Lean.Depth.Value, done.ExpectedLean.Depth.Value);
+            }
+        }
+
+        [Fact]
         public void Cuts_beside_the_bag_are_refused()
         {
             Simulation run = AtTheCounter();
@@ -205,13 +236,13 @@ namespace Halt.Tests
         {
             for (ulong seed = 0; seed < 12; seed++)
             {
-                Simulation run = TestRules.AtTheDesk(seed);
+                Simulation run = TestRules.AtTheDesk(seed, TestRules.Mixed());
                 RandomStream choice = RandomStream.Create(seed, 5);
                 while (run.Observe().Phase == Phase.Train)
                 {
                     IReadOnlyList<Command> legal = run.LegalCommands();
                     run.Execute(legal[choice.Range(0, legal.Count)]);
-                    Simulation loaded = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Default());
+                    Simulation loaded = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Mixed());
                     Assert.Equal(run.StateHash(), loaded.StateHash());
                     Assert.Equal(Picture.Of(run.Observe()), Picture.Of(loaded.Observe()));
                     Assert.Equal(run.LegalCommands().Count, loaded.LegalCommands().Count);

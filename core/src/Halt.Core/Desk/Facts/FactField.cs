@@ -60,6 +60,8 @@ namespace Halt.Core.Desk.Facts
 
         // Which stamp each kind of trouble calls for. The strictest one counts.
         StampForPapers = 52,
+
+        /// <summary>For words that no paper backs. While one paper says the same, the papers are at fault.</summary>
         StampForStory = 53,
         StampForIdentity = 54,
 

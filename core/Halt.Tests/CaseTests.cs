@@ -109,7 +109,23 @@ namespace Halt.Tests
             static IEnumerable<Fact> FactsWithAllTools(CaseDraft draft)
             {
                 var bag = new BagContents(draft.ToRecord(1).Bag, Rules);
-                return CaseFacts.OnTheScale(bag).Concat(CaseFacts.ExpectedOnTheScale(bag)).Concat(CaseFacts.Shadows(bag, new XRayPlate(bag.Whole, Rules.Materials)));
+                return CaseFacts.OnTheScale(bag).Concat(CaseFacts.ExpectedOnTheScale(bag)).Concat(CaseFacts.Shadows(bag.Interior, bag.Whole, Rules.Materials));
+            }
+        }
+
+        /// <summary>The number in the fact and the picture on the screen come from the same voxels.</summary>
+        [Fact]
+        public void A_shadow_is_as_dark_as_its_place_on_the_plate()
+        {
+            for (int i = 0; i < 30; i++)
+            {
+                var bag = new BagContents(Draft(PassengerType.Smuggler, i).ToRecord(1).Bag, Rules);
+                var plate = new XRayPlate(bag.Whole, Rules.Materials);
+                IEnumerable<int> onPlate = bag.Interior.HidingRooms.Select(room => (
+                    from y in Enumerable.Range(room.LowY, room.HighY - room.LowY)
+                    from x in Enumerable.Range(room.LowX, room.HighX - room.LowX)
+                    select plate.Density(x, y, room.LowZ, room.HighZ)).Sum());
+                Assert.Equal(onPlate, CaseFacts.Shadows(bag.Interior, bag.Whole, Rules.Materials).Select(f => f.Value.Number));
             }
         }
 
@@ -195,6 +211,51 @@ namespace Halt.Tests
                 Assert.Equal(isStrict ? Verdict.Detain : Verdict.Refuse, RightFor(PassengerType.Smuggler));
 
                 Verdict RightFor(PassengerType type) => Judge.RightVerdict(TellsOf(Draft(type, i).ToRecord(1), RulebookOf(i)));
+            }
+        }
+
+        /// <summary>
+        /// A player who has seen the plate knows where to cut. One cut has to be enough, from the
+        /// front, from below or from behind, or a class A thing could not be told from a class B thing.
+        /// </summary>
+        [Fact]
+        public void One_cut_at_the_dark_place_brings_out_whatever_is_hidden()
+        {
+            Parallel.For(0, 200, i =>
+            {
+                CaseDraft draft = Draft(PassengerType.Smuggler, i);
+                if (draft.Planted.Contains(TellKind.SomethingHidden))
+                {
+                    BagRecord bag = draft.ToRecord(1).Bag;
+                    FaceDirection[] sides = { FaceDirection.Toward, FaceDirection.Down, FaceDirection.Away };
+                    Assert.True(sides.Any(side => Finds(bag, bag.Items.Count - 1, side)), "Case " + i);
+                }
+            });
+
+            static bool Finds(BagRecord record, int item, FaceDirection side)
+            {
+                var bag = new BagOnDesk(1, record, Rules);
+                VoxelVolume whole = bag.Contents.Whole;
+                (int u, int v) = MiddleOn(new FaceFrame(whole, side), bag.Contents.BoxOf(item));
+                VoxelBox removed = Cutter.Find(whole, Rules.Materials, side, u, v);
+                Exposure exposure = bag.ExposureOf(open: false, new[] { new BagCut(side, u, v, removed) });
+                return bag.Contents.IsTouchedBy(item, removed, whole) || bag.Contents.CanRecognise(item, exposure);
+            }
+
+            // The place on that side right in front of the middle of the box.
+            static (int U, int V) MiddleOn(FaceFrame frame, VoxelBox box) => (
+                from u in Enumerable.Range(0, frame.SizeU)
+                from v in Enumerable.Range(0, frame.SizeV)
+                let column = frame.Box(u, v, 0, u + 1, v + 1, frame.Depth)
+                where column.Contains(Middle(box))
+                select (u, v)).First();
+
+            static VoxelBox Middle(VoxelBox box)
+            {
+                int x = (box.LowX + box.HighX) / 2;
+                int y = (box.LowY + box.HighY) / 2;
+                int z = (box.LowZ + box.HighZ) / 2;
+                return new VoxelBox(x, y, z, x + 1, y + 1, z + 1);
             }
         }
 

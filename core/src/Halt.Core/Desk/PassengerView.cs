@@ -36,7 +36,7 @@ namespace Halt.Core.Desk
             ExpectedLean = LeanFrom(CaseFacts.Expected(FactField.SideLean), CaseFacts.Expected(FactField.DepthLean));
             Plate = knowledge.PlateAfterCuts == null
                 ? null
-                : new PlateView(bag.Plate(knowledge.Cuts, knowledge.PlateAfterCuts.Value), FactsFrom(FactSource.Plate), bag.Interior.HidingRooms);
+                : new PlateView(bag, knowledge.Cuts.GetRange(0, knowledge.PlateAfterCuts.Value), FactsFrom(FactSource.Plate), bag.Interior.HidingRooms);
             var questions = new List<QuestionView>();
             for (int i = 0; i < knowledge.Questions.Count; i++)
             {
@@ -227,14 +227,19 @@ namespace Halt.Core.Desk
 
     public sealed class PlateView
     {
-        internal PlateView(XRayPlate image, IReadOnlyList<Fact> shadows, IReadOnlyList<VoxelBox> places)
+        private readonly BagOnDesk _bag;
+        private readonly IReadOnlyList<BagCut> _cuts;
+
+        internal PlateView(BagOnDesk bag, IReadOnlyList<BagCut> cuts, IReadOnlyList<Fact> shadows, IReadOnlyList<VoxelBox> places)
         {
-            Image = image;
+            _bag = bag;
+            _cuts = cuts;
             Shadows = shadows;
             Places = places;
         }
 
-        public XRayPlate Image { get; }
+        /// <summary>Developed when first read, and then kept.</summary>
+        public XRayPlate Image => _bag.Plate(_cuts, _cuts.Count);
 
         /// <summary>One for each hiding place of the bag, empty or not. Their index is the place in <see cref="Places"/>.</summary>
         public IReadOnlyList<Fact> Shadows { get; }

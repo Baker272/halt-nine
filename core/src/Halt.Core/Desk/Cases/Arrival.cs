@@ -48,6 +48,7 @@ namespace Halt.Core.Desk.Cases
                 IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, context.Rulebook, rules));
                 if (Fairness.IsFair(type, tells, bag, context.Tools, costs))
                 {
+                    state.Desk.RememberTells(id, tells);
                     return person;
                 }
             }
