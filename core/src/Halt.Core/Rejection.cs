@@ -19,5 +19,6 @@ namespace Halt.Core
         NoReflipsLeft,
         NothingToFlip,
         NotOnOffer,
+        NothingChanges,
     }
 }

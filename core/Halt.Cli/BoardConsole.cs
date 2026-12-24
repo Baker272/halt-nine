@@ -109,6 +109,7 @@ namespace Halt.Cli
             BoardClosed closed => closed.DutyMet ? "The Duty is met." : "The Duty is missed.",
             SealTaken taken => "You take " + taken.SealId + ".",
             EvidenceFiled filed => filed.Flap + " joins the pool.",
+            EvidenceArchived archived => archived.Count + " unused Evidence flaps go to the archive.",
             _ => null,
         };
 

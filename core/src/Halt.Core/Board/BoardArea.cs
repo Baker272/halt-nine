@@ -111,7 +111,7 @@ namespace Halt.Core.Board
                     return CheckLock(state, rules, setLock);
                 case Reflip _:
                     return !HasReflip(state, rules) ? Rejection.NoReflipsLeft
-                        : FlippingCells(board).Count == 0 ? Rejection.NothingToFlip : Rejection.None;
+                        : !Array.Exists(board.Cells, cell => !cell.StaysPut && !cell.IsEmpty) ? Rejection.NothingToFlip : Rejection.None;
                 case FileIntoPool file:
                     return IsEvidence(state, file.EvidenceIndex) ? Rejection.None : Rejection.NoSuchEvidence;
                 default:
@@ -322,6 +322,11 @@ namespace Halt.Core.Board
                 return Rejection.AlreadyPinned;
             }
 
+            if (cell.IsLocked == setLock.Locked)
+            {
+                return Rejection.NothingChanges;
+            }
+
             return HasReflip(state, rules) ? Rejection.None : Rejection.NoReflipsLeft;
         }
 
@@ -420,8 +425,15 @@ namespace Halt.Core.Board
             }
         }
 
+        /// <summary>Ends the phase. Evidence that was not used is gone, so nobody can hoard it for a hard day.</summary>
         private static void Leave(RunState state, GameRules rules, List<GameEvent> events)
         {
+            if (state.Flaps.Evidence.Count > 0)
+            {
+                events.Add(new EvidenceArchived(state.Flaps.Evidence.Count));
+                state.Flaps.Evidence.Clear();
+            }
+
             state.Board.Stage = BoardStage.Idle;
             FlowArea.FinishPhase(state, rules, events);
         }
