@@ -5,8 +5,8 @@
     "Halt.Core",
     "Halt.Content",
     "HaltNine.Stage",
-    "Unity.RenderPipelines.Core.Runtime",
-    "Unity.RenderPipelines.Universal.Runtime"
+    "HaltNine.Voxel",
+    "HaltNine.Voxel.Editor"
   ],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
