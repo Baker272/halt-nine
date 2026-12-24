@@ -1,12 +1,16 @@
 #!/bin/bash
 # Builds a signed APK into /builds. Needs the key from make_signing_key.sh.
-# These builds are for our own phones, so they write frame times to play.txt in the app's folder.
-# For a release, run it with HALT_PLAY_LOG=0.
+# For a build on our own phones that writes frame times to play.txt, run it with HALT_PLAY_LOG=1.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 export HALT_KEYSTORE_PATH="$HOME/.halt-nine-signing/halt-nine.keystore"
-export HALT_PLAY_LOG="${HALT_PLAY_LOG:-1}"
+export HALT_PLAY_LOG="${HALT_PLAY_LOG:-0}"
+if [[ "$HALT_PLAY_LOG" == "1" ]]; then
+    echo "This build writes play.txt."
+else
+    echo "This build does not write play.txt."
+fi
 export HALT_KEY_ALIAS="halt-nine"
 if [[ ! -f "$HALT_KEYSTORE_PATH" ]]; then
     echo "There is no signing key yet. The owner runs tools/mac/make_signing_key.sh once."

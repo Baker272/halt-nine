@@ -15,7 +15,7 @@ namespace HaltNine.Booth
     /// <summary>
     /// Measures how smoothly the game runs while somebody really plays it, and writes it to play.txt in
     /// the app's own folder. It holds only times and never leaves the device. It exists only in builds
-    /// with HALT_PLAY_LOG, which tools/mac/build_android.sh sets for our own phones.
+    /// with HALT_PLAY_LOG. It is off unless somebody runs tools/mac/build_android.sh with HALT_PLAY_LOG=1.
     /// </summary>
     internal sealed class PlayLog
     {
