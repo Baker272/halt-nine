@@ -2,14 +2,14 @@
 using System;
 using System.IO;
 using System.IO.Compression;
-using Halt.Core.Commands;
 using Halt.Core.Serialization;
 
 namespace Halt.Core.Saves
 {
     /// <summary>
     /// Turns a save into one block of bytes and back.
-    /// Layout: "HNSV", format version, checksum of the rest, unpacked size, packed body.
+    /// Layout: "HNSV", format version, checksum of everything else, unpacked size, packed body.
+    /// The part up to the checksum must stay the same in every future version.
     /// </summary>
     public static class SaveCodec
     {
@@ -26,14 +26,11 @@ namespace Halt.Core.Saves
         public static byte[] Encode(SaveData save)
         {
             var body = new StateWriter();
+            body.WriteInt(save.RulesVersion);
             body.WriteULong(save.ContentHash);
             body.WriteBytes(save.Snapshot);
-            body.WriteInt(save.Journal.Count);
-            foreach (Command command in save.Journal)
-            {
-                CommandCodec.Write(body, command);
-            }
-
+            body.WriteInt(save.CommandCount);
+            body.WriteBytes(save.Commands);
             body.WriteULong(save.StateHash);
             byte[] unpacked = body.ToArray();
 
@@ -45,7 +42,7 @@ namespace Halt.Core.Saves
             var file = new StateWriter();
             file.WriteRaw(Magic);
             file.WriteUShort(FormatVersion);
-            file.WriteULong(Hash64.Of(tailBytes));
+            file.WriteULong(Checksum(FormatVersion, tailBytes));
             file.WriteRaw(tailBytes);
             return file.ToArray();
         }
@@ -76,6 +73,13 @@ namespace Halt.Core.Saves
             }
 
             ushort version = reader.ReadUShort();
+            ulong checksum = reader.ReadULong();
+            byte[] tailBytes = reader.ReadRaw(reader.Remaining);
+            if (Checksum(version, tailBytes) != checksum)
+            {
+                throw new DataFormatException("The checksum does not match.");
+            }
+
             if (version > FormatVersion)
             {
                 throw new SaveException(SaveProblem.TooNew, "The save needs a newer version of the game.");
@@ -86,30 +90,28 @@ namespace Halt.Core.Saves
                 throw new DataFormatException("Unknown save version " + version + ".");
             }
 
-            ulong checksum = reader.ReadULong();
-            byte[] tailBytes = reader.ReadRaw(reader.Remaining);
-            if (Hash64.Of(tailBytes) != checksum)
-            {
-                throw new DataFormatException("The checksum does not match.");
-            }
-
             var tail = new StateReader(tailBytes);
             int unpackedSize = tail.ReadInt();
             byte[] packed = tail.ReadBytes();
             tail.ExpectEnd();
 
             var body = new StateReader(Unpack(packed, unpackedSize));
+            int rulesVersion = body.ReadInt();
             ulong contentHash = body.ReadULong();
             byte[] snapshot = body.ReadBytes();
-            var journal = new Command[body.ReadCount(sizeof(ushort))];
-            for (int i = 0; i < journal.Length; i++)
-            {
-                journal[i] = CommandCodec.Read(body);
-            }
-
+            int commandCount = body.ReadInt();
+            byte[] commands = body.ReadBytes();
             ulong stateHash = body.ReadULong();
             body.ExpectEnd();
-            return new SaveData(contentHash, snapshot, journal, stateHash);
+            return new SaveData(rulesVersion, contentHash, snapshot, commandCount, commands, stateHash);
+        }
+
+        private static ulong Checksum(ushort version, byte[] tail)
+        {
+            var writer = new StateWriter();
+            writer.WriteUShort(version);
+            writer.WriteRaw(tail);
+            return Hash64.Of(writer.ToArray());
         }
 
         private static byte[] Pack(byte[] data)

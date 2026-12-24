@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core.Serialization;
 
@@ -17,7 +18,7 @@ namespace Halt.Core.State
         }
 
         /// <summary>One seed per passenger. The whole case is generated from it.</summary>
-        public IReadOnlyList<ulong> CaseSeeds => _caseSeeds;
+        public IReadOnlyList<ulong> CaseSeeds => Array.AsReadOnly(_caseSeeds);
 
         public int PassengersCalled { get; internal set; }
 

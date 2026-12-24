@@ -36,11 +36,23 @@ namespace Halt.Core.Randomness
         public RandomStream Names { get; }
 
         public static RandomStreams FromSeed(ulong seed) => new RandomStreams(
-            RandomStream.Create(seed, CasesId),
-            RandomStream.Create(seed, BoardId),
-            RandomStream.Create(seed, ShopId),
-            RandomStream.Create(seed, EventsId),
-            RandomStream.Create(seed, NamesId));
+            Start(seed, CasesId),
+            Start(seed, BoardId),
+            Start(seed, ShopId),
+            Start(seed, EventsId),
+            Start(seed, NamesId));
+
+        // PCG32 streams that share a starting state are related to each other, so each gets its own.
+        private static RandomStream Start(ulong seed, ulong id)
+        {
+            unchecked
+            {
+                ulong mixed = seed + (id * 0x9E3779B97F4A7C15UL);
+                mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9UL;
+                mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EBUL;
+                return RandomStream.Create(mixed ^ (mixed >> 31), id);
+            }
+        }
 
         internal void Write(StateWriter writer)
         {

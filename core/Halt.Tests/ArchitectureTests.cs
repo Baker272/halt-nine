@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -20,12 +21,19 @@ namespace Halt.Tests
         private const BindingFlags Everything =
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-        private static readonly HashSet<Type> FloatTypes = new HashSet<Type> { typeof(float), typeof(double), typeof(decimal) };
+        private static readonly HashSet<Type> FloatTypes = new HashSet<Type> { typeof(float), typeof(double), typeof(decimal), typeof(Half) };
 
         private static readonly HashSet<string> BannedTypes = new HashSet<string>
         {
             "System.Random", "System.DateTime", "System.DateTimeOffset", "System.Guid", "System.Environment",
             "System.HashCode", "System.Diagnostics.Stopwatch", "System.TimeZoneInfo",
+            "System.Security.Cryptography.RandomNumberGenerator", "System.Threading.Thread", "System.Threading.Tasks.Task",
+        };
+
+        /// <summary>Text methods that follow the device language unless they are told not to.</summary>
+        private static readonly HashSet<string> LanguageMethods = new HashSet<string>
+        {
+            "Compare", "CompareTo", "StartsWith", "EndsWith", "IndexOf", "LastIndexOf", "ToUpper", "ToLower",
         };
 
         private static readonly HashSet<OpCode> FloatInstructions = new HashSet<OpCode>
@@ -60,6 +68,13 @@ namespace Halt.Tests
             Assert.Contains(problems, p => p.Contains("Halves") && p.Contains("floating point"));
             Assert.Contains(problems, p => p.Contains("Rolls") && p.Contains("System.Random"));
             Assert.Contains(problems, p => p.Contains("Hashes") && p.Contains("GetHashCode"));
+            Assert.Contains(problems, p => p.Contains("Weights") && p.Contains("floating point"));
+            Assert.Contains(problems, p => p.Contains("Scores") && p.Contains("floating point"));
+            Assert.Contains(problems, p => p.Contains("Secret") && p.Contains("RandomNumberGenerator"));
+            Assert.Contains(problems, p => p.Contains("Compares") && p.Contains("device language"));
+            Assert.Contains(problems, p => p.Contains("Sorts") && p.Contains("sorts without"));
+            Assert.Contains(problems, p => p.Contains("Threads") && p.Contains("System.Threading.Thread"));
+            Assert.Contains(problems, p => p.Contains("Roots") && p.Contains("floating point"));
         }
 
         [Theory]
@@ -74,7 +89,7 @@ namespace Halt.Tests
         {
             foreach (FieldInfo field in type.GetFields(Everything))
             {
-                if (FloatTypes.Contains(field.FieldType))
+                if (HoldsFloat(field.FieldType))
                 {
                     problems.Add(type.Name + "." + field.Name + " stores floating point.");
                 }
@@ -96,7 +111,7 @@ namespace Halt.Tests
                     CheckInstructions(method, name, body.GetILAsByteArray()!, problems);
                 }
 
-                if (used.Any(FloatTypes.Contains))
+                if (used.Any(HoldsFloat))
                 {
                     problems.Add(name + " uses floating point.");
                 }
@@ -144,11 +159,35 @@ namespace Halt.Tests
                 problems.Add(name + " calls " + owner + ".");
             }
 
+            IEnumerable<Type> passed = called.GetParameters().Select(p => p.ParameterType);
+            if (passed.Append((called as MethodInfo)?.ReturnType ?? typeof(void)).Any(HoldsFloat))
+            {
+                problems.Add(name + " uses floating point.");
+            }
+
+            bool saysHow = passed.Any(p => p == typeof(StringComparison) || p == typeof(char) || p == typeof(CultureInfo));
+            if (called.DeclaringType == typeof(string) && LanguageMethods.Contains(called.Name) && !saysHow)
+            {
+                problems.Add(name + " calls string." + called.Name + ", which follows the device language.");
+            }
+
+            bool sorts = called.Name == "Sort" && (called.DeclaringType == typeof(Array) || owner.StartsWith("System.Collections.Generic.List`1", StringComparison.Ordinal));
+            if (sorts && !passed.Any(p => p.Name.StartsWith("IComparer", StringComparison.Ordinal) || p.Name.StartsWith("Comparison", StringComparison.Ordinal)))
+            {
+                problems.Add(name + " sorts without saying how.");
+            }
+
             if (called.Name == nameof(GetHashCode))
             {
                 problems.Add(name + " calls GetHashCode, which differs between devices.");
             }
         }
+
+        /// <summary>Looks inside arrays, references and generic types too.</summary>
+        private static bool HoldsFloat(Type type) =>
+            FloatTypes.Contains(type) ||
+            (type.HasElementType && HoldsFloat(type.GetElementType()!)) ||
+            (type.IsGenericType && type.GetGenericArguments().Any(HoldsFloat));
 
         private static int OperandSize(OperandType type, byte[] il, int at)
         {
@@ -174,6 +213,20 @@ namespace Halt.Tests
 
         private static class BadExample
         {
+            public static readonly float[] Weights = Array.Empty<float>();
+
+            public static readonly List<double> Scores = new List<double>();
+
+            public static int Secret() => System.Security.Cryptography.RandomNumberGenerator.GetInt32(5);
+
+            public static bool Compares(string text) => string.Compare(text, "a") < 0;
+
+            public static void Sorts(List<string> list) => list.Sort();
+
+            public static int Threads() => System.Threading.Thread.CurrentThread.ManagedThreadId;
+
+            public static int Roots(int value) => (int)Math.Sqrt(value);
+
             public static int Halves(int value) => (int)(value * 0.5);
 
             public static int Rolls() => new Random().Next();

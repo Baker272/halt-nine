@@ -2,8 +2,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Halt.Core.Commands;
 using Halt.Core.Saves;
+using Halt.Core.Serialization;
 using Xunit;
 
 namespace Halt.Tests
@@ -29,7 +31,7 @@ namespace Halt.Tests
         public void Refused_commands_are_not_saved()
         {
             GameSession session = SessionAfter(6);
-            Assert.Equal(4, session.ToSave().Journal.Count);
+            Assert.Equal(4, session.ToSave().CommandCount);
         }
 
         [Fact]
@@ -38,7 +40,7 @@ namespace Halt.Tests
             GameSession session = SessionAfter(2);
             ulong before = session.StateHash();
             session.Checkpoint();
-            Assert.Empty(session.ToSave().Journal);
+            Assert.Equal(0, session.ToSave().CommandCount);
             Assert.Equal(before, GameSession.Resume(session.ToSave(), TestRules.Default()).StateHash());
         }
 
@@ -50,7 +52,7 @@ namespace Halt.Tests
             {
                 var bad = (byte[])good.Clone();
                 bad[i] ^= 0x01;
-                Assert.Throws<SaveException>(() => SaveCodec.Decode(bad));
+                Assert.Equal(SaveProblem.Damaged, Assert.Throws<SaveException>(() => SaveCodec.Decode(bad)).Problem);
             }
         }
 
@@ -74,7 +76,7 @@ namespace Halt.Tests
             GameSession session = SessionAfter(1);
             slot.SaveCheckpoint(session);
             slot.SaveCheckpoint(session);
-            storage.Files[Current][4] = SaveCodec.FormatVersion + 1;
+            storage.Files[Current] = FromNewerGame(storage.Files[Current]);
 
             var e = Assert.Throws<SaveException>(() => slot.Load(TestRules.Default()));
             Assert.Equal(SaveProblem.TooNew, e.Problem);
@@ -101,6 +103,33 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void New_rules_code_does_not_lose_the_run()
+        {
+            SaveData save = SessionAfter(3).ToSave();
+            var older = new SaveData(
+                save.RulesVersion - 1, save.ContentHash, save.Snapshot, save.CommandCount, save.Commands, stateHash: 123);
+            Assert.Equal(3, GameSession.Resume(older, TestRules.Default()).State.Train.PassengersCalled);
+        }
+
+        [Fact]
+        public void A_failed_replay_goes_back_to_the_snapshot_and_says_so()
+        {
+            var storage = new MemoryStorage();
+            var slot = new SaveSlot(storage, Slot);
+            GameSession session = SessionAfter(1);
+            slot.SaveCheckpoint(session);
+            session.Execute(new CallNextPassenger());
+            SaveData save = session.ToSave();
+            storage.Files[Current] = SaveCodec.Encode(new SaveData(
+                save.RulesVersion, save.ContentHash, save.Snapshot, save.CommandCount, save.Commands, stateHash: 123));
+
+            LoadedRun loaded = slot.Load(TestRules.Default())!;
+            Assert.Equal(1, loaded.Session.State.Train.PassengersCalled);
+            Assert.True(loaded.LostCommands);
+            Assert.Equal(SaveProblem.ReplayMismatch, loaded.Problem!.Problem);
+        }
+
+        [Fact]
         public void An_empty_slot_loads_nothing() =>
             Assert.Null(new SaveSlot(new MemoryStorage(), Slot).Load(TestRules.Default()));
 
@@ -121,7 +150,10 @@ namespace Halt.Tests
             Assert.Equal(newestFirst.Length, storage.Files.Count);
             for (int damaged = 0; damaged < newestFirst.Length; damaged++)
             {
-                Assert.Equal(4 - damaged, slot.Load(TestRules.Default())!.State.Train.PassengersCalled);
+                LoadedRun loaded = slot.Load(TestRules.Default())!;
+                Assert.Equal(4 - damaged, loaded.Session.State.Train.PassengersCalled);
+                Assert.Equal(damaged, loaded.Backup);
+                Assert.Equal(damaged > 0, loaded.Problem != null);
                 storage.Files[newestFirst[damaged]] = new byte[] { 1, 2, 3 };
             }
 
@@ -153,7 +185,7 @@ namespace Halt.Tests
                 {
                 }
 
-                GameSession? resumed = slot.Load(TestRules.Default());
+                GameSession? resumed = slot.Load(TestRules.Default())?.Session;
                 Assert.Equal(done, resumed?.State.Train.PassengersCalled ?? -1);
             }
         }
@@ -169,7 +201,7 @@ namespace Halt.Tests
                 slot.SaveCheckpoint(session);
                 session.Execute(new CallNextPassenger());
                 slot.Save(session);
-                Assert.Equal(session.StateHash(), slot.Load(TestRules.Default())!.StateHash());
+                Assert.Equal(session.StateHash(), slot.Load(TestRules.Default())!.Session.StateHash());
                 Assert.Equal(new[] { Current }, Array.ConvertAll(Directory.GetFiles(folder), f => Path.GetFileName(f)!));
             }
             finally
@@ -190,6 +222,19 @@ namespace Halt.Tests
             Assert.Equal(9UL, session.State.Seed);
             Assert.Equal(2, session.State.Train.PassengersCalled);
             Assert.Equal(40, session.State.Train.Pressure);
+        }
+
+        private static byte[] FromNewerGame(byte[] file)
+        {
+            // Magic (4 bytes), version (2), checksum (8), then the rest.
+            const int versionAt = 4;
+            const int checksumAt = 6;
+            const int restAt = 14;
+            var changed = (byte[])file.Clone();
+            changed[versionAt] = SaveCodec.FormatVersion + 1;
+            byte[] covered = changed[versionAt..checksumAt].Concat(changed[restAt..]).ToArray();
+            BitConverter.GetBytes(Hash64.Of(covered)).CopyTo(changed, checksumAt);
+            return changed;
         }
 
         private static GameSession SessionAfter(int commands)

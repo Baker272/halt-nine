@@ -1,5 +1,4 @@
 #nullable enable
-using System.Collections.Generic;
 using Halt.Core.Rules;
 
 namespace Halt.Core.Saves
@@ -43,16 +42,16 @@ namespace Halt.Core.Saves
             Save(session);
         }
 
-        /// <summary>
-        /// Loads the newest save that works. Returns null when there is no save at all.
-        /// </summary>
-        /// <exception cref="SaveException">There are saves but none of them can be used.</exception>
-        public GameSession? Load(GameRules rules)
+        /// <summary>Loads the newest save that works. Returns null when there is no save at all.</summary>
+        /// <exception cref="SaveException">
+        /// A newer game wrote the save, or there are saves but none of them can be used.
+        /// </exception>
+        public LoadedRun? Load(GameRules rules)
         {
-            SaveException? newestProblem = null;
-            foreach (string name in NewestFirst())
+            SaveException? problem = null;
+            for (int backup = 0; backup <= Backups; backup++)
             {
-                byte[]? file = _storage.Read(name);
+                byte[]? file = _storage.Read(backup == 0 ? CurrentName : BackupName(backup));
                 if (file == null)
                 {
                     continue;
@@ -60,17 +59,26 @@ namespace Halt.Core.Saves
 
                 try
                 {
-                    return GameSession.Resume(SaveCodec.Decode(file), rules);
+                    SaveData save = SaveCodec.Decode(file);
+                    try
+                    {
+                        return new LoadedRun(GameSession.Resume(save, rules), backup, lostCommands: false, problem);
+                    }
+                    catch (SaveException e) when (e.Problem == SaveProblem.ReplayMismatch)
+                    {
+                        // This snapshot is newer than any backup, so it is the best way on.
+                        return new LoadedRun(GameSession.ResumeSnapshot(save, rules), backup, lostCommands: true, problem ?? e);
+                    }
                 }
-                catch (SaveException e) when (e.Problem != SaveProblem.TooNew)
+                catch (SaveException e) when (e.Problem == SaveProblem.Damaged)
                 {
-                    newestProblem ??= e;
+                    problem ??= e;
                 }
             }
 
-            if (newestProblem != null)
+            if (problem != null)
             {
-                throw newestProblem;
+                throw problem;
             }
 
             return null;
@@ -79,15 +87,6 @@ namespace Halt.Core.Saves
         private string CurrentName => _name + ".hsav";
 
         private string BackupName(int number) => _name + ".backup" + number + ".hsav";
-
-        private IEnumerable<string> NewestFirst()
-        {
-            yield return CurrentName;
-            for (int i = 1; i <= Backups; i++)
-            {
-                yield return BackupName(i);
-            }
-        }
 
         private static bool IsReadable(byte[] file)
         {

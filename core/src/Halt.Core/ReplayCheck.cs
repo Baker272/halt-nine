@@ -12,10 +12,10 @@ namespace Halt.Core
     public static class ReplayCheck
     {
         /// <summary>
-        /// The state hash after the fixed run. It changes only when the state layout or the
-        /// rules in the fixed run change. Update it on purpose, never to silence a failure.
+        /// The state hash after the fixed run under <see cref="Simulation.RulesVersion"/>. When a
+        /// change moves it, raise the rules version in the same commit. Never update it alone.
         /// </summary>
-        public const ulong ExpectedHash = 0xb18372bb44708ee3UL;
+        public const ulong ExpectedHash = 0x6776b41035aa0119UL;
 
         private const ulong Seed = 9;
 

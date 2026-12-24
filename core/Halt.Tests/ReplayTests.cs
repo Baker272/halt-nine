@@ -1,4 +1,6 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
 using Halt.Core;
 using Halt.Core.Commands;
 using Xunit;
@@ -10,6 +12,29 @@ namespace Halt.Tests
         [Fact]
         public void The_fixed_run_gives_the_known_hash() =>
             Assert.Equal(ReplayCheck.ExpectedHash.ToString("x16"), ReplayCheck.Run().ToString("x16"));
+
+        /// <summary>
+        /// One line per rules version. A changed answer needs a new version, a new line here and
+        /// the new number in ReplayCheck.
+        /// </summary>
+        [Fact]
+        public void The_known_hash_belongs_to_this_rules_version()
+        {
+            var known = new Dictionary<int, ulong>
+            {
+                [1] = 0x6776b41035aa0119UL,
+            };
+            Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
+        }
+
+        [Fact]
+        public void A_rule_that_fails_halfway_stops_the_run()
+        {
+            Simulation run = Simulation.StartRun(1, TestRules.Default());
+            Assert.Throws<ArgumentException>(() => run.Execute(null!));
+            Assert.Throws<InvalidOperationException>(() => run.Execute(new CallNextPassenger()));
+            Assert.Throws<InvalidOperationException>(() => run.TakeSnapshot());
+        }
 
         [Fact]
         public void The_same_seed_and_commands_match_after_every_step()
