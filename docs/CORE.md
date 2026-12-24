@@ -46,7 +46,7 @@ If the answer of `ReplayCheck` changes, raise `Simulation.RulesVersion`, set the
 
 ## Numbers that something can change
 
-A number that a seal, job, building, condition, Auditor or deal can change goes through `Queries.Resolve`. Add a `QueryKind` with its allowed range and for it where the rule needs it. Say which tool, suit or number you mean in the `Query` itself, not with one kind for each. Answer in the area's `AddModifiers`. The order is always: add, multiply in thousandths, lower limits, upper limits. The result carries every step, so the game can show the maths.
+A number that a seal, job, building, condition, Auditor or deal can change goes through `Queries.Resolve`. Add a `QueryKind` with its allowed range and ask for it where the rule needs it. Say which tool, suit or number you mean in the `Query` itself, not with one kind for each. Answer in the area's `AddModifiers`. The order is always: add, multiply in thousandths, lower limits, upper limits. The result carries every step, so the game can show the maths.
 
 ## Voxels
 
