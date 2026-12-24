@@ -8,7 +8,8 @@
     "family_names",
     "hats",
     "scars",
-    "height_cm"
+    "height_cm",
+    "bodies"
   ],
   "properties": {
     "given_names": {
@@ -44,7 +45,7 @@
     },
     "hats": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -62,11 +63,12 @@
             "minLength": 1
           }
         }
-      }
+      },
+      "description": "The part of rig.face with the same name is drawn for it"
     },
     "scars": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -84,7 +86,8 @@
             "minLength": 1
           }
         }
-      }
+      },
+      "description": "The part of rig.face with the same name is drawn for it"
     },
     "height_cm": {
       "type": "array",
@@ -95,6 +98,16 @@
         "minimum": 50,
         "maximum": 250
       }
+    },
+    "bodies": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^rig\\."
+      },
+      "description": "The rigs people are drawn with. Who gets which one is pure chance"
     }
   }
 }

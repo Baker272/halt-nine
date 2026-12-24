@@ -12,13 +12,14 @@ namespace Halt.Core.Desk.Cases
     /// </summary>
     internal sealed class PersonRecord
     {
-        public const int SmallestStoredSize = sizeof(int) + sizeof(byte) + (5 * sizeof(int));
+        public const int SmallestStoredSize = sizeof(int) + sizeof(byte) + (6 * sizeof(int));
 
         public PersonRecord(
-            int id, PassengerType type, IReadOnlyList<Detail> face, IReadOnlyList<Document> documents, IReadOnlyList<Detail> statement, BagRecord bag)
+            int id, PassengerType type, string bodyId, IReadOnlyList<Detail> face, IReadOnlyList<Document> documents, IReadOnlyList<Detail> statement, BagRecord bag)
         {
             Id = id;
             Type = type;
+            BodyId = bodyId;
             Face = face;
             Documents = documents;
             Statement = statement;
@@ -29,6 +30,9 @@ namespace Halt.Core.Desk.Cases
         public int Id { get; }
 
         public PassengerType Type { get; }
+
+        /// <summary>The rig they are drawn with. It means nothing.</summary>
+        public string BodyId { get; }
 
         public IReadOnlyList<Detail> Face { get; }
 
@@ -56,10 +60,25 @@ namespace Halt.Core.Desk.Cases
             }
         }
 
+        /// <summary>The id behind one detail of their face, or an empty text.</summary>
+        public string FaceValue(FactField field)
+        {
+            foreach (Detail detail in Face)
+            {
+                if (detail.Field == field)
+                {
+                    return detail.Value.Text;
+                }
+            }
+
+            return "";
+        }
+
         public void Write(StateWriter writer)
         {
             writer.WriteInt(Id);
             writer.WriteByte((byte)Type);
+            writer.WriteString(BodyId);
             Detail.WriteList(writer, Face);
             writer.WriteInt(Documents.Count);
             foreach (Document document in Documents)
@@ -80,6 +99,7 @@ namespace Halt.Core.Desk.Cases
                 throw new DataFormatException("Unknown passenger type " + (byte)type + ".");
             }
 
+            string bodyId = reader.ReadString();
             IReadOnlyList<Detail> face = Detail.ReadList(reader);
             var documents = new Document[reader.ReadCount(Document.SmallestStoredSize)];
             if (documents.Length == 0)
@@ -92,7 +112,7 @@ namespace Halt.Core.Desk.Cases
                 documents[i] = Document.Read(reader);
             }
 
-            return new PersonRecord(id, type, face, documents, Detail.ReadList(reader), BagRecord.Read(reader));
+            return new PersonRecord(id, type, bodyId, face, documents, Detail.ReadList(reader), BagRecord.Read(reader));
         }
     }
 }

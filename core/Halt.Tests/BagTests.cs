@@ -64,21 +64,33 @@ namespace Halt.Tests
             Assert.All(Rules.Bags, bag => Assert.True(fits[bag.Id].Count() >= 3, bag.Id));
         }
 
+        /// <summary>
+        /// Every second bag is stuffed until nothing fits any more. The lean only adds up when opening
+        /// a bag shows all of it.
+        /// </summary>
         [Fact]
         public void Packed_things_never_overlap_and_all_show_from_the_front()
         {
             for (int id = 1; id <= 100; id++)
             {
-                PersonRecord person = Person(id);
-                var bag = new BagContents(person.Bag, Rules);
-                Assert.NotEmpty(person.Bag.Items);
+                BagRecord record = Person(id).Bag;
+                if (id % 2 == 0)
+                {
+                    RandomStream random = RandomStream.Create((ulong)id, 2);
+                    var goods = new List<GoodsDefinition>(Rules.World.Goods);
+                    random.Shuffle(goods);
+                    record = new BagRecord(record.ModelId, Packer.PackRooms(Rules.EmptyBag(record.ModelId).Rooms, goods, goods.Count, random));
+                }
+
+                var bag = new BagContents(record, Rules);
+                Assert.True(record.Items.Count >= 1);
                 VoxelVolume opened = bag.Opened(bag.Whole);
                 var exposure = new Exposure(opened);
                 var front = new SurfaceView(opened, FaceDirection.Toward);
-                for (int i = 0; i < person.Bag.Items.Count; i++)
+                for (int i = 0; i < record.Items.Count; i++)
                 {
                     VoxelBox box = bag.BoxOf(i);
-                    VoxelVolume alone = Turns.Turned(Rules.World.GoodsById(person.Bag.Items[i].GoodsId).Model.Volume, person.Bag.Items[i].Turn);
+                    VoxelVolume alone = Turns.Turned(Rules.World.GoodsById(record.Items[i].GoodsId).Model.Volume, record.Items[i].Turn);
                     Assert.Equal(alone.CountSolid(), bag.Whole.CountSolid(box));
                     Assert.Contains(Cells(box), at => front.Depth(at.X, at.Y) >= box.LowZ && front.Depth(at.X, at.Y) < box.HighZ);
                     Assert.True(bag.CanRecognise(i, exposure));
@@ -116,7 +128,7 @@ namespace Halt.Tests
         }
 
         private static PersonRecord Person(int id) =>
-            CaseBuilder.Build(id, PassengerType.Clean, Calendar.DateOfDay(1), RandomStream.Create((ulong)id, 1), Rules);
+            CaseBuilder.Build(PassengerType.Clean, RulebookWriter.Write(1, new Rolls(1), Rules), RandomStream.Create((ulong)id, 1), Rules).ToRecord(id);
 
         private static IEnumerable<(int X, int Y)> Cells(VoxelBox box) =>
             Enumerable.Range(box.LowY, box.HighY - box.LowY).SelectMany(y => Enumerable.Range(box.LowX, box.HighX - box.LowX).Select(x => (x, y)));

@@ -10,7 +10,7 @@ namespace Halt.Core.Desk.Facts
         /// <summary>The index is the line in the rulebook.</summary>
         Rulebook = 2,
 
-        /// <summary>There is one scale, index 0.</summary>
+        /// <summary>Index 0 is what the scale shows. Index 1 is what it should show for the bag and the things in it that lie open.</summary>
         Scale = 3,
 
         /// <summary>The index says where in the bag the thing lies. It means nothing else and has gaps.</summary>

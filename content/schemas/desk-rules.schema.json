@@ -8,6 +8,9 @@
     "passengers_by_circuit",
     "costs",
     "weight_allowance_grams",
+    "lean_allowance_grams",
+    "height_allowance_cm",
+    "passenger_shares",
     "panel_material",
     "belongings",
     "evidence_value",
@@ -80,6 +83,51 @@
       "minimum": 0,
       "maximum": 100000,
       "description": "How far a waybill may be off"
+    },
+    "lean_allowance_grams": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "How far the lean of a bag may differ from what lies open in it"
+    },
+    "height_allowance_cm": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "description": "How far a passport may be off"
+    },
+    "passenger_shares": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clean",
+        "paper_fault",
+        "smuggler",
+        "liar"
+      ],
+      "properties": {
+        "clean": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "paper_fault": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "smuggler": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "liar": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "description": "How common each type of passenger is. Only the proportions count"
     },
     "panel_material": {
       "type": "string",

@@ -14,6 +14,12 @@ namespace Halt.Core.Randomness
         /// <summary>The flaps for one verdict. The index is the person's id in the run.</summary>
         VerdictFlaps = 202,
 
+        /// <summary>What kind of people are on today's train. The index is the seat, from 0.</summary>
+        PassengerTypes = 203,
+
+        /// <summary>What today's rulebook asks for on top. There is one bulletin a day, so the index is 0.</summary>
+        Bulletin = 204,
+
         /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
         BoardLever = 301,
 

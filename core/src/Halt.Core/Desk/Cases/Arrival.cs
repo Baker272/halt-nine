@@ -1,8 +1,10 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
+using Halt.Core.Desk.Bags;
 using Halt.Core.Randomness;
 using Halt.Core.Rules;
 using Halt.Core.State;
-using Halt.Core.World;
 
 namespace Halt.Core.Desk.Cases
 {
@@ -12,24 +14,46 @@ namespace Halt.Core.Desk.Cases
         /// <summary>How many streams each person may use up. See <see cref="RollPurpose.CaseSeed"/>.</summary>
         private const int StreamsPerPerson = 100;
 
-        public static void Fill(RunState state, GameRules rules)
+        /// <summary>More tries than anyone should ever need. The first one nearly always works.</summary>
+        private const int MostTries = 10;
+
+        /// <param name="costs">What the tools cost today, which the fairness check needs.</param>
+        public static void Fill(RunState state, GameRules rules, DeskCosts costs)
         {
             DeskState desk = state.Desk;
             int day = state.Flow.Day;
             int seats = rules.Desk.PassengersOnDay(day);
-            while (desk.Train.Count < seats)
+            for (int seat = 0; seat < seats; seat++)
             {
-                var type = PassengerType.Clean;
+                PassengerType type = rules.Desk.Shares.Roll(state.Rolls.For(RollPurpose.PassengerTypes, day, seat));
                 if (desk.Expected.Count > 0)
                 {
                     type = desk.Expected[0];
                     desk.Expected.RemoveAt(0);
                 }
 
-                int id = desk.NextPersonId++;
-                RandomStream random = state.Rolls.For(RollPurpose.CaseSeed, day, id * StreamsPerPerson);
-                desk.Train.Add(CaseBuilder.Build(id, type, Calendar.DateOfDay(day), random, rules));
+                desk.Train.Add(BuildFairly(desk.NextPersonId++, type, state, rules, costs));
             }
+        }
+
+        /// <summary>Builds the case again with the next stream when the check finds it unfair.</summary>
+        private static PersonRecord BuildFairly(int id, PassengerType type, RunState state, GameRules rules, DeskCosts costs)
+        {
+            DeskContext context = state.Desk.Context;
+            for (int attempt = 0; attempt < MostTries; attempt++)
+            {
+                RandomStream random = state.Rolls.For(RollPurpose.CaseSeed, state.Flow.Day, (id * StreamsPerPerson) + attempt);
+                PersonRecord person = CaseBuilder.Build(type, context.Rulebook, random, rules).ToRecord(id);
+                var bag = new BagContents(person.Bag, rules);
+                IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, context.Rulebook, rules));
+                if (Fairness.IsFair(type, tells, bag, context.Tools, costs))
+                {
+                    state.Desk.RememberTells(id, tells);
+                    return person;
+                }
+            }
+
+            throw new InvalidOperationException("No fair case of type " + type + " came up in " + MostTries + " tries.");
         }
     }
 }

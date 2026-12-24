@@ -123,6 +123,37 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void A_cut_hands_over_the_real_voxels_it_took_out()
+        {
+            Simulation run = AtTheCounter();
+            VoxelVolume before = run.Observe().Desk.Passenger!.Bag.Closed;
+            var cut = Assert.IsType<BagWasCut>(Assert.Single(run.Execute(new Cut(FaceDirection.Toward, 12, 10)).Events));
+            VoxelBox box = cut.Cut.Removed;
+            Assert.Equal((box.HighX - box.LowX, box.HighY - box.LowY, box.HighZ - box.LowZ), (cut.Pieces.SizeX, cut.Pieces.SizeY, cut.Pieces.SizeZ));
+            Assert.Equal(before[box.LowX, box.LowY, box.LowZ], cut.Pieces[0, 0, 0]);
+            Assert.True(cut.Pieces.CountSolid() > 0);
+            Assert.Equal(cut.Pieces, Assert.Single(run.Observe().Desk.Passenger!.Bag.Pieces));
+        }
+
+        [Fact]
+        public void The_lean_to_expect_comes_up_once_the_bag_was_weighed_and_opened()
+        {
+            foreach (bool weighFirst in new[] { true, false })
+            {
+                Simulation run = AtTheCounter();
+                run.Execute(weighFirst ? new Weigh() : (Command)new OpenBag());
+                PassengerView halfway = run.Observe().Desk.Passenger!;
+                Assert.Equal(weighFirst, halfway.Lean != null);
+                Assert.Null(halfway.ExpectedLean);
+
+                run.Execute(weighFirst ? new OpenBag() : (Command)new Weigh());
+                PassengerView done = run.Observe().Desk.Passenger!;
+                Assert.Equal(done.Lean!.Side.Value, done.ExpectedLean!.Side.Value);
+                Assert.Equal(done.Lean.Depth.Value, done.ExpectedLean.Depth.Value);
+            }
+        }
+
+        [Fact]
         public void Cuts_beside_the_bag_are_refused()
         {
             Simulation run = AtTheCounter();
@@ -139,14 +170,19 @@ namespace Halt.Tests
             AssertRefused(run, new Ask(FaceHeight, WaybillWeight), Rejection.NotComparable);
             AssertRefused(run, new Ask(FaceHeight, FaceHeight), Rejection.NotComparable);
 
-            Assert.Equal(Reply.NothingToExplain, ReplyTo(run, new Ask(FaceHeight, PassportHeight)));
+            Assert.Equal(ExpectedReply(FaceHeight, PassportHeight), ReplyTo(run, new Ask(FaceHeight, PassportHeight)));
             AssertRefused(run, new Ask(PassportHeight, FaceHeight), Rejection.NothingNew);
 
             run.Execute(new Weigh());
-            PassengerView person = run.Observe().Desk.Passenger!;
-            bool isExact = person.Weight!.Value.Equals(person.Find(WaybillWeight)!.Value);
-            Assert.Equal(isExact ? Reply.NothingToExplain : Reply.GoodReason, ReplyTo(run, new Ask(ScaleWeight, WaybillWeight)));
+            Assert.Equal(ExpectedReply(ScaleWeight, WaybillWeight), ReplyTo(run, new Ask(ScaleWeight, WaybillWeight)));
             Assert.Equal(2, run.Observe().Desk.Passenger!.Questions.Count);
+
+            // Honest people always have a good reason when two facts differ.
+            Reply ExpectedReply(FactRef first, FactRef second)
+            {
+                PassengerView person = run.Observe().Desk.Passenger!;
+                return person.Find(first)!.Value.Equals(person.Find(second)!.Value) ? Reply.NothingToExplain : Reply.GoodReason;
+            }
         }
 
         [Fact]
@@ -200,13 +236,13 @@ namespace Halt.Tests
         {
             for (ulong seed = 0; seed < 12; seed++)
             {
-                Simulation run = TestRules.AtTheDesk(seed);
+                Simulation run = TestRules.AtTheDesk(seed, TestRules.Mixed());
                 RandomStream choice = RandomStream.Create(seed, 5);
                 while (run.Observe().Phase == Phase.Train)
                 {
                     IReadOnlyList<Command> legal = run.LegalCommands();
                     run.Execute(legal[choice.Range(0, legal.Count)]);
-                    Simulation loaded = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Default());
+                    Simulation loaded = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Mixed());
                     Assert.Equal(run.StateHash(), loaded.StateHash());
                     Assert.Equal(Picture.Of(run.Observe()), Picture.Of(loaded.Observe()));
                     Assert.Equal(run.LegalCommands().Count, loaded.LegalCommands().Count);
@@ -218,13 +254,21 @@ namespace Halt.Tests
         public void People_another_area_wants_come_first_and_ids_are_never_used_twice()
         {
             RunState state = RunState.New(3);
-            state.Desk.Expected.Add(PassengerType.Clean);
-            Arrival.Fill(state, TestRules.Default());
+            state.Desk.Expected.Add(PassengerType.Liar);
+            Fill();
             Assert.Empty(state.Desk.Expected);
+            Assert.Equal(PassengerType.Liar, state.Desk.Train[0].Type);
             int[] first = state.Desk.Train.Select(p => p.Id).ToArray();
             state.Desk.Clear();
-            Arrival.Fill(state, TestRules.Default());
+            Fill();
             Assert.Empty(first.Intersect(state.Desk.Train.Select(p => p.Id)));
+
+            void Fill()
+            {
+                GameRules rules = TestRules.Default();
+                state.Desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(1, state.Rolls, rules));
+                Arrival.Fill(state, rules, rules.Desk.Costs);
+            }
         }
 
         [Fact]
@@ -240,7 +284,7 @@ namespace Halt.Tests
 
         private static readonly FactRef FaceHeight = new FactRef(FactSource.Face, 0, FactField.Height);
         private static readonly FactRef PassportHeight = new FactRef(FactSource.Document, 0, FactField.Height);
-        private static readonly FactRef WaybillWeight = new FactRef(FactSource.Document, 1, FactField.Weight);
+        private static readonly FactRef WaybillWeight = new FactRef(FactSource.Document, 3, FactField.Weight);
         private static readonly FactRef ScaleWeight = new FactRef(FactSource.Scale, 0, FactField.Weight);
 
         private static Simulation AtTheCounter()

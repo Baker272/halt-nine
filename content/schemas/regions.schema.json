@@ -9,7 +9,7 @@
   "properties": {
     "regions": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -18,7 +18,8 @@
           "name",
           "seal_shape",
           "closed_weekday",
-          "serial_multiple"
+          "serial_multiple",
+          "grace_days"
         ],
         "properties": {
           "id": {
@@ -57,6 +58,12 @@
             "minimum": 2,
             "maximum": 9,
             "description": "The digits of a real serial number add up to a multiple of this"
+          },
+          "grace_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "description": "How many days a passport stays good after the date on it"
           }
         }
       }
