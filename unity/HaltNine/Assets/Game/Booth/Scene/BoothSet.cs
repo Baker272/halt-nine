@@ -165,7 +165,7 @@ namespace HaltNine.Booth
                 ? (Between(new Vector3(0.05f, -0.02f, 0f), new Vector3(1.95f, 1.44f, 0.3f)), 3f)
                 : (Between(new Vector3(0.47f, 0.57f, 0.2f), new Vector3(1.54f, 1.44f, 0.3f)), 2f),
             _ => isWide
-                ? (Between(new Vector3(-1.05f, -0.08f, -0.3f), new Vector3(1.55f, 1.1f, 0.3f)), 13f)
+                ? (Between(new Vector3(-1.29f, -0.08f, -0.3f), new Vector3(1.55f, 1.1f, 0.3f)), 13f)
                 : (Between(new Vector3(-0.5f, -0.02f, -0.05f), new Vector3(0.58f, 0.8f, 0.3f)), 19f),
         };
 
@@ -432,7 +432,7 @@ namespace HaltNine.Booth
             _scale.Joint("platform").transform.localPosition = _platformRest - new Vector3(0f, down, 0f);
 
             // The bag is lifted while the scale slides under it. A leaning bag leans in grams, not in guesses.
-            float hop = Mathf.Sin(way * Mathf.PI) * 0.13f;
+            float hop = Options.ReducedMotion ? 0f : Mathf.Sin(way * Mathf.PI) * 0.13f;
             float height = (Mathf.Min(1f, way * 3f) * PlateTop) + hop - down;
             Bag.transform.localPosition = BagPlace + new Vector3(0f, height, 0f);
             Bag.transform.localRotation = _hasSettled
@@ -510,7 +510,7 @@ namespace HaltNine.Booth
             BuildDesk();
             BuildLight();
 
-            BuildWindow();
+            _shelf.Stand("booth_window", transform, new Vector3(-0.5f, 0.06f, 0.335f));
             _shelf.PutRig("rig.booth_clock", transform, new Vector3(0.13f, 0.66f, 0.28f));
             _lamp = _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
             _shelf.Stand("booth_tray", transform, new Vector3(0.93f, 0f, -0.26f));
@@ -579,9 +579,9 @@ namespace HaltNine.Booth
 
         private void BuildWalls()
         {
-            AddWall(-1.9f, -0.3f, 94, 200);
-            AddWall(-0.04f, -0.3f, 224, 200);
-            AddWall(-0.96f, 0.82f, 92, 88);
+            AddWall(-1.9f, -0.3f, 94, 250);
+            AddWall(-0.04f, -0.3f, 224, 250);
+            AddWall(-0.96f, 0.82f, 92, 138);
             AddWall(-0.96f, -0.3f, 92, 39);
         }
 
@@ -646,18 +646,6 @@ namespace HaltNine.Booth
             Light bulb = AddLamp("Lamp Bulb", Vector3.zero, Lamplight, 0.22f, 0.8f);
             bulb.transform.SetParent(_lamp.Joint("shade").transform, false);
             bulb.transform.localPosition = new Vector3(0f, -0.1f, -0.03f);
-        }
-
-        /// <summary>
-        /// The window with its right half slid open, because people speak through it and their face has
-        /// to be free. The sash that is missing stands behind the left half.
-        /// </summary>
-        private void BuildWindow()
-        {
-            ModelDefinition model = _shelf.Model("booth_window");
-            VoxelVolume window = model.Volume.Clone();
-            window.Fill(new VoxelBox(105, 17, 5, 186, 146, 12), VoxelVolume.Air);
-            _shelf.Put("Window", window, model.VoxelMillimetres, new Vector3(window.SizeX / 2f, 0f, window.SizeZ / 2f), transform, new Vector3(-0.5f, 0.06f, 0.335f));
         }
 
         private void MoveStrike(float seconds)
@@ -762,7 +750,8 @@ namespace HaltNine.Booth
 
             public bool IsOver => Seconds >= WindUp + Down + Rest + Back;
 
-            private Vector3 Above => _target + new Vector3(0f, 0.27f, -0.05f);
+            // With less motion it only goes up a little and comes down straight.
+            private Vector3 Above => _target + (Options.ReducedMotion ? new Vector3(0f, 0.1f, 0f) : new Vector3(0f, 0.27f, -0.05f));
 
             public Vector3 Place
             {
@@ -784,7 +773,7 @@ namespace HaltNine.Booth
                 }
             }
 
-            public float Tilt => HasHit ? 0f : -24f * Mathf.Clamp01(Seconds / WindUp) * (Seconds < WindUp ? 1f : 1f - ((Seconds - WindUp) / Down));
+            public float Tilt => HasHit || Options.ReducedMotion ? 0f : -24f * Mathf.Clamp01(Seconds / WindUp) * (Seconds < WindUp ? 1f : 1f - ((Seconds - WindUp) / Down));
         }
 
         private static Bounds Between(Vector3 low, Vector3 high)

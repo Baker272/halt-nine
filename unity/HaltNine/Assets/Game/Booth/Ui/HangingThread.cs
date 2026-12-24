@@ -25,6 +25,9 @@ namespace HaltNine.Booth
             _moving = schedule.Execute(Move).Every(FrameMilliseconds);
         }
 
+        /// <summary>It hangs at rest.</summary>
+        internal bool IsStill => _sag.IsStill;
+
         private void Move(TimerState time)
         {
             if (_sag.IsStill)

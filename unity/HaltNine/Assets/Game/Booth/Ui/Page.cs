@@ -37,6 +37,9 @@ namespace HaltNine.Booth
         /// <summary>The row of things to do, always in reach of the thumb.</summary>
         public VisualElement Controls { get; } = Make.Box("controls");
 
+        /// <summary>What the player has claimed so far, or null. With big text it moves into the page, where there is room.</summary>
+        public VisualElement? Claims { get; set; }
+
         /// <summary>A strip between the page and the controls, or null.</summary>
         public VisualElement? Strip { get; set; }
     }

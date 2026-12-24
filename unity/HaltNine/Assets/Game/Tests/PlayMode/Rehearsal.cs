@@ -48,6 +48,24 @@ internal sealed class Rehearsal
 
     public static ScreenShape ShapeOf(ScreenLayout layout) => Screens[(int)layout].Shape;
 
+    /// <summary>Lays the panels out for this screen and hands them over. Call <see cref="EndFilm"/> afterwards.</summary>
+    public IEnumerator LayOut(ScreenLayout layout)
+    {
+        ScreenShape shape = ShapeOf(layout);
+        if (_filmFlat == null || _filmFlat.width != shape.Width)
+        {
+            _filmFlat = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            _filmRoom = new RenderTexture(64, 64, 24);
+            Day.GetComponent<UIDocument>().panelSettings.targetTexture = _filmFlat;
+            Day.Camera.targetTexture = _filmRoom;
+        }
+
+        Day.Pretend(shape);
+        yield return null;
+        yield return null;
+        yield return null;
+    }
+
     /// <summary>One picture for each of the four layouts, or nothing without a folder.</summary>
     public IEnumerator Frames(string name, params ScreenLayout[] only)
     {
@@ -109,8 +127,10 @@ internal sealed class Rehearsal
         Day.GetComponent<UIDocument>().panelSettings.targetTexture = null;
         Day.Camera.targetTexture = null;
         Day.Pretend(null);
-        _filmFlat!.Release();
-        _filmRoom!.Release();
+        _filmFlat?.Release();
+        _filmRoom?.Release();
+        _filmFlat = null;
+        _filmRoom = null;
     }
 
     private static ScreenShape Shape(int width, int height, float scale, ScreenLayout layout) =>

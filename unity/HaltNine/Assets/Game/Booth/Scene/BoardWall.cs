@@ -96,7 +96,7 @@ namespace HaltNine.Booth
                     _shown[cell] = view.Flap;
 
                     // Pins and cleared cells turn over once. A pull goes through StartWave.
-                    _turn[cell].JumpTo(80f);
+                    _turn[cell].JumpTo(Options.ReducedMotion ? 0f : 80f);
                     _turn[cell].Target = 0f;
                 }
 

@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 #if UNITY_ANDROID && !UNITY_EDITOR
 using UnityEngine;
 #endif
@@ -23,8 +24,12 @@ namespace HaltNine.Booth
     /// </summary>
     internal static class Haptics
     {
+        /// <summary>A knock was due, also on devices that have none. For tests.</summary>
+        internal static event Action<Pulse>? Due;
+
         public static void Play(Pulse pulse)
         {
+            Due?.Invoke(pulse);
             if (!Options.Haptics)
             {
                 return;

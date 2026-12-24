@@ -33,6 +33,9 @@ namespace HaltNine.Booth
             return holder.AddComponent<Sounds>();
         }
 
+        /// <summary>A sound was due, also when the volume is 0. For tests.</summary>
+        internal event Action<string>? Due;
+
         /// <param name="strength">How loud compared with the finished mix, from 0 to 1.</param>
         /// <param name="step">For sounds that rise: which step. Later steps stay on the last one.</param>
         public void Play(string id, float strength = 1f, float after = 0f, int step = 0, float cents = 0f)
@@ -43,6 +46,7 @@ namespace HaltNine.Booth
                 return;
             }
 
+            Due?.Invoke(id);
             float volume = Options.SoundVolume / 100f * strength;
             if (volume <= 0f)
             {

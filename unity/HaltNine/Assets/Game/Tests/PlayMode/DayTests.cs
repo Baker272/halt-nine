@@ -14,6 +14,7 @@ using HaltNine.Voxel.Bodies;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 /// <summary>Plays the real scene through its own commands. Any console error fails a test.</summary>
 public sealed class DayTests
@@ -21,6 +22,12 @@ public sealed class DayTests
     private readonly Rehearsal _rehearsal = new Rehearsal();
 
     private DayScene Day => _rehearsal.Day;
+
+    [SetUp]
+    public void StartFromTheUsualSettings() => Options.KeepInMemory();
+
+    [TearDown]
+    public void GoBackToTheRealSettings() => Options.KeepInMemory(false);
 
     [UnityTest]
     public IEnumerator OnePassengerFromArrivalToStamp()
@@ -263,6 +270,9 @@ public sealed class DayTests
         Assert.That(newer, Is.Not.EqualTo(save));
         yield return _rehearsal.Reopen();
         Assert.That(Day.enabled, Is.False);
+        Day.SendMessage("OnApplicationPause", true);
+        Day.SendMessage("OnApplicationFocus", false);
+        yield return null;
         Assert.That(_rehearsal.Storage.Read("run.hsav"), Is.EqualTo(newer));
     }
 
@@ -405,6 +415,145 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator LessMotionKeepsEverySoundAndKnock()
+    {
+        bool before = Options.ReducedMotion;
+        try
+        {
+            Options.ReducedMotion = false;
+            var usual = new Heard();
+            yield return HearADay(usual);
+            Options.ReducedMotion = true;
+            var calm = new Heard();
+            yield return HearADay(calm);
+
+            // The wave has sounds for flaps in the air. Without a wave there are none, but it is still heard landing.
+            usual.Sounds.ExceptWith(new[] { "board.flap", "board.hesitate" });
+            Assert.That(calm.Sounds, Is.SupersetOf(usual.Sounds));
+            foreach (string sound in new[] { "bag.set_heavy", "scale.sink", "scale.settle", "stamp.refuse", "board.flap_land", "board.count" })
+            {
+                Assert.That(calm.Sounds, Does.Contain(sound));
+            }
+
+            Assert.That(calm.Knocks.Keys, Is.EquivalentTo(usual.Knocks.Keys));
+        }
+        finally
+        {
+            Options.ReducedMotion = before;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator LessMotionEasesAndNeverSwings()
+    {
+        bool before = Options.ReducedMotion;
+        try
+        {
+            Options.ReducedMotion = true;
+            yield return _rehearsal.Open(21);
+            Must(Day.Do(new OpenPlatform()));
+            Must(Day.Do(new CallNextPassenger()));
+            Transform shade = GameObject.Find("shade").transform;
+            Quaternion shadeAtRest = shade.localRotation;
+            var heights = new List<float>();
+            for (float waited = 0f; waited < 2.5f; waited += Time.deltaTime)
+            {
+                yield return null;
+                if (GameObject.Find("Bag") is { } bag)
+                {
+                    heights.Add(bag.transform.localPosition.y);
+                    Assert.That(Quaternion.Angle(bag.transform.localRotation, Quaternion.identity), Is.LessThan(0.01f), "the bag does not rock");
+                }
+            }
+
+            Assert.That(heights[0], Is.InRange(0.01f, 0.07f), "it starts just above the desk");
+            Assert.That(heights.Zip(heights.Skip(1), (a, b) => b <= a + 0.00001f), Is.All.True, "and only sinks");
+            Assert.That(heights.Distinct().Count(), Is.GreaterThan(5), "in more than one jump");
+            Must(Day.Do(new Weigh()));
+            Must(Day.Do(new OpenBag()));
+            float highest = -360f;
+            for (float waited = 0f; waited < 2f; waited += Time.deltaTime)
+            {
+                yield return null;
+                float angle = Mathf.DeltaAngle(0f, GameObject.Find("Front").transform.localEulerAngles.x);
+                highest = Mathf.Max(highest, angle);
+                Assert.That(Quaternion.Angle(shade.localRotation, shadeAtRest), Is.LessThan(0.01f), "the lamp hangs still");
+            }
+
+            Assert.That(highest, Is.GreaterThan(-60f), "the front eases down");
+        }
+        finally
+        {
+            Options.ReducedMotion = before;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator TheThreadIsPulledOnlyOnce()
+    {
+        yield return AtTheDesk();
+        PassengerView person = Day.Now.Desk.Passenger!;
+        Day.Change(view => view.Toggle(person.Documents[0].Facts[0].Ref));
+        Day.Change(view => view.Toggle(person.Documents[1].Facts[0].Ref));
+        Assert.That(Thread().IsStill, Is.False, "just tied, so it sways");
+        Must(Day.Do(new Weigh()));
+        Assert.That(Thread().IsStill, "weighing does not tie it again");
+        Day.Pretend(Rehearsal.ShapeOf(ScreenLayout.Inner));
+        Assert.That(Thread().IsStill, "neither does unfolding");
+        Day.Pretend(null);
+
+        HangingThread Thread() => Day.GetComponent<UIDocument>().rootVisualElement.Q<HangingThread>();
+    }
+
+    /// <summary>One passenger and one pull, with everything that was due to be heard and felt.</summary>
+    private IEnumerator HearADay(Heard heard)
+    {
+        yield return _rehearsal.Open(21);
+        Day.Sounds.Due += id => heard.Sounds.Add(id);
+        void Knock(Pulse pulse) => heard.Knocks[pulse] = heard.Knocks.TryGetValue(pulse, out int times) ? times + 1 : 1;
+        Haptics.Due += Knock;
+        try
+        {
+            Must(Day.Do(new OpenPlatform()));
+            Must(Day.Do(new CallNextPassenger()));
+            yield return Wait(2f);
+            Must(Day.Do(new Weigh()));
+            yield return Wait(2f);
+            Must(Day.Do(new OpenBag()));
+            yield return Wait(1.2f);
+            Must(Day.Do(new Cut(FaceDirection.Right, 12, 20)));
+            yield return Wait(1.2f);
+            Must(Day.Do(new Stamp(Verdict.Refuse)));
+            yield return Wait(1.2f);
+            Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+            Must(Day.Do(new SendTrain()));
+            Must(Day.Do(new PullLever()));
+            yield return Wait(3.5f);
+            Must(Day.Do(new ScoreBoard()));
+            yield return Wait(4f);
+        }
+        finally
+        {
+            Haptics.Due -= Knock;
+        }
+
+        IEnumerator Wait(float seconds)
+        {
+            for (float waited = 0f; waited < seconds; waited += Time.deltaTime)
+            {
+                yield return null;
+            }
+        }
+    }
+
+    private sealed class Heard
+    {
+        public HashSet<string> Sounds { get; } = new HashSet<string>();
+
+        public Dictionary<Pulse, int> Knocks { get; } = new Dictionary<Pulse, int>();
+    }
+
+    [UnityTest]
     public IEnumerator BigTextStillFits()
     {
         int before = Options.TextSize;
@@ -423,6 +572,104 @@ public sealed class DayTests
         finally
         {
             Options.TextSize = before;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator EveryPageFitsInEveryLayout([Values(100, 130, 160, 200)] int textSize)
+    {
+        int before = Options.TextSize;
+        var problems = new SortedSet<string>();
+        try
+        {
+            Options.TextSize = textSize;
+            yield return _rehearsal.Open(21);
+            Day.View.Chapters.UnionWith(Enumerable.Range(0, 30));
+            yield return LookAt("dawn", "", Pages.Rules);
+            Must(Day.Do(new TakeSeal(0)));
+            Must(Day.Do(new OpenPlatform()));
+            yield return LookAt("platform", "");
+            Must(Day.Do(new CallNextPassenger()));
+            Must(Day.Do(new Weigh()));
+            Must(Day.Do(new OpenBag()));
+            Must(Day.Do(new TakeXRay()));
+            PassengerView person = Day.Now.Desk.Passenger!;
+            string[] papers = person.Documents.Select(d => Pages.OfPaper(d.Index)).ToArray();
+            yield return LookAt("desk", papers.Concat(new[] { Pages.Said, Pages.Face, Pages.Scale, Pages.Bag, Pages.Plate, Pages.Rules }).ToArray());
+            Day.Change(view => view.IsPrying = true);
+            yield return LookAt("prying", Pages.Bag);
+            Day.Change(view => view.LetGo());
+            Day.Change(view => view.Toggle(person.Documents[0].Facts[0].Ref));
+            yield return LookAt("one fact", papers[0]);
+            Day.Change(view => view.Toggle(person.Documents[1].Facts[0].Ref));
+            yield return LookAt("two facts", papers[1]);
+            Must(Day.Do(new Cite(person.Documents[0].Facts[0].Ref, person.Documents[1].Facts[0].Ref)));
+            Must(Day.Do(new Cite(person.Documents[0].Facts[5].Ref)));
+            foreach (Verdict verdict in DeskPhase.Stamps)
+            {
+                Day.Change(view => view.Stamp = verdict);
+                yield return LookAt("stamp " + verdict, papers[0]);
+            }
+
+            Must(Day.Do(new Stamp(Verdict.Refuse)));
+            Day.FinishMotion();
+            yield return LookAt("result", "");
+            Day.Change(view => view.ResultsSeen = 1);
+            while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
+            {
+                Must(Day.Do(new CallNextPassenger()));
+                Must(Day.Do(new Stamp(Verdict.Pass)));
+                Day.FinishMotion();
+                Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+            }
+
+            Must(Day.Do(new SendTrain()));
+            Day.Change(view => view.Evidence = 0);
+            yield return LookAt("pinning", Pages.Evidence, Pages.Seals, Pages.Patterns);
+            Must(Day.Do(new PullLever()));
+            Day.FinishMotion();
+            yield return LookAt("flipping", Pages.Evidence, Pages.Maths);
+            while (Day.Now.Board.Stage != BoardStage.Closed)
+            {
+                Must(Day.Do(new ScoreBoard()));
+                if (Day.Now.Board.Stage == BoardStage.Pinning)
+                {
+                    Must(Day.Do(new PullLever()));
+                }
+            }
+
+            Day.FinishMotion();
+            Day.Change(view => view.Evidence = 0);
+            yield return LookAt("closed", Pages.Evidence, Pages.Maths);
+            Must(Day.Do(new LeaveBoard()));
+            yield return LookAt("evening", Pages.Results, Pages.Patterns);
+            Day.Screen.ShowOptions(true);
+            yield return LookAt("options");
+            Day.Screen.ShowOptions(false);
+        }
+        finally
+        {
+            Options.TextSize = before;
+            _rehearsal.EndFilm();
+        }
+
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+
+        IEnumerator LookAt(string where, params string[] pages)
+        {
+            foreach (string page in pages.Length == 0 ? new[] { "" } : pages)
+            {
+                Day.View.Page = page;
+                foreach (ScreenLayout layout in (ScreenLayout[])System.Enum.GetValues(typeof(ScreenLayout)))
+                {
+                    Day.Pretend(null);
+                    yield return _rehearsal.LayOut(layout);
+                    foreach (string problem in LayoutAudit.Of(Day.GetComponent<UIDocument>().rootVisualElement))
+                    {
+                        problems.Add(layout + ", " + where + (page.Length > 0 ? " " + page : "") + ": " + problem);
+                    }
+                }
+            }
         }
     }
 
@@ -465,7 +712,7 @@ public sealed class DayTests
     private Vector2 OnPanel(Vector3 place)
     {
         Vector3 view = Day.Camera.WorldToViewportPoint(place);
-        Rect all = Day.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement.worldBound;
+        Rect all = Day.GetComponent<UIDocument>().rootVisualElement.worldBound;
         return new Vector2(view.x * all.width, (1f - view.y) * all.height);
     }
 

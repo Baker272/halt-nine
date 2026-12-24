@@ -1,3 +1,4 @@
+#if HALT_PLAY_LOG
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -13,7 +14,8 @@ namespace HaltNine.Booth
 {
     /// <summary>
     /// Measures how smoothly the game runs while somebody really plays it, and writes it to play.txt in
-    /// the app's own folder. It holds only times, never leaves the device, and goes away before release.
+    /// the app's own folder. It holds only times and never leaves the device. It exists only in builds
+    /// with HALT_PLAY_LOG. It is off unless somebody runs tools/mac/build_android.sh with HALT_PLAY_LOG=1.
     /// </summary>
     internal sealed class PlayLog
     {
@@ -168,4 +170,18 @@ namespace HaltNine.Booth
             }
         }
     }
+
+    public sealed partial class DayScene
+    {
+        private PlayLog? _log;
+
+        partial void StartLog() => _log = new PlayLog(Application.persistentDataPath);
+
+        partial void LogFrame() => _log?.Tick(_shape);
+
+        partial void LogWork(string work, Stopwatch watch) => _log?.Note(work, watch);
+
+        partial void WriteLog() => _log?.Write();
+    }
 }
+#endif

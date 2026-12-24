@@ -25,6 +25,8 @@ namespace HaltNine.Booth
 
         private const float LyingFlat = -90f;
         private const float FreeSeconds = 0.65f;
+        private const float EaseFrom = 0.06f;
+        private const float CalmLanding = 0.6f;
         private const float ArrivesAfter = 0.55f;
         private const float OrdinaryKilograms = 9f;
 
@@ -244,8 +246,18 @@ namespace HaltNine.Booth
 
         private void Launch()
         {
-            var random = new System.Random(_person);
             _body!.gameObject.SetActive(true);
+            if (Options.ReducedMotion)
+            {
+                // No fall and no rocking: it only sinks the last bit onto the desk.
+                _body.transform.localPosition = new Vector3(0f, EaseFrom, 0f);
+                _body.transform.localRotation = Quaternion.identity;
+                _landing = FreeSeconds;
+                Hit?.Invoke(CalmLanding);
+                return;
+            }
+
+            var random = new System.Random(_person);
             _weight!.isKinematic = false;
             _weight.linearVelocity = transform.rotation * new Vector3(0.55f, 0.35f, 0f);
             _weight.angularVelocity = transform.rotation * new Vector3(0f, Between(random, -0.6f, 0.6f), -1.2f);

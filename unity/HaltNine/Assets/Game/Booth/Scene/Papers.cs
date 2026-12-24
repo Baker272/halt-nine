@@ -281,7 +281,7 @@ namespace HaltNine.Booth
                 Sheet sheet = Add(passenger.Documents[i], WindowSill, Between(random, -10f, 10f));
                 Vector2 way = target - WindowSill;
                 sheet.Speed = way.normalized * Mathf.Sqrt(2f * SlideFriction * way.magnitude);
-                sheet.Spin = Between(random, -120f, 120f);
+                sheet.Spin = Options.ReducedMotion ? 0f : Between(random, -120f, 120f);
             }
 
             Slid?.Invoke(0.7f);

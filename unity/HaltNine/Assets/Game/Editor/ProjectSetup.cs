@@ -38,6 +38,7 @@ namespace HaltNine.Editor
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.runInBackground = false;
+            PlayerSettings.resizableWindow = true;
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.haltnine.game");
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "com.haltnine.game");
