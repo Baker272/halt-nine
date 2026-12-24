@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HaltNine.Booth
@@ -9,50 +10,65 @@ namespace HaltNine.Booth
         public static readonly int[] TextSizes = { 100, 130, 160, 200 };
         public static readonly int[] Volumes = { 0, 50, 100 };
 
-        /// <summary>Things are where they belong at once, and nothing swings or shakes.</summary>
+        private static readonly Dictionary<string, int> Known = new Dictionary<string, int>();
+
+        /// <summary>Things ease to their place without falling, and nothing swings or shakes. Sounds and knocks stay.</summary>
         public static bool ReducedMotion
         {
-            get => PlayerPrefs.GetInt("reduced_motion", 0) == 1;
+            get => Get("reduced_motion", 0) == 1;
             set => Set("reduced_motion", value ? 1 : 0);
         }
 
         /// <summary>No sparks and no sudden light.</summary>
         public static bool NoFlash
         {
-            get => PlayerPrefs.GetInt("no_flash", 0) == 1;
+            get => Get("no_flash", 0) == 1;
             set => Set("no_flash", value ? 1 : 0);
         }
 
         /// <summary>In percent.</summary>
         public static int SoundVolume
         {
-            get => PlayerPrefs.GetInt("sound_volume", 100);
+            get => Get("sound_volume", 100);
             set => Set("sound_volume", value);
         }
 
         /// <summary>In percent.</summary>
         public static int MusicVolume
         {
-            get => PlayerPrefs.GetInt("music_volume", 100);
+            get => Get("music_volume", 100);
             set => Set("music_volume", value);
         }
 
         /// <summary>Knocks in the hand, on phones.</summary>
         public static bool Haptics
         {
-            get => PlayerPrefs.GetInt("haptics", 1) == 1;
+            get => Get("haptics", 1) == 1;
             set => Set("haptics", value ? 1 : 0);
         }
 
         /// <summary>In percent. One of <see cref="TextSizes"/>.</summary>
         public static int TextSize
         {
-            get => PlayerPrefs.GetInt("text_size", TextSizes[0]);
+            get => Get("text_size", TextSizes[0]);
             set => Set("text_size", value);
+        }
+
+        // Springs ask in every frame, and the store of the phone is too slow for that.
+        private static int Get(string key, int usual)
+        {
+            if (!Known.TryGetValue(key, out int value))
+            {
+                value = PlayerPrefs.GetInt(key, usual);
+                Known.Add(key, value);
+            }
+
+            return value;
         }
 
         private static void Set(string key, int value)
         {
+            Known[key] = value;
             PlayerPrefs.SetInt(key, value);
             PlayerPrefs.Save();
         }

@@ -432,7 +432,7 @@ namespace HaltNine.Booth
             _scale.Joint("platform").transform.localPosition = _platformRest - new Vector3(0f, down, 0f);
 
             // The bag is lifted while the scale slides under it. A leaning bag leans in grams, not in guesses.
-            float hop = Mathf.Sin(way * Mathf.PI) * 0.13f;
+            float hop = Options.ReducedMotion ? 0f : Mathf.Sin(way * Mathf.PI) * 0.13f;
             float height = (Mathf.Min(1f, way * 3f) * PlateTop) + hop - down;
             Bag.transform.localPosition = BagPlace + new Vector3(0f, height, 0f);
             Bag.transform.localRotation = _hasSettled
@@ -762,7 +762,8 @@ namespace HaltNine.Booth
 
             public bool IsOver => Seconds >= WindUp + Down + Rest + Back;
 
-            private Vector3 Above => _target + new Vector3(0f, 0.27f, -0.05f);
+            // With less motion it only goes up a little and comes down straight.
+            private Vector3 Above => _target + (Options.ReducedMotion ? new Vector3(0f, 0.1f, 0f) : new Vector3(0f, 0.27f, -0.05f));
 
             public Vector3 Place
             {
@@ -784,7 +785,7 @@ namespace HaltNine.Booth
                 }
             }
 
-            public float Tilt => HasHit ? 0f : -24f * Mathf.Clamp01(Seconds / WindUp) * (Seconds < WindUp ? 1f : 1f - ((Seconds - WindUp) / Down));
+            public float Tilt => HasHit || Options.ReducedMotion ? 0f : -24f * Mathf.Clamp01(Seconds / WindUp) * (Seconds < WindUp ? 1f : 1f - ((Seconds - WindUp) / Down));
         }
 
         private static Bounds Between(Vector3 low, Vector3 high)

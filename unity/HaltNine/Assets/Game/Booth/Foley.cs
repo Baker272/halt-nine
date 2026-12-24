@@ -112,6 +112,18 @@ namespace HaltNine.Booth
             }
         }
 
+        /// <summary>The flaps changed without a wave, because the player wants less motion.</summary>
+        public void FlapsChanged(int cells)
+        {
+            const int Most = 5;
+            for (int i = 0; i < Mathf.Min(cells, Most); i++)
+            {
+                _sounds.Play("board.flap_land", 0.8f, after: i * 0.05f);
+            }
+
+            Haptics.Play(Pulse.Click);
+        }
+
         public void StampRaised() => _sounds.Play("stamp.windup");
 
         public void ThreadPulled()

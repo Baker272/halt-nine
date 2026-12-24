@@ -5,7 +5,8 @@ namespace HaltNine.Booth
 {
     /// <summary>
     /// One number on a spring. Everything that swings, sinks or settles uses these instead of joints,
-    /// because they never blow up and always end exactly at their target.
+    /// because they never blow up and always end exactly at their target. With less motion every spring
+    /// is a plain ease: it takes no knocks and never swings past.
     /// </summary>
     internal sealed class Spring
     {
@@ -13,6 +14,7 @@ namespace HaltNine.Booth
 
         private readonly float _stiffness;
         private readonly float _damping;
+        private readonly float _easeDamping;
         private readonly float _still;
 
         /// <param name="swingsPerSecond">How fast it swings.</param>
@@ -23,6 +25,7 @@ namespace HaltNine.Booth
             float speed = swingsPerSecond * 2f * Mathf.PI;
             _stiffness = speed * speed;
             _damping = 2f * damping * speed;
+            _easeDamping = 2f * speed;
             _still = still;
         }
 
@@ -34,7 +37,7 @@ namespace HaltNine.Booth
 
         public bool IsStill => Value == Target && Speed == 0f;
 
-        public void Kick(float speed) => Speed += speed;
+        public void Kick(float speed) => Speed += Options.ReducedMotion ? 0f : speed;
 
         public void JumpTo(float value)
         {
@@ -58,12 +61,13 @@ namespace HaltNine.Booth
 
         public void Tick(float seconds)
         {
+            float damping = Options.ReducedMotion ? _easeDamping : _damping;
             seconds = Mathf.Min(seconds, 0.05f);
             while (seconds > 0f && !IsStill)
             {
                 float step = Mathf.Min(seconds, LongestStep);
                 seconds -= step;
-                Speed += ((_stiffness * (Target - Value)) - (_damping * Speed)) * step;
+                Speed += ((_stiffness * (Target - Value)) - (damping * Speed)) * step;
                 Value += Speed * step;
                 if (Mathf.Abs(Target - Value) < _still && Mathf.Abs(Speed) < _still * 10f)
                 {

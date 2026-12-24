@@ -71,6 +71,8 @@ namespace HaltNine.Booth
 
         internal BoothSet Booth => _booth;
 
+        internal Sounds Sounds { get; private set; } = null!;
+
         internal Camera Camera => boothCamera;
 
         internal RunKeeper Run => _run;
@@ -142,17 +144,12 @@ namespace HaltNine.Booth
                 scored ??= happened as PullScored;
             }
 
-            if (Options.ReducedMotion)
-            {
-                Draw(atOnce: true);
-                SettlePieces();
-            }
-            else if (command is Stamp stamp)
+            if (command is Stamp stamp)
             {
                 // The old picture stays until the stamp has come down on it.
                 _shows.Stamp(stamp.Verdict);
             }
-            else if (flipped != null)
+            else if (flipped != null && !Options.ReducedMotion)
             {
                 _shows.Wave(flipped, Now.Board);
                 FrameBooth(atOnce: false);
@@ -165,6 +162,15 @@ namespace HaltNine.Booth
             else
             {
                 Draw(atOnce: false);
+                if (Options.ReducedMotion)
+                {
+                    // Pieces lie still where they come down.
+                    SettlePieces();
+                    if (flipped != null)
+                    {
+                        _foley.FlapsChanged(flipped.Cells.Count);
+                    }
+                }
             }
 
             _log.Note(command.GetType().Name + " to new picture", watch);
@@ -190,7 +196,7 @@ namespace HaltNine.Booth
                 _foley.ThreadPulled();
             }
 
-            Draw(atOnce: Options.ReducedMotion);
+            Draw(atOnce: false);
             SaveView();
         }
 
@@ -245,7 +251,8 @@ namespace HaltNine.Booth
             }
 
             _screen = new BoothScreen(document.rootVisualElement, this);
-            _foley = new Foley(Sounds.Create(transform), _booth, Rules.Materials);
+            Sounds = Sounds.Create(transform);
+            _foley = new Foley(Sounds, _booth, Rules.Materials);
             _shows = new Shows(_booth, _screen, _foley, Words, () => _screen.Draw(), () => Draw(atOnce: false));
             _touch = new StageTouch(_screen.Stage, _booth, RayThrough)
             {
@@ -285,7 +292,7 @@ namespace HaltNine.Booth
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused)
+            if (paused && _run != null)
             {
                 _log.Write();
                 SaveView();
@@ -413,6 +420,7 @@ namespace HaltNine.Booth
         private void Draw(bool atOnce)
         {
             _screen.Draw();
+            View.ThreadIsNew = false;
             _foley.SetRoom(Now, View);
             DrawBooth(atOnce);
         }
@@ -465,7 +473,7 @@ namespace HaltNine.Booth
             }
 
             // When the hole itself changes, the picture jumps along with the panels around it.
-            bool jump = atOnce || open != _framedFor || _shape.Aspect != _framedAspect;
+            bool jump = atOnce || Options.ReducedMotion || open != _framedFor || _shape.Aspect != _framedAspect;
             _framedAspect = _shape.Aspect;
             _framedFor = open;
             _framedShot = shot;
