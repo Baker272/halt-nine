@@ -138,21 +138,21 @@ def chord(names, spread, seconds, thump, bright):
     return hall(place(seconds, *parts, (0, thump * level(strike(CASE, 0.3, 3)))), 1.0, 0.16)[: samples(seconds)]
 
 
-@sound("board.pattern_small", loud=-25, vary=0,
+@sound("board.pattern_small", loud=-25, vary=0, rate=24000,
        use="A Trio, a Stack or a Slant scores.",
        looks="Three rods one after the other, steady lines that fade within 1.2 s.")
 def pattern_small():
     return chord(["D4", "A4", "D5"], 0.055, 1.3, 0.3, 0.8)
 
 
-@sound("board.pattern_medium", loud=-23, vary=0,
+@sound("board.pattern_medium", loud=-23, vary=0, rate=24000,
        use="A Quad or a Clean Sheet scores.",
        looks="Five rods, more lines and lower ones than the small chord, fading within 1.8 s.")
 def pattern_medium():
-    return chord(["G3", "D4", "Bb4", "D5", "F5"], 0.050, 1.8, 0.5, 0.9)
+    return chord(["F3", "C4", "A4", "C5", "F5"], 0.050, 1.8, 0.5, 0.9)
 
 
-@sound("board.pattern_large", loud=-20.5, vary=0,
+@sound("board.pattern_large", loud=-20.5, vary=0, rate=24000,
        use="A Through Line or a Crossing scores.",
        looks="Eight rods from very low to high over a thump, a dense ladder of lines that rings past 2 s.")
 def pattern_large():
@@ -230,7 +230,7 @@ def duty_met():
                       *rods, (0.95, 0.10 * air)), 1.5, 0.2)[: samples(seconds)]
 
 
-@sound("board.duty_missed", loud=-20.5, vary=0,
+@sound("board.duty_missed", loud=-20.5, vary=0, rate=24000,
        use="All pulls are spent and the Duty is not met.",
        looks="Flaps falling lower and slower, then a dull thud and two rods, the second lower, that fade. Little above 2 kHz after the flaps.")
 def duty_missed():
