@@ -45,10 +45,12 @@ namespace Halt.Content
         private static ClothesRules ReadClothes(ObjectReader reader)
         {
             var clothes = new ClothesRules(
-                reader.Texts("covers"),
+                reader.Texts("calm"),
+                reader.Texts("warm"),
+                reader.Number("warm_one_in", 1, Highest),
                 reader.Text("light"),
                 reader.Text("heavy"),
-                reader.Range("height_voxels", 3, 100),
+                reader.Range("height_voxels", 4, 100),
                 reader.Range("unseen_grams", 0, 100000));
             reader.Finish();
             return clothes;

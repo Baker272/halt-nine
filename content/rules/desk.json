@@ -8,10 +8,12 @@
   "passenger_shares": {"clean": 45, "paper_fault": 25, "smuggler": 25, "liar": 5},
   "panel_material": "lining_linen",
   "clothes": {
-    "covers": ["wool_steel_blue", "wool_rose", "cotton_ochre", "velvet_plum", "lining_linen"],
+    "calm": ["lining_linen", "wool_steel_blue", "velvet_plum"],
+    "warm": ["wool_rose", "cotton_ochre"],
+    "warm_one_in": 8,
     "light": "velvet_plum",
     "heavy": "oilcloth_teal",
-    "height_voxels": [7, 10],
+    "height_voxels": [6, 9],
     "unseen_grams": [660, 1600]
   },
   "belongings": [2, 5],

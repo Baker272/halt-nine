@@ -95,19 +95,54 @@ namespace Halt.Core.Desk.Bags
         /// <summary>One piece beside the other. They lie about as far from the front of the bag as from its back, so that they hardly make it lean.</summary>
         private static void AddRow(List<FoldedCloth> clothes, BagInterior interior, VoxelBox room, RandomStream random, GameRules rules)
         {
-            int level = interior.Volume.SizeZ - room.LowZ;
+
+            // The front is thicker than the back, and it is the inside that has to be in the middle.
+            int level = interior.Volume.SizeZ - room.LowZ - (FoldedCloth.FrontWall - 1);
             int width = room.HighX - room.LowX;
             int count = Math.Max(1, (width + (UsualWidth / 2)) / UsualWidth);
             int low = room.LowX;
             for (int i = 1; i <= count; i++)
             {
                 int high = i == count ? room.HighX : room.LowX + (width * i / count) + random.Range(-WidthVaries, WidthVaries + 1);
-                byte cover = rules.ClothCovers[random.Range(0, rules.ClothCovers.Count)];
+                byte cover = PickCover(clothes, random, rules);
+                byte creases = (byte)random.Range(0, 256);
                 int height = Math.Min(rules.Desk.Clothes.Height.Roll(random), room.HighY - room.LowY);
-                int highZ = Math.Min(room.HighZ, level + random.Range(-DepthVaries, DepthVaries + 1));
-                clothes.Add(new FoldedCloth(cover, new VoxelBox(low, room.LowY, room.LowZ, high, room.LowY + height, highZ), 0));
+                int highZ = Math.Min(room.HighZ, Math.Max(room.LowZ + FoldedCloth.Smallest, level + random.Range(-DepthVaries, DepthVaries + 1)));
+                var box = new VoxelBox(low, room.LowY, room.LowZ, high, room.LowY + height, highZ);
+                clothes.Add(new FoldedCloth(cover, creases, box, hasUnderside: !interior.HasFloorUnder(box), unseen: 0));
                 low = high;
             }
+        }
+
+        /// <summary>Mostly calm colours and never the same as the piece before. A warm one now and then, and never two in a row.</summary>
+        private static byte PickCover(List<FoldedCloth> before, RandomStream random, GameRules rules)
+        {
+            byte last = before.Count == 0 ? VoxelVolume.Air : before[before.Count - 1].Cover;
+            if (random.Range(0, rules.Desk.Clothes.WarmOneIn) == 0 && !Contains(rules.WarmCloths, last))
+            {
+                return random.Pick(rules.WarmCloths);
+            }
+
+            var calm = new List<byte>(rules.CalmCloths);
+            if (calm.Count > 1)
+            {
+                calm.Remove(last);
+            }
+
+            return random.Pick(calm);
+        }
+
+        private static bool Contains(IReadOnlyList<byte> some, byte one)
+        {
+            foreach (byte each in some)
+            {
+                if (each == one)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static long MassOf(int grams, BagInterior interior) =>

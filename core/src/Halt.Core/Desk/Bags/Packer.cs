@@ -94,8 +94,10 @@ namespace Halt.Core.Desk.Bags
         /// </summary>
         /// <param name="others">The weight of the bag with all that lies in it already.</param>
         /// <param name="expected">What the clerk expects of the bag.</param>
+        /// <param name="distance">How far the lean is from the wanted one, in grams.</param>
         public static PackedItem? PackForLean(
-            BagInterior interior, VoxelBox room, GoodsDefinition item, MassMoment others, Lean expected, Lean wanted, GameRules rules, RandomStream random)
+            BagInterior interior, VoxelBox room, GoodsDefinition item, MassMoment others, Lean expected, Lean wanted, GameRules rules, RandomStream random,
+            out long distance)
         {
             // Moving a heavy thing by one voxel can change the lean by 50 g or more.
             const int CloseEnough = 25;
@@ -116,16 +118,17 @@ namespace Halt.Core.Desk.Bags
                     for (int z = room.LowZ; z + sizeZ <= room.HighZ; z++)
                     {
                         Lean real = BagContents.LeanOf(interior, others.Plus(moment.Moved(x, y, z)));
-                        long distance = Math.Max(Math.Abs(real.X - wanted.X), Math.Abs(real.Z - wanted.Z));
-                        if (distance < smallest && IsWithin(new Lean(real.X - expected.X, real.Z - expected.Z), rules.Desk.Allowances.Lean))
+                        long off = Math.Max(Math.Abs(real.X - wanted.X), Math.Abs(real.Z - wanted.Z));
+                        if (off < smallest && IsWithin(new Lean(real.X - expected.X, real.Z - expected.Z), rules.Desk.Allowances.Lean))
                         {
-                            smallest = distance;
+                            smallest = off;
                             best = At(item, turn, x, y, z);
                         }
                     }
                 }
             }
 
+            distance = smallest;
             return best;
         }
 

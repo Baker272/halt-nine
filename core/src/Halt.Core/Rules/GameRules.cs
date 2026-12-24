@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Bags;
@@ -40,13 +41,8 @@ namespace Halt.Core.Rules
                 throw new ArgumentException(desk.Clothes.Light + " must be lighter than " + desk.Clothes.Heavy + ".", nameof(desk));
             }
 
-            var covers = new List<byte>();
-            foreach (string key in desk.Clothes.Covers)
-            {
-                covers.Add(materials.ByKey(key).Id);
-            }
-
-            ClothCovers = covers;
+            CalmCloths = desk.Clothes.Calm.Select(key => materials.ByKey(key).Id).ToArray();
+            WarmCloths = desk.Clothes.Warm.Select(key => materials.ByKey(key).Id).ToArray();
             foreach (ModelDefinition model in models)
             {
                 if (model.Spaces.Count > 0)
@@ -83,8 +79,11 @@ namespace Halt.Core.Rules
         /// <summary>Identifies the content these rules came from, so a save can tell that the balance has changed.</summary>
         public ulong ContentHash { get; }
 
-        /// <summary>The materials of clothes that show.</summary>
-        internal IReadOnlyList<byte> ClothCovers { get; }
+        /// <summary>The materials that show on most clothes.</summary>
+        internal IReadOnlyList<byte> CalmCloths { get; }
+
+        /// <summary>The ones that stand out.</summary>
+        internal IReadOnlyList<byte> WarmCloths { get; }
 
         internal byte LightCloth { get; }
 
