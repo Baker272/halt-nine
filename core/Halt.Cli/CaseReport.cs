@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Halt.Bots.Solver;
+using Halt.Core.Board;
 using Halt.Core.Desk.Cases;
+using Halt.Core.Flow;
 using Halt.Core.Rules;
 
 namespace Halt.Cli
@@ -65,13 +67,15 @@ namespace Halt.Cli
         /// <summary>What happens to a player with less Pressure, or one who never takes a plate of an ordinary bag.</summary>
         private static void PrintBalance(GameRules rules, int cases)
         {
-            Console.WriteLine("| Player | Pressure for each passenger | Cases | Wrong stamps | Pressure used |");
-            Console.WriteLine("|---|---|---|---|---|");
+            Console.WriteLine("| Player | Pressure for each passenger | Cases | Wrong stamps | Pressure used | Goods flaps a day | All flaps but Soot a day |");
+            Console.WriteLine("|---|---|---|---|---|---|---|");
+            int perRun = Enumerable.Range(1, RunLayout.Days).Sum(day => rules.Desk.PassengersOnDay(day));
             foreach (int pressure in new[] { 11, 10, 9, 8 })
             {
                 Row("Sensible", Care.Sensible, pressure);
             }
 
+            Row("Looks at everything", Care.Thorough, 11);
             Row("Never takes a plate of an ordinary bag", Care.WithoutPlates, 11);
             Console.WriteLine();
 
@@ -79,7 +83,12 @@ namespace Halt.Cli
             {
                 IReadOnlyList<SolvedCase> played = FairnessAudit.Play(rules, cases, care, pressure);
                 double wrong = 100.0 * played.Count(c => !c.Result.WasRight) / played.Count;
-                Console.WriteLine("| " + player + " | " + pressure + " | " + played.Count + " | " + Text(wrong) + "% | " + Text(played.Average(c => c.Spent)) + " |");
+                Console.WriteLine("| " + player + " | " + pressure + " | " + played.Count + " | " + Text(wrong) + "% | " + Text(played.Average(c => c.Spent)) +
+                    " | " + Text(PerDay(f => f.Suit == Suit.Goods)) + " | " + Text(PerDay(f => f.Suit != Suit.Soot)) + " |");
+
+                // Whole runs are played, so the cases are spread evenly over their days.
+                double PerDay(Func<Flap, bool> counts) =>
+                    (double)played.Sum(c => c.Result.Flaps.Count(counts)) / (played.Count / perRun * RunLayout.Days);
             }
         }
 

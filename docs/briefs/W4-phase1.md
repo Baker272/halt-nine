@@ -21,6 +21,8 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - Physics never tells the rules anything. Only what the player chose goes into a command. How heavy a bag feels in the hand uses what the player knows: a normal bag before weighing, the real weight and lean after.
 - Every gesture also works as a tap or a hold that sends the same command.
 - Turn a tap into a place on a bag only with `FaceFrame` and `SurfaceView`. The mesher names its axes differently on four of the six sides. Test a cut on every side.
+- The bag's front that lies on the desk is still a part of the closed bag. Turn a tap on it back into the bag's own voxels before asking `BagView.CutAt`.
+- Before the bag was weighed, its body gets the balance of an ordinary bag of that model, never its own. Otherwise the way it rocks gives the smuggler away for free. A Play Mode test compares a clean and a guilty bag of the same model.
 - One place turns input into commands, for touch, mouse and keys.
 - A passenger is a rig with the hat and the mark from the Observation put on its head, and the real bag in the hand, at its true size (decision 46). Take the hat and the mark from `rig.face`, where the parts are called like the ids without `hat.` and `scar.`, and hang them on the head with their joint and pivot. The bag's handle goes to (2, 0, 2) of the `luggage` part. The signs for suits, stamps and tools are in `assets-src/signs/png`, white on clear for tinting. The bag's front swings down around its lower edge when it opens (decision 45).
 - Read "The desk in one minute" in `docs/CORE.md`. `BoardPractice.Start` begins right at the Board, which saves time while building that scene.
@@ -54,4 +56,5 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - A Play Mode test shows that skipping every landing ends in the same poses as waiting.
 - 20 minutes of play on the phone without a drop below 50 fps, if the owner has it connected.
 - The time from a cut to the new picture of the bag on the phone, in an optimised build. The desk review could only measure it on a computer.
+- The time that `StepLoop.SettleNow` takes with a full pool on the phone. If a skip stutters there, spread it over a few frames behind the ease.
 - Main thread and GPU times from an optimised build against Master 15. Phone numbers only if measured there.
