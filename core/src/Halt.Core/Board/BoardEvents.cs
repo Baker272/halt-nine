@@ -127,4 +127,15 @@ namespace Halt.Core.Board
 
         public string SealId { get; }
     }
+
+    /// <summary>The Evidence that was neither pinned nor filed has left the desk for good.</summary>
+    public sealed class EvidenceArchived : GameEvent
+    {
+        public EvidenceArchived(int count)
+        {
+            Count = count;
+        }
+
+        public int Count { get; }
+    }
 }

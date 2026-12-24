@@ -1,0 +1,8 @@
+{
+  "id": "rig.booth_xray_cabinet",
+  "parts": [
+    {"name": "base", "model": "model.booth_xray_cabinet"},
+    {"name": "dial_upper", "model": "model.booth_xray_dial", "parent": "base", "joint": [124, 78, 2], "pivot": [8, 8, 4], "turns": {"z": [-135, 135]}},
+    {"name": "dial_lower", "model": "model.booth_xray_dial", "parent": "base", "joint": [124, 54, 2], "pivot": [8, 8, 4], "turns": {"z": [-135, 135]}}
+  ]
+}

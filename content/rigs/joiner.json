@@ -1,0 +1,14 @@
+{
+  "id": "rig.joiner",
+  "parts": [
+    {"name": "hips", "model": "model.person_joiner_hips"},
+    {"name": "torso", "model": "model.person_joiner_torso", "parent": "hips", "joint": [9, 11, 7], "pivot": [14, 0, 7], "turns": {"x": [-10, 15], "z": [-8, 8]}},
+    {"name": "head", "model": "model.person_joiner_head", "parent": "torso", "joint": [14, 26, 7], "pivot": [7, 0, 7], "turns": {"x": [-20, 25], "y": [-45, 45], "z": [-12, 12]}},
+    {"name": "hat", "model": "model.person_joiner_hat", "parent": "head", "joint": [7, 13, 7], "pivot": [9, 1, 13], "turns": {"x": [-8, 8], "z": [-8, 8]}},
+    {"name": "arm_left", "model": "model.person_joiner_arm_left", "parent": "torso", "joint": [0, 23, 7], "pivot": [7, 28, 4], "turns": {"x": [-60, 60], "z": [-25, 5]}},
+    {"name": "arm_right", "model": "model.person_joiner_arm_right", "parent": "torso", "joint": [28, 23, 7], "pivot": [0, 28, 4], "turns": {"x": [-60, 60], "z": [-5, 25]}},
+    {"name": "leg_left", "model": "model.person_joiner_leg_left", "parent": "hips", "joint": [4, 1, 7], "pivot": [4, 26, 7], "turns": {"x": [-35, 35]}},
+    {"name": "leg_right", "model": "model.person_joiner_leg_right", "parent": "hips", "joint": [14, 1, 7], "pivot": [4, 26, 7], "turns": {"x": [-35, 35]}},
+    {"name": "luggage", "model": "model.person_joiner_luggage", "parent": "arm_right", "joint": [3, 1, 4], "pivot": [6, 20, 15], "turns": {"x": [-30, 30], "z": [-12, 12]}}
+  ]
+}

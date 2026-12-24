@@ -109,6 +109,7 @@ namespace Halt.Cli
             BoardClosed closed => closed.DutyMet ? "The Duty is met." : "The Duty is missed.",
             SealTaken taken => "You take " + taken.SealId + ".",
             EvidenceFiled filed => filed.Flap + " joins the pool.",
+            EvidenceArchived archived => archived.Count + " unused Evidence flaps go to the archive.",
             _ => null,
         };
 
@@ -126,11 +127,11 @@ namespace Halt.Cli
             if (step.Kind == ScoreStepKind.Multiplier)
             {
                 string factor = (step.Multiplier / 1000m).ToString(CultureInfo.InvariantCulture);
-                return (what + ": x" + factor).PadRight(56) + step.TotalAfter;
+                return (what + ": x" + factor).PadRight(64) + step.TotalAfter;
             }
 
             string added = (step.Proof > 0 ? ", +" + step.Proof + " Proof" : "") + (step.Weight > 0 ? ", +" + step.Weight + " Weight" : "");
-            return (what + added).PadRight(56) + step.ProofAfter + " x " + step.WeightAfter + " = " + step.TotalAfter;
+            return (what + added).PadRight(64) + step.ProofAfter + " x " + step.WeightAfter + " = " + step.TotalAfter;
         }
 
         private static string Draw(int cell, CellView view) =>

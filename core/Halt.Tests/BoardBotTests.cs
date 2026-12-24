@@ -1,0 +1,60 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Halt.Bots.Board;
+using Halt.Content;
+using Halt.Core;
+using Halt.Core.Board;
+using Halt.Core.Randomness;
+using Halt.Core.Rules;
+using Xunit;
+
+namespace Halt.Tests
+{
+    public class BoardBotTests
+    {
+        private static readonly GameRules Real = ContentLoader.Load(ContentTests.RealFiles()).Rules;
+
+        [Fact]
+        public void Both_bots_play_every_board_to_its_end()
+        {
+            for (ulong seed = 0; seed < 12; seed++)
+            {
+                List<Flap> evidence = EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 1));
+                string[] rack = { Real.Seals[(int)seed].Id };
+                foreach (BoardBot bot in new BoardBot[] { new CasualBot(seed), new CarefulBot(seed, Real) })
+                {
+                    Simulation run = BoardPractice.Start(seed, 1 + ((int)seed % 3), rack, evidence, Real);
+                    bot.Play(run);
+                    BoardView board = run.Observe().Board;
+                    Assert.Equal(BoardStage.Closed, board.Stage);
+                    Assert.True(board.DutyMet || board.Results.Count == 3);
+                    Assert.All(board.Results, r => Assert.InRange(r.Cells.Count(c => c.IsPinned), 0, 3));
+                }
+            }
+        }
+
+        [Fact]
+        public void The_same_bot_plays_the_same_run_twice()
+        {
+            ulong[] hashes = Enumerable.Range(0, 2).Select(_ =>
+            {
+                Simulation run = BoardPractice.Start(3, 2, new string[0], EvidenceDraw.FromGuilty(4, RandomStream.Create(3, 1)), Real);
+                new CarefulBot(3, Real).Play(run);
+                return run.StateHash();
+            }).ToArray();
+            Assert.Equal(hashes[0], hashes[1]);
+        }
+
+        [Fact]
+        public void Practice_starts_at_the_board_with_what_was_asked_for()
+        {
+            var evidence = new[] { new Flap(Suit.Goods, 7) };
+            Observation now = BoardPractice.Start(1, 3, new[] { "seal.iron_rail" }, evidence, Real).Observe();
+            Assert.Equal(BoardStage.Pinning, now.Board.Stage);
+            Assert.Equal(1600, now.Board.Duty);
+            Assert.Equal(evidence, now.Flaps.Evidence);
+            Assert.Equal("seal.iron_rail", now.Board.Rack.Single().Id);
+        }
+    }
+}

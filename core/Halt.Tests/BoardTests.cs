@@ -1,12 +1,14 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Content;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Commands;
 using Halt.Core.Desk;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
+using Halt.Core.Rules;
 using Halt.Core.Serialization;
 using Halt.Core.State;
 using Xunit;
@@ -87,7 +89,9 @@ namespace Halt.Tests
                 Accept(run, new Pin(0, 7, Suit.Goods));
                 Accept(run, new PullLever());
                 AssertRefused(run, new SetLock(7, true), Rejection.AlreadyPinned);
+                AssertRefused(run, new SetLock(0, false), Rejection.NothingChanges);
                 Accept(run, new SetLock(0, true));
+                AssertRefused(run, new SetLock(0, true), Rejection.NothingChanges);
                 Accept(run, new SetLock(14, true));
                 Flap?[] before = Shown(run);
                 AssertFromPool(run);
@@ -119,7 +123,7 @@ namespace Halt.Tests
         }
 
         [Fact]
-        public void Scoring_uses_up_what_was_pinned_and_keeps_the_rest_for_the_next_day()
+        public void Scoring_uses_up_what_was_pinned_and_leaving_archives_the_rest()
         {
             Simulation run = AtTheBoard(Goods4, Word6, Coin2, Body3);
             Accept(run, new Pin(0, 5, Suit.Word));
@@ -137,11 +141,18 @@ namespace Halt.Tests
             Assert.Equal(preview, result.Sheet.Total);
             Assert.Equal(preview, now.Board.Total);
 
-            TestRules.PlayBoard(run);
+            while (run.Observe().Board.Stage != BoardStage.Closed)
+            {
+                Accept(run, new PullLever());
+                Accept(run, new ScoreBoard());
+            }
+
+            Assert.Equal(new[] { Word6, Body3 }, run.Observe().Flaps.Evidence);
+            Assert.Equal(2, Accept(run, new LeaveBoard()).Events.OfType<EvidenceArchived>().Single().Count);
             Assert.Equal(Phase.DayOver, run.Observe().Phase);
+            Assert.Empty(run.Observe().Flaps.Evidence);
             Assert.NotEmpty(run.Observe().Board.Results);
             Accept(run, new EndDay());
-            Assert.Equal(new[] { Word6, Body3 }, run.Observe().Flaps.Evidence);
             Assert.Empty(run.Observe().Board.Results);
             Assert.Equal(1120, run.Observe().Board.Duty);
         }
@@ -184,10 +195,10 @@ namespace Halt.Tests
             }
 
             AssertRefused(run, new FileIntoPool(2), Rejection.NoSuchEvidence);
-            Accept(run, new FileIntoPool(1));
+            Assert.Equal(1, Accept(run, new FileIntoPool(1)).Events.OfType<EvidenceArchived>().Single().Count);
             Observation now = run.Observe();
             Assert.Equal(Phase.DayOver, now.Phase);
-            Assert.Equal(new[] { Goods4 }, now.Flaps.Evidence);
+            Assert.Empty(now.Flaps.Evidence);
             Assert.Equal(31, now.Flaps.Pool.Count);
             Assert.Equal(2, now.Flaps.Pool.Count(f => f.Equals(Word6)));
         }
@@ -205,6 +216,13 @@ namespace Halt.Tests
             Assert.All(shown.Take(10), f => Assert.NotNull(f));
             Assert.All(shown.Skip(10), f => Assert.Null(f));
             AssertFromPool(run);
+
+            for (int cell = 1; cell < 10; cell++)
+            {
+                Accept(run, new SetLock(cell, true));
+            }
+
+            AssertRefused(run, new Reflip(), Rejection.NothingToFlip);
             Accept(run, new ScoreBoard());
         }
 
@@ -225,34 +243,56 @@ namespace Halt.Tests
             Assert.Equal(Shown(plain), Shown(flipped));
         }
 
-        /// <summary>Plays arbitrary commands, most of them wrong, and saves and loads after each.</summary>
+        /// <summary>
+        /// Plays arbitrary commands from the first Dawn on, most of them wrong, and saves and loads
+        /// after each. Evidence is slipped in at every train, because nobody is judged here.
+        /// </summary>
         [Fact]
         public void Random_commands_never_break_the_board_and_every_state_can_be_saved()
         {
+            GameRules rules = ContentLoader.Load(ContentTests.RealFiles()).Rules;
+            var accepted = new HashSet<string>();
             for (ulong seed = 0; seed < 40; seed++)
             {
-                Simulation run = AtTheBoard(seed, Goods4, Word6, Coin2, Body3);
+                Simulation run = Simulation.StartRun(seed, rules);
                 RandomStream choice = RandomStream.Create(seed, 5);
-                for (int i = 0; i < 300 && run.Observe().Phase == Phase.Board; i++)
+                for (int i = 0; i < 300; i++)
                 {
+                    Observation now = run.Observe();
+                    if (now.Phase == Phase.Train && now.Flaps.Evidence.Count == 0)
+                    {
+                        run = Changed(run, rules, state => state.Flaps.Evidence.AddRange(new[] { Goods4, Word6, Coin2, Body3 }));
+                    }
+
                     int cell = choice.Range(-1, 16);
                     int evidence = choice.Range(-1, 5);
                     Command[] any =
                     {
                         new Pin(evidence, cell, (Suit)choice.Range(0, 8)), new Unpin(cell), new PullLever(), new SetLock(cell, choice.Range(0, 2) == 0),
-                        new Reflip(), new ScoreBoard(), new FileIntoPool(evidence), new LeaveBoard(),
+                        new Reflip(), new ScoreBoard(), new FileIntoPool(evidence), new LeaveBoard(), new TakeSeal(choice.Range(-1, 4)),
+                        new OpenPlatform(), new SendTrain(), new EndDay(),
                     };
+                    Command command = any[choice.Range(0, any.Length)];
                     ulong before = run.StateHash();
-                    CommandResult result = run.Execute(any[choice.Range(0, any.Length)]);
-                    Assert.True(result.Accepted || before == run.StateHash());
-                    Assert.NotEmpty(run.LegalCommands());
+                    if (run.Execute(command).Accepted)
+                    {
+                        accepted.Add(command.GetType().Name);
+                    }
+                    else
+                    {
+                        Assert.Equal(before, run.StateHash());
+                    }
 
-                    Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Default());
+                    Assert.NotEmpty(run.LegalCommands());
+                    Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), rules);
                     Assert.Equal(run.StateHash(), copy.StateHash());
                     Assert.Equal(Shown(run), Shown(copy));
                     run = copy;
                 }
             }
+
+            // Every kind of command got through at least once, so none was only ever refused.
+            Assert.Equal(12, accepted.Count);
         }
 
         private static Simulation AtTheBoard(params Flap[] evidence) => AtTheBoard(9, evidence);
@@ -262,14 +302,20 @@ namespace Halt.Tests
 
         private static Simulation AtTheBoard(ulong seed, System.Action<RunState> prepare)
         {
-            RunState state = RunState.New(seed);
-            prepare(state);
-            var writer = new StateWriter();
-            state.Write(writer);
-            Simulation run = Simulation.FromSnapshot(writer.ToArray(), TestRules.Default());
+            Simulation run = Changed(Simulation.StartRun(seed, TestRules.Default()), TestRules.Default(), prepare);
             Accept(run, new OpenPlatform());
             Accept(run, new SendTrain());
             return run;
+        }
+
+        /// <summary>The same run with something changed behind the back of the rules.</summary>
+        private static Simulation Changed(Simulation run, GameRules rules, System.Action<RunState> change)
+        {
+            RunState state = RunState.Read(new StateReader(run.TakeSnapshot()));
+            change(state);
+            var writer = new StateWriter();
+            state.Write(writer);
+            return Simulation.FromSnapshot(writer.ToArray(), rules);
         }
 
         private static Flap?[] Shown(Simulation run) => run.Observe().Board.Cells.Select(c => c.Flap).ToArray();
