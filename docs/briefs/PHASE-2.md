@@ -35,7 +35,8 @@ The Cold One is not in the first four. It takes a quarter of the Pressure, which
 - A run takes `RunOptions`: whether its first day teaches (decision 89) and how many circuits it has. Players get 1, bots get 6. The options are stored with the run.
 - On the last evening of a circuit the Auditor's Duty decides. Met: the Auditor is beaten and Debt is cleared. After the last circuit the run is won. Missed: the run is lost, straight after the Board, without a Dusk.
 - `Phase.RunOver` holds a `RunOutcome`: `Won`, `Lost` or `None`. The Observation has it, with the few numbers the end screen shows.
-- Missing a Local or Freight Duty adds 1 Debt. Each Debt raises the Duties still to come in this circuit by 10 percent, through `QueryKind.Duty`, so that the Maths page shows it as a step.
+- Missing a Local or Freight Duty adds 1 Debt. Each Debt adds 10 percent to the Duties still to come in this circuit, so 2 Debt add 20. It goes through `QueryKind.Duty`, so that the Maths page shows it as one step. The Economy adds and clears Debt.
+- Phase 3 puts a phase between a missed Auditor and the end. Its number 8, `Collateral`, is reserved now, so that the save format can stay calm.
 
 ## Numbers that are stored
 
@@ -51,16 +52,20 @@ Only the owner in the table adds to these lists, and every line also goes to `st
 | `RollPurpose` | `SootCells = 304` | W2 |
 | `RollPurpose` | `AuditorOfCircuit = 801`, `AuditorSuit = 802` | W1 |
 | `QueryKind` | `CellsPerReflip`, `KioskPrice`, `ScripPaid` | W2 |
-| `QueryKind` | `PassengerShare` | W1 |
+| `QueryKind` | `PassengerShare` | W2 adds it, W1 uses it |
 
 ## Files that two threads need
 
 | File | Rule |
 |---|---|
-| `RunState`, `Observation`, `AreaList`, `FlowArea`, `Queries` | W2 wires everything in step 1, also W1's empty Auditor area. After that W1 owns `Flow`, and whoever needs a line elsewhere asks |
-| `ScoreContext`, `Scoring` | W2. W1 gives the Auditor's rule as data (`BoardLimits`), W2 applies it |
+| `RunState`, `Observation`, `AreaList`, `FlowArea` | W2 wires everything in step 1, also W1's empty Auditor area. After that W1 owns `Flow`, and whoever needs a line elsewhere asks |
+| `Query.cs`, `Queries.cs` | W2 adds every new `QueryKind` with its range in step 1, also W1's |
+| `ContentLoader.cs` | W2 adds the hooks for `economy.json` and `/content/auditors` in step 1, each in a file of its own |
+| `Halt.Bots/Solver` | W1 for this phase, because every change in it follows a rule of the desk. W2 keeps the bots for the Board and for whole runs |
+| `stored-numbers.txt`, `tools/check_schemas.py` | Add at the end. The second branch takes main in first |
+| `BoardLimits`, `ScoreContext`, `Scoring` | W2 defines the type in step 1 and applies it. W1 fills it with the Auditor's rule |
 | `Halt.Cli` | One console class for each area, in its own file |
-| `docs/DECISIONS.md` | Threads send the Lead the text, the Lead gives the number |
+| `docs/DECISIONS.md` | Threads put the text into the pull request, the Lead writes the row. Two branches took the same number three times |
 | `content/strings` | The thread that adds a rule writes a plain first text, W9 polishes it |
 
 If two branches raise the rules version, the second one follows "Adding state" in `docs/CORE.md`.
@@ -72,7 +77,7 @@ From Gate 2 on, every change of the format needs a migration and a test with a r
 ## Gate 2 passes when
 
 - A complete run of three days works on the Mac and on the phone, won once and lost once, with nobody explaining it.
-- Killing the app in every phase, Dusk included, resumes the same state.
+- Killing the app in every phase, Dusk included and also in the middle of the count that decides the run, resumes the same state and still shows what was not seen yet.
 - The desk and the Board stand beside hero frames 1 and 2, and the Reviewer scores every row 4 or more.
 - It holds the budget of Master 15, measured in an optimised build on the phone and on the Mac.
 - W2's report has the shape of Master 6.5: about 5, 50 and 90 percent or more for low, good and perfect play.

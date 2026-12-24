@@ -8,7 +8,7 @@ Everything here is drawn from the Observation alone. The Mac has one Editor at a
 2. **Scrip are real coins** in stacks of five, so that interest can be seen (`docs/PHYSICS.md` 6.5). Buying slides them over, selling slides them back.
 3. **The rack** holds five seals over the Board. Dragging changes the order. While scoring, each one moves when it counts.
 4. **The Auditor** is a person in the booth on the third day, seen from the first morning on a poster. The room gets quieter and the lamp a little lower, the lever heavier. Uneasy at the edges, no horror.
-5. **Won and lost** are places: the train leaves with the Auditor on it, or the shutter stays down. Both name what decided it.
+5. **Won and lost** are places: the train leaves with the Auditor on it, or the shutter stays down. Both name what decided it. If the app was killed during the count that decided the run, that count plays again before the end is shown, like a result card that nobody has seen yet.
 6. Resume in every phase, Dusk included.
 
 Owns `unity/HaltNine/Assets/Game`, without the screens of W7.

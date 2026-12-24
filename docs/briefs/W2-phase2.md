@@ -15,20 +15,22 @@ Model and effort: Opus 5.6, Medium.
 Everything wired, working in the simplest way, so that W1, W4 and W7 can start.
 
 - `Phase.Dusk` between Board and DayOver, `RunOptions`, `RunOutcome`, Debt, and the end of the run as in `PHASE-2.md`.
-- An empty `AuditorsArea` with its number, for W1.
+- An empty `AuditorsArea` with its number, the type `BoardLimits`, every new `QueryKind` and the loader hooks, for W1.
 - `EconomyState`, `EconomyArea`, and `KioskView` and `PurseView` in the Observation.
 - All commands below. The seals on sale at Dusk replace the offer at Dawn (decision 28).
 
 | Number | Command | What it does |
 |---|---|---|
 | 401 | `BuySeal(offer index)` | Puts it at the right end of the rack. Refused when the rack is full |
-| 402 | `SellSeal(rack index)` | Pays half the price, rounded down |
+| 402 | `SellSeal(rack index)` | Pays half of what the player paid for it, rounded down. A seal that was free sells for 0 |
 | 403 | `MoveSeal(from, to)` | Free, also at Dawn and before a pull, because the order counts (decision 26) |
 | 404 | `BuyTimetable` | Levels the offered pattern once, by the last column of Master 6.3 |
 | 405 | `UsePress(pool indexes, suit)` | Retype: 2 flaps to one suit. Brass and Lead: 1 flap, the suit is ignored |
 | 406 | `Sweep` | Removes up to 2 Soot. Refused without Soot |
 | 407 | `Reroll` | New seals and a new timetable. 2 Scrip, then 1 more each time that evening |
 | 408 | `LeaveKiosk` | Ends Dusk |
+
+All of these work at Dusk only, except `MoveSeal`. Interest is counted when the Board ends, before Dusk opens. Otherwise selling in the morning would raise it, or feed Gold Tooth.
 
 New refusals: `NotEnoughScrip`, `RackIsFull`, `NoSuchFlap`, `NoSootLeft`, `AlreadyBought`.
 
@@ -39,11 +41,12 @@ New refusals: `NotEnoughScrip`, `RackIsFull`, `NoSuchFlap`, `NoSootLeft`, `Alrea
 - Build all 24 of Master Appendix A. Two of them stay off sale while they cannot do anything: Full Bunks needs settlers, Auditor's Tooth needs a second circuit. Content says so with one field (`needs`), not code with a list of names.
 - New in the format: a seal that grows (Paper Trail keeps its number in the state), one that copies its right neighbour (Carbon Copy, also a copy of a copy, never a loop), one that changes cells before scoring (Dead Man's Handle), and ones that read the purse (Gold Tooth).
 - Everything a seal does appears as a step on the Maths page.
+- Rolls for a pull, such as the Soot of Dead Man's Handle, use the day and the number of the pull as their index, never a counter that something else could move.
 - The research thread found that players love seals that change a habit more than plain bonuses. If two seals feel the same to a bot and to you, say so and suggest a change. Do not add one.
 
 ## Step 3: what an Auditor does to the Board
 
-W1 hands over `BoardLimits`: patterns that do not score, a suit that counts as Soot in this pull, pulls allowed, a factor on the Duty, a factor on Evidence of one suit. Apply it in `Scoring` and show each limit as a step with the Auditor's name.
+W1 hands over `BoardLimits`: patterns that do not score, a filed suit that counts as Soot in this pull, and a factor on Evidence by its own suit, not the filed one (decision 101). Pulls and Duty go through `Queries`. Apply it in `Scoring` and show each limit as a step with the Auditor's name.
 
 ## Step 4: balance
 
@@ -54,4 +57,4 @@ W1 hands over `BoardLimits`: patterns that do not score, a suit that counts as S
 
 **Also check.** Day 1 without a seal has to be winnable for a new player who stamps 3 of 4 right. If it is not, the lever is one free seal at the first Dawn.
 
-**Acceptance.** The golden examples still pass. Random legal commands play 1,000 full runs without getting stuck. A save taken in the middle of a Dusk resumes. No Scrip below 0. Selling and buying in a circle never earns money.
+**Acceptance.** The golden examples still pass. Random legal commands play 1,000 full runs without getting stuck. A save taken in the middle of a Dusk resumes. No Scrip below 0. Selling and buying in a circle never earns money, also with a free seal and with a discount.

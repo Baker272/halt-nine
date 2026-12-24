@@ -128,7 +128,7 @@ namespace Halt.Tests
 
         /// <summary>
         /// Every voxel face of a mesh, however it was cut into rectangles, with its material, the
-        /// openness of its corners and the diagonal it is split along.
+        /// openness of its corners, the diagonal it is split along and its worn sides.
         /// </summary>
         private static Dictionary<(int, int, int, FaceDirection), int> Surface(IEnumerable<VoxelQuad> quads)
         {
@@ -144,6 +144,7 @@ namespace Halt.Tests
                 int At(int u, int v) => corners.Single(c => c[axisU] == u && c[axisV] == v)[3];
                 bool lowToHigh = (corners[0][axisU] == lowU) == (corners[0][axisV] == lowV);
                 int look = Look(quad.Material, At(lowU, lowV), At(highU, lowV), At(highU, highV), At(lowU, highV), lowToHigh);
+                bool Has(WornSides side) => (quad.Worn & side) != 0;
 
                 // A stretched rectangle is only right when the shading stays the same along the stretch.
                 Assert.True(highU - lowU == 1 || (At(lowU, lowV) == At(highU, lowV) && At(lowU, highV) == At(highU, highV)));
@@ -154,7 +155,13 @@ namespace Halt.Tests
                 {
                     for (place[axisU] = lowU; place[axisU] < highU; place[axisU]++)
                     {
-                        Assert.True(faces.TryAdd((place[0], place[1], place[2], quad.Direction), look), "A face is covered twice.");
+                        int u = place[axisU], v = place[axisV];
+                        int worn = Worn(
+                            Has(WornSides.LowU) && u == lowU,
+                            Has(WornSides.HighU) && u == highU - 1,
+                            Has(WornSides.LowV) && v == lowV,
+                            Has(WornSides.HighV) && v == highV - 1);
+                        Assert.True(faces.TryAdd((place[0], place[1], place[2], quad.Direction), look | worn), "A face is covered twice.");
                     }
                 }
             }
@@ -175,14 +182,16 @@ namespace Halt.Tests
                         {
                             int axis = (int)direction / 2;
                             int step = (int)direction % 2 == 0 ? 1 : -1;
-                            bool IsSolid(int u, int v)
+                            bool IsSolid(int u, int v, int inFront = 1)
                             {
                                 var at = new[] { x, y, z };
-                                at[axis] += step;
+                                at[axis] += step * inFront;
                                 at[(axis + 1) % 3] += u;
                                 at[(axis + 2) % 3] += v;
                                 return volume[at[0], at[1], at[2]] != VoxelVolume.Air;
                             }
+
+                            bool IsBend(int u, int v) => !IsSolid(u, v, 0) && !IsSolid(u, v);
 
                             int Openness(int u, int v)
                             {
@@ -194,7 +203,8 @@ namespace Halt.Tests
                             {
                                 int lowLow = Openness(-1, -1), highLow = Openness(1, -1), highHigh = Openness(1, 1), lowHigh = Openness(-1, 1);
                                 faces.Add((x, y, z, direction), Look(
-                                    volume[x, y, z], lowLow, highLow, highHigh, lowHigh, lowLow + highHigh >= highLow + lowHigh));
+                                    volume[x, y, z], lowLow, highLow, highHigh, lowHigh, lowLow + highHigh >= highLow + lowHigh)
+                                    | Worn(IsBend(-1, 0), IsBend(1, 0), IsBend(0, -1), IsBend(0, 1)));
                             }
                         }
                     }
@@ -206,6 +216,19 @@ namespace Halt.Tests
 
         private static int Look(byte material, int lowLow, int highLow, int highHigh, int lowHigh, bool lowToHigh) =>
             material | (lowLow << 8) | (highLow << 10) | (highHigh << 12) | (lowHigh << 14) | (lowToHigh ? 1 << 16 : 0);
+
+        private static int Worn(bool lowU, bool highU, bool lowV, bool highV) =>
+            (lowU ? 1 << 17 : 0) | (highU ? 1 << 18 : 0) | (lowV ? 1 << 19 : 0) | (highV ? 1 << 20 : 0);
+
+        [Fact]
+        public void A_plain_block_is_worn_all_around_and_still_only_six_rectangles()
+        {
+            var block = new VoxelVolume(20, 9, 14);
+            block.Fill(block.Bounds, Leather);
+            List<VoxelQuad> quads = GreedyMesher.Build(block);
+            Assert.Equal(6, quads.Count);
+            Assert.All(quads, quad => Assert.Equal(WornSides.LowU | WornSides.HighU | WornSides.LowV | WornSides.HighV, quad.Worn));
+        }
 
         private static VoxelVolume Bag(int x, int y, int z)
         {

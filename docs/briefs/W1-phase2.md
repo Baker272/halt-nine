@@ -6,7 +6,7 @@ Model and effort: Opus 5.6, Medium. High for step 3.
 
 **Read first.** `CLAUDE.md`, `PHASE-2.md`, `FUN-phase1.md`, `docs/CORE.md`, Master 4, 5, 7.4 and Appendix B and C, `docs/PHYSICS.md` 6.
 
-**You may touch.** `core/src/Halt.Core/Flow` and `Desk`, a new `core/src/Halt.Core/Auditors`, `/content/rules/desk.json`, `/content/world`, a new `/content/auditors` with schema and loader, your own files in `Halt.Cli` and `Halt.Tests`.
+**You may touch.** `core/src/Halt.Core/Flow` and `Desk`, a new `core/src/Halt.Core/Auditors`, `/content/rules/desk.json`, `/content/world`, a new `/content/auditors` with schema and loader, `core/Halt.Bots/Solver`, your own files in `Halt.Cli` and `Halt.Tests`.
 
 **You must not touch.** `Board`, `Economy`, `/unity`, `/assets-src`.
 
@@ -19,16 +19,17 @@ Model and effort: Opus 5.6, Medium. High for step 3.
 | Auditor | Effect | Through |
 |---|---|---|
 | The Stickler | Trios do not score | `BoardLimits` |
-| The Grey Man | One suit counts as Soot. It is rolled for each pull and shown before pinning | `BoardLimits` |
+| The Grey Man | Everything filed under one suit counts as Soot, flaps of that suit from the pool too. It is rolled from the day and the number of the pull, and shown before pinning | `BoardLimits` |
 | The Stopwatch | Only 2 pulls, Duty down 20 percent | `PullsPerTrain`, `Duty` |
-| The Smiler | Liars are twice as common, Word Evidence is worth double | `PassengerShare`, `BoardLimits` |
+| The Smiler | Liars are twice as common, and Evidence whose own suit is Word counts double, whatever it is filed under (decision 101) | `PassengerShare`, `BoardLimits` |
 
 The Smiler is the only one at the desk. The solver has to settle every case on such a day, and the rulebook says that more people lie today.
 
 ## Step 2: money at the desk
 
-- Class C goods: legal once duty is paid. `ChargeDuty` takes the right sum from the traveller and gives the Line's share in Scrip. PASS without charging is a wrong stamp, and the rulebook says so. The sum can be worked out from the rulebook.
-- Cutting an innocent person's bag costs 3 Scrip, shown before the first cut. It never goes below 0.
+- **Every money effect of a case is settled when the case closes, and worked out only from the Observation and the rulebook (decision 99).** The purse does not move before. No refusal depends on what is hidden.
+- Class C goods: legal once duty is paid, and always declared on the waybill (decision 100). `ChargeDuty` is allowed for everybody at the desk, once for each case, and is judged like a stamp. The sum follows from the waybill and the rulebook. PASS without charging is a wrong stamp when something of class C is declared, and so is charging somebody who owes nothing. The rulebook says both.
+- Cutting an innocent person's bag costs 3 Scrip. The warning comes before the first cut of every bag and always says the same. The cost comes when the case closes. The purse never goes below 0.
 - `ChargeDuty` and the cost of damage give amounts to the Economy through one method that W2 offers. The Desk never writes the purse itself.
 
 ## Step 3: ways of hiding
