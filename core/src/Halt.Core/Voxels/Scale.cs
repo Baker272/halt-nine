@@ -20,10 +20,9 @@ namespace Halt.Core.Voxels
             {
                 for (int y = 0; y < volume.SizeY; y++)
                 {
-                    for (int x = 0; x < volume.SizeX; x++)
+                    foreach (byte voxel in volume.Row(y, z))
                     {
-                        byte voxel = volume[x, y, z];
-                        density += voxel == VoxelVolume.Air ? 0 : materials[voxel].Density;
+                        density += materials.DensityOf(voxel);
                     }
                 }
             }
