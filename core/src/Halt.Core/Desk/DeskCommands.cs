@@ -103,9 +103,12 @@ namespace Halt.Core.Desk
         internal static Ask Read(StateReader reader) => new Ask(FactRef.Read(reader), FactRef.Read(reader));
     }
 
-    /// <summary>Claims that one fact, or two facts together, show that something is wrong. Two claims at most.</summary>
+    /// <summary>Claims that one fact, or two facts together, show that something is wrong. See <see cref="MostForOneCase"/>.</summary>
     public sealed class Cite : Command
     {
+        /// <summary>How many claims a case has room for.</summary>
+        public const int MostForOneCase = 2;
+
         internal const ushort StoredNumber = 208;
 
         public Cite(FactRef first, FactRef? second = null)

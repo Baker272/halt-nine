@@ -1,6 +1,8 @@
 {
   "section.today": "Today",
   "section.today.note": "All papers must agree on the name, the town and the stay.",
+  "section.dates": "Dates",
+  "section.dates.note": "Written as day, month, year. A paper is still good on the last day.",
   "section.region": "Passports: {region}",
   "section.stops": "Stops on this line",
   "section.stops.note": "Trains stop in these towns and in no others.",
@@ -17,6 +19,8 @@
   "section.class_b": "Forbidden goods, class B",
 
   "rule.today": "Today is {value}.",
+  "rule.days_per_month": "Every month has {value}.",
+  "rule.months_per_year": "Every year has {value} months.",
   "rule.required_document": "Everyone needs a {value}.",
   "rule.seal_shape": "{region}: the seal shows {value}.",
   "rule.closed_on": "{region}: no passports are issued on a {value}.",
@@ -32,8 +36,8 @@
   "rule.shadow_allowance.one": "A hiding place may be as dark as {value} on the plate, no darker.",
   "rule.shadow_allowance.many": "A hiding place may be as dark as {value} on the plate, no darker.",
   "rule.papers_to_back_a_story.zero": "A story needs {value} papers to back it.",
-  "rule.papers_to_back_a_story.one": "A story is false unless at least {value} paper says the same.",
-  "rule.papers_to_back_a_story.many": "A story is false unless at least {value} papers say the same.",
+  "rule.papers_to_back_a_story.one": "A story is false if papers tell of it and not even {value} agrees.",
+  "rule.papers_to_back_a_story.many": "A story is false if papers tell of it and not even {value} agree.",
   "rule.stamp_for_papers": "Faulty or missing papers call for {value}.",
   "rule.stamp_for_story": "A false story calls for {value}.",
   "rule.stamp_for_identity": "A passport that shows somebody else calls for {value}.",

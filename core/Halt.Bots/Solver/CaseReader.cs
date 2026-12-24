@@ -52,7 +52,7 @@ namespace Halt.Bots.Solver
                 foreach (DocumentView paper in passenger.Documents)
                 {
                     int grace = On(paper, FactField.Region) is { } home ? Rule(FactField.GraceDays, home.Value.Text)?.Value.Number ?? 0 : 0;
-                    if (On(paper, FactField.Expires) is { } expires && today.Value.Number - expires.Value.Number > grace)
+                    if (On(paper, FactField.Expires) is { } expires && DaysFrom(expires.Value, today.Value) > grace)
                     {
                         Paper(TellKind.Expired, expires, today);
                     }
@@ -175,6 +175,15 @@ namespace Halt.Bots.Solver
                 {
                     Add(TellKind.LeanMismatch, FactField.StampForHiding, measured, expected, desk.Costs.Weigh + desk.Costs.OpenBag);
                 }
+            }
+
+            // Counted from day, month and year as they are printed, by the calendar in the rulebook.
+            int DaysFrom(FactValue first, FactValue last) => DayCount(last) - DayCount(first);
+
+            int DayCount(FactValue date)
+            {
+                int months = (Calendar.YearOf(date.Number) * Needed(FactField.MonthsPerYear).Value.Number) + Calendar.MonthOf(date.Number);
+                return (months * Needed(FactField.DaysPerMonth).Value.Number) + Calendar.DayOfMonth(date.Number);
             }
 
             bool IsFreeToChange(FactField look) =>
