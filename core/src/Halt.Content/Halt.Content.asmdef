@@ -1,0 +1,14 @@
+{
+  "name": "Halt.Content",
+  "rootNamespace": "Halt.Content",
+  "references": ["Halt.Core"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -1,0 +1,11 @@
+#nullable enable
+namespace Halt.Core
+{
+    /// <summary>Why a command was not allowed. A rejected command changes nothing.</summary>
+    public enum Rejection
+    {
+        None = 0,
+        NoPassengersLeft,
+        NotEnoughPressure,
+    }
+}

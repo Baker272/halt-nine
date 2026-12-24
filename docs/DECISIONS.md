@@ -16,3 +16,5 @@ One row per real decision. Newest at the bottom. "Owner" means the owner said so
 | 10 | 2026-12-24 | Voxel volumes and the material table live in `Halt.Core`. Meshing and drawing live in `com.haltnine.voxel` | Weighing, cutting and X-ray are rules, so they need the bytes without Unity | Lead |
 | 11 | 2026-12-24 | Content entries keep their English name and text inline, as in Master 17.4. Other interface text goes in `/content/strings`. A translation table is generated from both | Settles 17.4 against "all strings in tables" in section 25 | Lead |
 | 12 | 2026-12-24 | Pull requests merge by fast-forward, never with GitHub's squash button | A squash made by GitHub can stamp the account's email on a public commit | Lead |
+| 13 | 2026-12-24 | All case seeds are drawn when the train arrives | How many passengers the player gets to must not change who is on a later train | Lead |
+| 14 | 2026-12-24 | If balance numbers changed since a save, its commands replay under the new numbers for as long as they are allowed. With unchanged content the state hash must match | A tuning build must never cost the owner a run, and a rules bug must never hide | Lead |

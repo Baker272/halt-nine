@@ -1,0 +1,174 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Halt.Core.Rules;
+using Halt.Core.Serialization;
+
+namespace Halt.Content
+{
+    /// <summary>
+    /// Turns content files into checked game data. Files are passed in as text by path, relative
+    /// to /content and with forward slashes, so this works the same from a folder or from a build.
+    /// </summary>
+    public static class ContentLoader
+    {
+        private const string DeskRulesPath = "rules/desk.json";
+        private const string StringsPath = "strings/en.json";
+        private const string SealsFolder = "seals/";
+        private const string SchemasFolder = "schemas/";
+        private const string SealIdPrefix = "seal.";
+
+        /// <exception cref="ContentException">There is at least one mistake.</exception>
+        public static GameContent Load(IReadOnlyDictionary<string, string> files)
+        {
+            var problems = new List<string>();
+            var paths = new List<string>(files.Keys);
+            paths.Sort(StringComparer.Ordinal);
+
+            DeskRules? desk = null;
+            Dictionary<string, string>? strings = null;
+            var seals = new List<SealDefinition>();
+            foreach (string path in paths)
+            {
+                if (path.StartsWith(SchemasFolder, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                JsonValue? root = Parse(path, files[path], problems);
+                if (root == null)
+                {
+                    continue;
+                }
+
+                if (path == DeskRulesPath)
+                {
+                    desk = ReadDeskRules(new ObjectReader(root, path, problems));
+                }
+                else if (path == StringsPath)
+                {
+                    strings = ReadStrings(root, path, problems);
+                }
+                else if (path.StartsWith(SealsFolder, StringComparison.Ordinal))
+                {
+                    seals.Add(ReadSeal(new ObjectReader(root, path, problems), path));
+                }
+                else
+                {
+                    problems.Add(path + ":1: Nothing loads this file. Check the folder name.");
+                }
+            }
+
+            RequireFile(DeskRulesPath, files, problems);
+            RequireFile(StringsPath, files, problems);
+            if (problems.Count > 0 || desk == null || strings == null)
+            {
+                throw new ContentException(problems);
+            }
+
+            return new GameContent(new GameRules(desk, HashRules(paths, files)), seals, strings);
+        }
+
+        private static JsonValue? Parse(string path, string text, List<string> problems)
+        {
+            if (text.IndexOf('\u2014') >= 0)
+            {
+                problems.Add(path + ":1: Contains an em dash.");
+            }
+
+            try
+            {
+                return JsonReader.Parse(text);
+            }
+            catch (JsonException e)
+            {
+                problems.Add(path + ":" + e.Line + ": " + e.Message);
+                return null;
+            }
+        }
+
+        private static void RequireFile(string path, IReadOnlyDictionary<string, string> files, List<string> problems)
+        {
+            if (!files.ContainsKey(path))
+            {
+                problems.Add(path + ":1: The file is missing.");
+            }
+        }
+
+        private static DeskRules ReadDeskRules(ObjectReader reader)
+        {
+            int pressure = reader.Number("pressure_per_passenger", 1, 1000);
+            int callCost = reader.Number("call_passenger_cost", 0, 1000);
+            IReadOnlyList<int> passengers = reader.Numbers("passengers_by_circuit", RunLayout.Circuits, 1, 20);
+            reader.Finish();
+            return new DeskRules(pressure, callCost, passengers);
+        }
+
+        private static Dictionary<string, string> ReadStrings(JsonValue root, string path, List<string> problems)
+        {
+            var reader = new ObjectReader(root, path, problems);
+            var result = new Dictionary<string, string>();
+            foreach (KeyValuePair<string, JsonValue> member in root.Members)
+            {
+                result[member.Key] = reader.Text(member.Key);
+            }
+
+            return result;
+        }
+
+        private static SealDefinition ReadSeal(ObjectReader reader, string path)
+        {
+            string id = reader.Text("id");
+            string expected = SealIdPrefix + path.Substring(SealsFolder.Length).Replace(".json", "");
+            if (id != expected)
+            {
+                reader.Report("The id must match the file name: \"" + expected + "\".");
+            }
+
+            string name = reader.Text("name");
+            string text = reader.Text("text");
+            int price = reader.Number("price", 1, 99);
+            string rarity = reader.Choice("rarity", "common", "uncommon", "rare");
+            var effects = new List<SealEffect>();
+            foreach (ObjectReader effect in reader.Objects("effects"))
+            {
+                effects.Add(ReadEffect(effect));
+            }
+
+            string? unlock = reader.OptionalText("unlock");
+            bool tested = reader.Boolean("tested");
+            reader.Finish();
+            return new SealDefinition(id, name, text, price, rarity, effects, unlock, tested);
+        }
+
+        private static SealEffect ReadEffect(ObjectReader reader)
+        {
+            string pass = reader.Choice("pass", "add_proof", "add_weight", "multiply");
+            string per = reader.Choice("per", "pull", "pattern", "flap");
+            string? pattern = reader.OptionalChoice("pattern", "trio", "quad", "through_line", "stack", "slant", "clean_sheet", "crossing");
+            string? suit = reader.OptionalChoice("suit", "paper", "goods", "body", "word", "coin", "soot");
+            int amount = reader.Number("amount", 1, 100000);
+            reader.Finish();
+            return new SealEffect(pass, per, pattern, suit, amount);
+        }
+
+        /// <summary>Covers everything except interface text, which cannot change a run.</summary>
+        private static ulong HashRules(List<string> sortedPaths, IReadOnlyDictionary<string, string> files)
+        {
+            var writer = new StateWriter();
+            foreach (string path in sortedPaths)
+            {
+                if (path == StringsPath || path.StartsWith(SchemasFolder, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                writer.WriteString(path);
+                writer.WriteBytes(Encoding.UTF8.GetBytes(files[path].Replace("\r\n", "\n")));
+            }
+
+            return Hash64.Of(writer.ToArray());
+        }
+    }
+}

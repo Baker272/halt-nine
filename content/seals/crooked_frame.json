@@ -1,0 +1,12 @@
+{
+  "id": "seal.crooked_frame",
+  "name": "Crooked Frame",
+  "text": "+3 Weight for each Slant.",
+  "price": 6,
+  "rarity": "uncommon",
+  "effects": [
+    { "pass": "add_weight", "per": "pattern", "pattern": "slant", "amount": 3 }
+  ],
+  "unlock": null,
+  "tested": true
+}

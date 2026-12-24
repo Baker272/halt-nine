@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Desk rules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pressure_per_passenger", "call_passenger_cost", "passengers_by_circuit"],
+  "properties": {
+    "pressure_per_passenger": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "call_passenger_cost": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "passengers_by_circuit": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": { "type": "integer", "minimum": 1, "maximum": 20 }
+    }
+  }
+}

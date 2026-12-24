@@ -1,0 +1,40 @@
+name: Core
+
+# Core tests and content checks only. Unity builds happen on the Mac.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Core tests
+        run: dotnet test core/HaltNine.sln
+      - name: Same run check
+        run: dotnet run --project core/Halt.Cli -- replay-check
+      - name: Content check
+        run: dotnet run --project core/Halt.Cli -- check-content
+      - name: Schema check
+        run: |
+          pip install --quiet jsonschema==4.25.1
+          python tools/check_schemas.py

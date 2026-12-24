@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Seal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "text", "price", "rarity", "effects", "tested"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^seal\\.[a-z0-9_]+$", "description": "Matches the file name" },
+    "name": { "type": "string", "minLength": 1 },
+    "text": { "type": "string", "minLength": 1 },
+    "price": { "type": "integer", "minimum": 1, "maximum": 99 },
+    "rarity": { "enum": ["common", "uncommon", "rare"] },
+    "effects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pass", "per", "amount"],
+        "properties": {
+          "pass": { "enum": ["add_proof", "add_weight", "multiply"] },
+          "per": { "enum": ["pull", "pattern", "flap"] },
+          "pattern": { "enum": ["trio", "quad", "through_line", "stack", "slant", "clean_sheet", "crossing"] },
+          "suit": { "enum": ["paper", "goods", "body", "word", "coin", "soot"] },
+          "amount": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "In thousandths for multiply, so 1250 means x1.25" }
+        }
+      }
+    },
+    "unlock": { "type": ["string", "null"], "description": "What unlocks it in the Archive, or null" },
+    "tested": { "type": "boolean", "description": "True when its numbers were part of a balance simulation" }
+  }
+}

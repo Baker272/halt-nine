@@ -1,0 +1,5 @@
+{
+  "pressure_per_passenger": 11,
+  "call_passenger_cost": 2,
+  "passengers_by_circuit": [4, 5, 5, 6, 6, 6]
+}
