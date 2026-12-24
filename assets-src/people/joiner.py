@@ -10,6 +10,7 @@ def parts():
     made = figure(
         leg=(9, 30), torso=(28, 26, 14), hips=(18, 11, 14), arm=(7, 29), skin="skin_deep", hair="bristle_horsehair",
         trousers="wool_steel_blue", boots="leather_oxblood", coat="lining_linen", cuff="leather_strap", skirt=apron,
+        shirt="wool_steel_blue",
     )
     chest = made[1][1]
     chest.box((7, 0, 0), (21, 18, 1), "boot_leather")

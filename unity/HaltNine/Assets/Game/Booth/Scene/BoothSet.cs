@@ -347,7 +347,7 @@ namespace HaltNine.Booth
             _lever.StopAt(LeverDown, isUpper: false, bounce: 0.1f);
             _lever.StopAt(25f, isUpper: true, bounce: 0.2f);
             _surge.Tick(seconds);
-            _boardLight.intensity = BoardLightStrength * (1f + (_surge.Value * 1.6f));
+            _boardLight.intensity = BoothMood.Now.Board * (1f + (_surge.Value * 1.6f));
             Pose(1f - Mathf.Exp(-14f * Time.deltaTime));
         }
 
@@ -446,7 +446,6 @@ namespace HaltNine.Booth
         private const float LeverRest = 16f;
         private const float LeverDown = -25f;
         private const float LeverNotch = -13f;
-        private const float BoardLightStrength = 1.5f;
 
         private const float PadTop = 5 * Shelf.Voxel;
 
@@ -630,20 +629,30 @@ namespace HaltNine.Booth
             look.localPosition = BagPlace;
             _keyLight = look.Find("Lamp");
             _keyAim = _keyLight.localRotation;
-            _boardLight = AddLamp("Board Light", new Vector3(1f, 1.5f, -1f), Lamplight, BoardLightStrength, 4f);
+            BoothMood mood = BoothMood.Now;
+            RenderSettings.ambientSkyColor *= mood.Room;
+            RenderSettings.ambientEquatorColor *= mood.Room;
+            RenderSettings.ambientGroundColor *= mood.Room;
+            RenderSettings.reflectionIntensity = mood.Shine;
+            look.Find("Window").GetComponent<Light>().intensity *= mood.Window;
+            var key = _keyLight.GetComponent<Light>();
+            key.intensity *= mood.Key;
+            key.spotAngle = mood.KeyAngle;
+            key.innerSpotAngle = mood.KeyCore;
+            _boardLight = AddLamp("Board Light", mood.BoardFrom, Lamplight, mood.Board, 6f);
 
             // From inside through the open window, so that faces can be read, and narrow enough to miss the wall.
-            Light face = AddLamp("Face Light", new Vector3(-0.1f, 0.62f, -0.55f), new Color(1f, 0.92f, 0.82f), 2.1f, 2.2f);
+            Light face = AddLamp("Face Light", new Vector3(-0.1f, 0.62f, -0.55f), new Color(1f, 0.92f, 0.82f), mood.Face, 2.2f);
             face.type = LightType.Spot;
             face.transform.localRotation = Quaternion.LookRotation(new Vector3(-0.27f, 0.48f, 0.4f) - face.transform.localPosition);
             face.spotAngle = 44f;
             face.innerSpotAngle = 12f;
-            AddLamp("Left Light", new Vector3(-0.9f, 0.9f, -0.7f), Lamplight, 0.9f, 2.6f);
+            AddLamp("Left Light", new Vector3(-0.9f, 0.9f, -0.7f), Lamplight, mood.Left, 2.6f);
         }
 
         private void BuildLampLight()
         {
-            Light bulb = AddLamp("Lamp Bulb", Vector3.zero, Lamplight, 0.22f, 0.8f);
+            Light bulb = AddLamp("Lamp Bulb", Vector3.zero, Lamplight, BoothMood.Now.Bulb, BoothMood.Now.BulbRange);
             bulb.transform.SetParent(_lamp.Joint("shade").transform, false);
             bulb.transform.localPosition = new Vector3(0f, -0.1f, -0.03f);
         }

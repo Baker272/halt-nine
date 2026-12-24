@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "low": [-0.2, 0.0, -0.3],
+  "high": [0.2, 0.5, 0.3],
+  "counts": [2, 3, 4],
+  "lift": 0.02,
+  "layers": ["lamp", "still"],
+  "answers": [
+    {"where": "on the lowest corner, facing up", "spot": [-0.2, -0.02, -0.3], "normal": [0, 1, 0], "lamp": [0.09009, 0.1001, 0.04004], "still": [0.00977, 0.01953, 0.7793]},
+    {"where": "on the highest corner, facing the player", "spot": [0.2, 0.5, 0.32], "normal": [0, 0, -1], "lamp": [0.44922, 0.58984, 0.36914], "still": [7.51562, 3.01562, 0.03125]},
+    {"where": "in the middle, facing right", "spot": [0.0, 0.25, 0.0], "normal": [1, 0, 0], "lamp": [0.2147, 0.24023, 0.17003], "still": [0.01172, 0.84453, 1.28125]},
+    {"where": "in the middle, facing left", "spot": [0.0, 0.25, 0.0], "normal": [-1, 0, 0], "lamp": [0.20522, 0.26953, 0.18018], "still": [0.76172, 0.69453, 1.03125]},
+    {"where": "off the middle, facing down", "spot": [0.1, 0.4, -0.12], "normal": [0, -1, 0], "lamp": [0.33508, 0.43367, 0.14038], "still": [1.36015, 1.73105, 0.5312]},
+    {"where": "off the middle, facing away", "spot": [-0.07, 0.1, 0.2], "normal": [0, 0, 1], "lamp": [0.22732, 0.24023, 0.32012], "still": [5.21563, 0.21063, 0.28125]},
+    {"where": "slanted between up and the player", "spot": [0.05, 0.2, 0.05], "normal": [0, 0.707107, -0.707107], "lamp": [0.30749, 0.31609, 0.22278], "still": [2.94985, 0.82319, 0.40625]},
+    {"where": "far outside, where the nearest side of the box counts", "spot": [3.0, -2.0, 0.0], "normal": [0, 1, 0], "lamp": [0.38965, 0.09961, 0.18994], "still": [1.50977, 0.02148, 0.78125]}
+  ]
+}
