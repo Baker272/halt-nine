@@ -7,12 +7,16 @@ namespace HaltNine.Voxel.Meshing
 {
     /// <summary>
     /// Covers the visible faces of a volume with as few rectangles as it can, and stores corner
-    /// shading in them. This is the plain version that defines the right answer. A Burst version
+    /// shading and worn sides in them. This is the plain version that defines the right answer. A Burst version
     /// must produce the same surface.
     /// </summary>
     public static class GreedyMesher
     {
         private const int Directions = 6;
+
+        // The sides that two neighbours along U, or along V, have in common.
+        private const WornSides AcrossU = WornSides.LowV | WornSides.HighV;
+        private const WornSides AcrossV = WornSides.LowU | WornSides.HighU;
 
         public static List<VoxelQuad> Build(VoxelVolume volume) => Build(volume, volume.Bounds);
 
@@ -65,34 +69,45 @@ namespace HaltNine.Voxel.Meshing
                         continue;
                     }
 
+                    // Neighbours in a rectangle hide the side between them, so that side is never worn.
+                    // Only the outer sides have to be worn alike along their whole length.
+                    int firstRow = v * plane.SizeU;
                     int width = 1;
-                    while (face.IsEvenAlongU && u + width < plane.SizeU && faces[u + width + (v * plane.SizeU)].Matches(face))
+                    while (face.IsEvenAlongU && u + width < plane.SizeU && faces[u + width + firstRow].Continues(face, AcrossU))
                     {
                         width++;
                     }
 
                     int height = 1;
-                    while (face.IsEvenAlongV && v + height < plane.SizeV && RowMatches(faces, face, u, width, (v + height) * plane.SizeU))
+                    while (face.IsEvenAlongV && v + height < plane.SizeV && RowContinues(faces, u, width, firstRow + (height * plane.SizeU), firstRow))
                     {
                         height++;
                     }
+
+                    WornSides worn = (face.Worn & (WornSides.LowU | WornSides.LowV))
+                        | (faces[u + width - 1 + firstRow].Worn & WornSides.HighU)
+                        | (faces[u + firstRow + ((height - 1) * plane.SizeU)].Worn & WornSides.HighV);
 
                     for (int row = 0; row < height; row++)
                     {
                         Array.Clear(faces, u + ((v + row) * plane.SizeU), width);
                     }
 
-                    quads.Add(plane.MakeQuad(face, u, v, width, height, depth));
+                    quads.Add(plane.MakeQuad(face, worn, u, v, width, height, depth));
                     u += width;
                 }
             }
         }
 
-        private static bool RowMatches(Face[] faces, Face face, int u, int width, int rowStart)
+        /// <summary>
+        /// Whether every face of a row goes on from the face below it in the first row, and the row is
+        /// worn alike along its far side, which may become the side of the rectangle.
+        /// </summary>
+        private static bool RowContinues(Face[] faces, int u, int width, int row, int firstRow)
         {
             for (int i = 0; i < width; i++)
             {
-                if (!faces[rowStart + u + i].Matches(face))
+                if (!faces[row + u + i].Continues(faces[firstRow + u + i], AcrossV) || !faces[row + u + i].Continues(faces[row + u], AcrossU))
                 {
                     return false;
                 }
@@ -102,21 +117,26 @@ namespace HaltNine.Voxel.Meshing
         }
 
         /// <summary>
-        /// One voxel face with the openness of its four corners, packed into one number: the
-        /// material in the low 8 bits, then 2 bits for each corner. 0 means no face.
+        /// One voxel face, packed into one number: the material in the low 8 bits, then 2 bits for the
+        /// openness of each corner, then 4 bits for the worn sides. 0 means no face.
         /// </summary>
         private readonly struct Face
         {
+            private const int LookBits = 0xFFFF;
+            private const int WornShift = 16;
+
             private readonly int _packed;
 
-            public Face(byte material, int lowLow, int highLow, int highHigh, int lowHigh)
+            public Face(byte material, int lowLow, int highLow, int highHigh, int lowHigh, WornSides worn)
             {
-                _packed = material | (lowLow << 8) | (highLow << 10) | (highHigh << 12) | (lowHigh << 14);
+                _packed = material | (lowLow << 8) | (highLow << 10) | (highHigh << 12) | (lowHigh << 14) | ((int)worn << WornShift);
             }
 
             public bool IsNone => _packed == 0;
 
             public byte Material => (byte)_packed;
+
+            public WornSides Worn => (WornSides)(_packed >> WornShift);
 
             public byte LowLow => (byte)((_packed >> 8) & 3);
 
@@ -131,7 +151,9 @@ namespace HaltNine.Voxel.Meshing
 
             public bool IsEvenAlongV => LowLow == LowHigh && HighLow == HighHigh;
 
-            public bool Matches(Face other) => _packed == other._packed;
+            /// <summary>Looks the same, and is worn the same on the sides that the two would share.</summary>
+            public bool Continues(Face other, WornSides shared) =>
+                ((_packed ^ other._packed) & (LookBits | ((int)shared << WornShift))) == 0;
         }
 
         /// <summary>
@@ -227,19 +249,25 @@ namespace HaltNine.Voxel.Meshing
                         }
 
                         any = true;
+                        WornSides worn = WornSides.None;
+                        worn |= IsBend(voxels, at, front, -alongU) ? WornSides.LowU : WornSides.None;
+                        worn |= IsBend(voxels, at, front, alongU) ? WornSides.HighU : WornSides.None;
+                        worn |= IsBend(voxels, at, front, -alongV) ? WornSides.LowV : WornSides.None;
+                        worn |= IsBend(voxels, at, front, alongV) ? WornSides.HighV : WornSides.None;
                         faces[u + (v * SizeU)] = new Face(
                             material,
                             Openness(voxels, front, -alongU, -alongV),
                             Openness(voxels, front, alongU, -alongV),
                             Openness(voxels, front, alongU, alongV),
-                            Openness(voxels, front, -alongU, alongV));
+                            Openness(voxels, front, -alongU, alongV),
+                            worn);
                     }
                 }
 
                 return any;
             }
 
-            public VoxelQuad MakeQuad(Face face, int u, int v, int width, int height, int depth)
+            public VoxelQuad MakeQuad(Face face, WornSides worn, int u, int v, int width, int height, int depth)
             {
                 int surface = _step > 0 ? depth + 1 : depth;
                 VoxelCorner lowLow = Corner(u, v, surface, face.LowLow);
@@ -252,14 +280,18 @@ namespace HaltNine.Voxel.Meshing
                 if (_step > 0)
                 {
                     return splitLowToHigh
-                        ? new VoxelQuad(lowLow, highLow, highHigh, lowHigh, _direction, face.Material)
-                        : new VoxelQuad(highLow, highHigh, lowHigh, lowLow, _direction, face.Material);
+                        ? new VoxelQuad(lowLow, highLow, highHigh, lowHigh, _direction, face.Material, worn)
+                        : new VoxelQuad(highLow, highHigh, lowHigh, lowLow, _direction, face.Material, worn);
                 }
 
                 return splitLowToHigh
-                    ? new VoxelQuad(lowLow, lowHigh, highHigh, highLow, _direction, face.Material)
-                    : new VoxelQuad(highLow, lowLow, lowHigh, highHigh, _direction, face.Material);
+                    ? new VoxelQuad(lowLow, lowHigh, highHigh, highLow, _direction, face.Material, worn)
+                    : new VoxelQuad(highLow, lowLow, lowHigh, highHigh, _direction, face.Material, worn);
             }
+
+            /// <summary>The surface bends away where nothing lies beside the voxel, nor in front of that.</summary>
+            private static bool IsBend(byte[] voxels, int at, int front, int step) =>
+                voxels[at + step] == VoxelVolume.Air && voxels[front + step] == VoxelVolume.Air;
 
             private static int Openness(byte[] voxels, int front, int stepU, int stepV)
             {
