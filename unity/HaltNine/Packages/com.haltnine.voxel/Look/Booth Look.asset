@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33fe1a8dd81bd417f857b94320b7705f, type: 3}
+  m_Name: Booth Look
+  m_EditorClassIdentifier: HaltNine.Voxel::HaltNine.Voxel.Look.BoothLook
+  voxelMaterial: {fileID: 2100000, guid: d72c653ce04ad45d09b1625510f11101, type: 2}
+  picture: {fileID: 11400000, guid: 175e5a6bc0e784b96b90be6edc5200ca, type: 2}
+  room: {fileID: 8900000, guid: da29afa0af7854f9794d2279a066a2d9, type: 2}
+  lampColour: {r: 1, g: 0.91764706, b: 0.8117647, a: 1}
+  lampStrength: 1.75
+  lampPlace: {x: -0.3, y: 0.95, z: -0.5}
+  lampAim: {x: 0, y: 0.12, z: 0}
+  windowColour: {r: 0.7647059, g: 0.8392157, b: 0.9019608, a: 1}
+  windowStrength: 0.32
+  windowAngles: {x: 32, y: 215, z: 0}
+  above: {r: 0.56793374, g: 0.60355806, b: 0.62, a: 0.62}
+  around: {r: 0.5312928, g: 0.56461877, b: 0.58, a: 0.58}
+  below: {r: 0.55, g: 0.46518695, b: 0.40350467, a: 0.55}
+  night: {r: 0.105882354, g: 0.14117648, b: 0.1882353, a: 1}
+  fogStart: 2.5
+  fogEnd: 9

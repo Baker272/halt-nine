@@ -1,0 +1,18 @@
+{
+  "name": "HaltNine.Voxel.Tests.Editor",
+  "rootNamespace": "HaltNine.Voxel.Tests",
+  "references": [
+    "Halt.Core",
+    "Halt.Content",
+    "HaltNine.Voxel",
+    "HaltNine.Voxel.Meshing",
+    "Unity.Collections",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

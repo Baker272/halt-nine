@@ -26,7 +26,7 @@ namespace Halt.Core.Desk.Bags
             for (int i = 0; i < _itemBoxes.Length; i++)
             {
                 PackedItem item = record.Items[i];
-                VoxelVolume turned = TurnedItem(item, rules);
+                VoxelVolume turned = rules.Turned(item).Volume;
                 volume.Place(turned, item.X, item.Y, item.Z);
                 _itemBoxes[i] = new VoxelBox(
                     item.X, item.Y, item.Z, item.X + turned.SizeX, item.Y + turned.SizeY, item.Z + turned.SizeZ);
@@ -63,7 +63,7 @@ namespace Halt.Core.Desk.Bags
             MassMoment sum = interior.Moment;
             foreach (PackedItem item in items)
             {
-                sum = sum.Plus(Balance.Of(TurnedItem(item, rules), rules.Materials).Moved(item.X, item.Y, item.Z));
+                sum = sum.Plus(rules.Turned(item).Moment.Moved(item.X, item.Y, item.Z));
             }
 
             return sum;
@@ -118,9 +118,6 @@ namespace Halt.Core.Desk.Bags
         /// <summary>True when a cut took a piece out of the item. The piece lies on the desk, so it is found.</summary>
         public bool IsTouchedBy(int item, VoxelBox removed, VoxelVolume before) =>
             before.CountSolid(_itemBoxes[item].ClippedTo(removed)) > 0;
-
-        private static VoxelVolume TurnedItem(PackedItem item, GameRules rules) =>
-            Turns.Turned(rules.World.GoodsById(item.GoodsId).Model.Volume, item.Turn);
 
         private IEnumerable<PackedItem> OpenItems()
         {

@@ -60,6 +60,8 @@ namespace Halt.Core.Desk.Facts
 
         // Which stamp each kind of trouble calls for. The strictest one counts.
         StampForPapers = 52,
+
+        /// <summary>For words that too few papers back. See <see cref="PapersToBackAStory"/>.</summary>
         StampForStory = 53,
         StampForIdentity = 54,
 
@@ -67,5 +69,11 @@ namespace Halt.Core.Desk.Facts
         StampForHiding = 55,
         StampForClassA = 56,
         StampForClassB = 57,
+
+        /// <summary>
+        /// How many papers have to say the same as their owner. With fewer the story is false. While
+        /// enough back it, a paper that says something else is at fault.
+        /// </summary>
+        PapersToBackAStory = 58,
     }
 }

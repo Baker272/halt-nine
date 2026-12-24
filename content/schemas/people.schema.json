@@ -61,14 +61,10 @@
           "name": {
             "type": "string",
             "minLength": 1
-          },
-          "model": {
-            "type": "string",
-            "pattern": "^model\\.",
-            "description": "Leave it out when there is nothing to draw"
           }
         }
-      }
+      },
+      "description": "The part of rig.face with the same name is drawn for it"
     },
     "scars": {
       "type": "array",
@@ -88,14 +84,10 @@
           "name": {
             "type": "string",
             "minLength": 1
-          },
-          "model": {
-            "type": "string",
-            "pattern": "^model\\.",
-            "description": "Leave it out when there is nothing to draw"
           }
         }
-      }
+      },
+      "description": "The part of rig.face with the same name is drawn for it"
     },
     "height_cm": {
       "type": "array",

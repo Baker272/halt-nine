@@ -175,13 +175,32 @@ namespace Halt.Cli
                 VoxelBox place = plate.Places[i];
                 Console.WriteLine("  " + plate.Shadows[i].Subject.Replace('_', ' ') + " lies at x " + place.LowX + " to " + place.HighX +
                     ", y " + place.LowY + " to " + place.HighY + ", z " + place.LowZ + " to " + place.HighZ);
+                if (plate.Shadows[i].Value.Number > 0)
+                {
+                    DrawPlace(plate.Image, place);
+                }
             }
+        }
+
+        /// <summary>The place as it looks from the front. The numbers at the left are heights, for typing a cut.</summary>
+        private static void DrawPlace(XRayPlate image, VoxelBox place)
+        {
+            const int StepX = 2;
+            const int StepY = 3;
+            for (int y = place.HighY - 1; y >= place.LowY; y -= StepY)
+            {
+                IEnumerable<char> row = Enumerable.Range(place.LowX, place.HighX - place.LowX).Where(x => (x - place.LowX) % StepX == 0)
+                    .Select(x => image.Density(x, y, place.LowZ, place.HighZ) > 0 ? '#' : '.');
+                Console.WriteLine("    " + y.ToString(CultureInfo.InvariantCulture).PadLeft(3) + " " + string.Concat(row));
+            }
+
+            Console.WriteLine("        from x " + place.LowX + " in steps of " + StepX);
         }
 
         private string TopicOf(Fact line) =>
             line.Subject.Length > 0 ? _world.NameOf(line.Subject)
             : line.Ref.Field == FactField.Stop ? Value(line.Value)
-            : line.Ref.Field >= FactField.StampForPapers ? "Stamps"
+            : line.Ref.Field >= FactField.StampForPapers ? "Stamps, the strictest one counts"
             : line.Ref.Field is FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument ? Words(line.Ref.Field.ToString())
             : "General";
 
@@ -193,6 +212,13 @@ namespace Halt.Cli
             FactField.FreeToChange => "the " + Lower(Value(line.Value)) + " may differ from the photo",
             FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument => Value(line.Value),
             FactField.WeightAllowance or FactField.LeanAllowance or FactField.HeightAllowance => Words(line.Ref.Field.ToString()) + " up to " + Value(line.Value),
+            FactField.StampForPapers => "faulty papers " + Value(line.Value),
+            FactField.PapersToBackAStory => "a story is true when at least " + Value(line.Value) + " paper backs it",
+            FactField.StampForStory => "a false story " + Value(line.Value),
+            FactField.StampForIdentity => "a photo of somebody else " + Value(line.Value),
+            FactField.StampForHiding => "anything hidden, and weight nobody can explain " + Value(line.Value),
+            FactField.StampForClassA => "class A goods " + Value(line.Value),
+            FactField.StampForClassB => "class B goods " + Value(line.Value),
             _ => Words(line.Ref.Field.ToString()) + " " + Value(line.Value),
         };
 
@@ -211,7 +237,7 @@ namespace Halt.Cli
             result.Name + ", " + Words(result.Type.ToString()).ToLowerInvariant() + ": " + (result.Verdict?.ToString() ?? "not checked") + " was " +
             (result.WasRight ? "right" : "wrong, " + result.RightVerdict + " was right") + ". Earned: " +
             (result.Flaps.Count == 0 ? "nothing" : string.Join(", ", result.Flaps)) + "." +
-            string.Concat(result.Tells.Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
+            string.Concat(result.Tells.GroupBy(t => t.Kind).Select(g => g.FirstOrDefault(t => t.WasFound) ?? g.First()).Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
                 Describe(t.Fact) + (t.Against.Count == 0 ? "" : " against " + Describe(t.Against[0]))));
 
         private string Describe(Fact fact) =>

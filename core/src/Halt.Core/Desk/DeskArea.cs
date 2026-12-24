@@ -169,7 +169,7 @@ namespace Halt.Core.Desk
                     break;
                 case TakeXRay _:
                     knowledge.PlateAfterCuts = knowledge.Cuts.Count;
-                    List<Fact> shadows = CaseFacts.Shadows(bag.Contents, bag.Plate(knowledge.Cuts, knowledge.Cuts.Count));
+                    List<Fact> shadows = CaseFacts.Shadows(bag.Interior, bag.Closed(knowledge.Cuts, knowledge.Cuts.Count), rules.Materials);
                     shadows.ForEach(knowledge.Reveal);
                     events.Add(new XRayTaken(shadows, Spend(state, rules, DeskTool.XRay), desk.Pressure));
                     break;
@@ -368,14 +368,17 @@ namespace Halt.Core.Desk
         /// <summary>Adds everything that can be seen in the bag now and could not be seen before.</summary>
         private static IReadOnlyList<Fact> RevealGoods(Knowledge knowledge, BagOnDesk bag, VoxelBox? removed)
         {
-            Exposure closed = bag.ExposureOf(open: false, knowledge.Cuts);
-            Exposure? open = knowledge.IsBagOpen ? bag.ExposureOf(open: true, knowledge.Cuts) : null;
+            // Without a hole nothing shows but what lies in the open rooms, so there is no need to look closer.
+            bool hasHoles = knowledge.Cuts.Count > 0;
+            Exposure? closed = hasHoles ? bag.ExposureOf(open: false, knowledge.Cuts) : null;
+            Exposure? open = hasHoles && knowledge.IsBagOpen ? bag.ExposureOf(open: true, knowledge.Cuts) : null;
             var found = new List<Fact>();
             for (int i = 0; i < bag.Contents.Record.Items.Count; i++)
             {
                 Fact goods = CaseFacts.Goods(bag.Contents.Record.Items[i]);
-                bool isSeen = bag.Contents.CanRecognise(i, closed) ||
-                    (open != null && (bag.Contents.LiesOpen(i) || bag.Contents.CanRecognise(i, open))) ||
+                bool isSeen = (knowledge.IsBagOpen && bag.Contents.LiesOpen(i)) ||
+                    (closed != null && bag.Contents.CanRecognise(i, closed)) ||
+                    (open != null && bag.Contents.CanRecognise(i, open)) ||
                     (removed != null && bag.Contents.IsTouchedBy(i, removed.Value, bag.Closed(knowledge.Cuts, knowledge.Cuts.Count - 1)));
                 if (isSeen && FactList.Find(knowledge.Facts, goods.Ref) == null)
                 {

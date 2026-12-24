@@ -20,7 +20,7 @@ namespace Halt.Core.Desk
             Rulebook = desk.Context.Rulebook;
             Passenger = desk.Knowledge == null
                 ? null
-                : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules), rules.World.People);
+                : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules));
             Results = desk.Results.ToArray();
         }
 

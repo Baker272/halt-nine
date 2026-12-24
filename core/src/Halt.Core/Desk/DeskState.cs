@@ -73,6 +73,9 @@ namespace Halt.Core.Desk
             return tells;
         }
 
+        /// <summary>Keeps what the fairness check already found out.</summary>
+        public void RememberTells(int personId, IReadOnlyList<Tell> tells) => _tells[personId] = tells;
+
         /// <summary>Forgets yesterday's train. Ids and expected people stay.</summary>
         public void Clear()
         {

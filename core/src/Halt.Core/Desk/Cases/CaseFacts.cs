@@ -58,24 +58,18 @@ namespace Halt.Core.Desk.Cases
         public static Fact Goods(PackedItem item) => new Fact(
             new FactRef(FactSource.Bag, item.FactIndex, FactField.Goods), FactValue.Of(FactKind.Goods, item.GoodsId));
 
-        /// <summary>How dark each hiding place is on the plate, empty ones included.</summary>
-        public static List<Fact> Shadows(BagContents bag, XRayPlate plate)
+        /// <summary>
+        /// How dark each hiding place is on a plate of this volume, empty ones included. This adds up
+        /// the same densities as <see cref="XRayPlate"/> without making the image.
+        /// </summary>
+        public static List<Fact> Shadows(BagInterior interior, VoxelVolume volume, MaterialTable materials)
         {
             var shadows = new List<Fact>();
-            for (int i = 0; i < bag.Interior.HidingRooms.Count; i++)
+            for (int i = 0; i < interior.HidingRooms.Count; i++)
             {
-                VoxelBox room = bag.Interior.HidingRooms[i];
-                int sum = 0;
-                for (int y = room.LowY; y < room.HighY; y++)
-                {
-                    for (int x = room.LowX; x < room.HighX; x++)
-                    {
-                        sum += plate.Density(x, y, room.LowZ, room.HighZ);
-                    }
-                }
-
+                int sum = checked((int)Balance.Of(volume, materials, interior.HidingRooms[i]).Mass);
                 var reference = new FactRef(FactSource.Plate, i, FactField.Shadow);
-                shadows.Add(new Fact(reference, FactValue.Of(FactKind.Number, sum), bag.Interior.HidingSpaces[i].Name));
+                shadows.Add(new Fact(reference, FactValue.Of(FactKind.Number, sum), interior.HidingSpaces[i].Name));
             }
 
             return shadows;

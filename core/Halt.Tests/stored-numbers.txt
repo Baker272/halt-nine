@@ -125,6 +125,7 @@ FactField.StampForIdentity 54
 FactField.StampForHiding 55
 FactField.StampForClassA 56
 FactField.StampForClassB 57
+FactField.PapersToBackAStory 58
 FactKind.Date 1
 FactKind.Weekday 2
 FactKind.Weight 3

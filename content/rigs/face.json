@@ -1,0 +1,16 @@
+{
+  "id": "rig.face",
+  "parts": [
+    {"name": "head", "model": "model.person_porter_head"},
+    {"name": "felt_hat", "model": "model.hat_felt_hat", "parent": "head", "joint": [7, 14, 7], "pivot": [10, 2, 10], "turns": {"x": [-8, 8], "z": [-8, 8]}},
+    {"name": "flat_cap", "model": "model.hat_flat_cap", "parent": "head", "joint": [7, 14, 7], "pivot": [8, 1, 11], "turns": {"x": [-8, 8], "z": [-8, 8]}},
+    {"name": "fur_hat", "model": "model.hat_fur_hat", "parent": "head", "joint": [7, 14, 7], "pivot": [10, 11, 9], "turns": {"x": [-8, 8], "z": [-8, 8]}},
+    {"name": "rain_hood", "model": "model.hat_rain_hood", "parent": "head", "joint": [7, 14, 7], "pivot": [9, 15, 7], "turns": {"x": [-8, 8], "z": [-8, 8]}},
+    {"name": "straw_hat", "model": "model.hat_straw_hat", "parent": "head", "joint": [7, 14, 7], "pivot": [13, 2, 13], "turns": {"x": [-8, 8], "z": [-8, 8]}},
+    {"name": "wool_hat", "model": "model.hat_wool_hat", "parent": "head", "joint": [7, 14, 7], "pivot": [8, 2, 8], "turns": {"x": [-8, 8], "z": [-8, 8]}},
+    {"name": "cheek", "model": "model.mark_cheek", "parent": "head", "joint": [1, 3, 0], "pivot": [0, 0, 1]},
+    {"name": "chin", "model": "model.mark_chin", "parent": "head", "joint": [4, 0, 0], "pivot": [0, 0, 1]},
+    {"name": "eyebrow", "model": "model.mark_eyebrow", "parent": "head", "joint": [8, 9, 0], "pivot": [0, 0, 1]},
+    {"name": "nose", "model": "model.mark_nose", "parent": "head", "joint": [5, 4, 0], "pivot": [0, 0, 1]}
+  ]
+}

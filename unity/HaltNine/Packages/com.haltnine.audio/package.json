@@ -1,0 +1,7 @@
+{
+  "name": "com.haltnine.audio",
+  "version": "0.1.0",
+  "displayName": "Halt Nine Audio",
+  "description": "Every sound of the game and the list that says how to play them.",
+  "unity": "6000.7"
+}

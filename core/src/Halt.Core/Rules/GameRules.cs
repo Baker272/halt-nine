@@ -11,6 +11,7 @@ namespace Halt.Core.Rules
     /// <summary>Everything the simulation reads but never changes.</summary>
     public sealed class GameRules
     {
+        private readonly Dictionary<string, TurnedGoods[]> _turnedGoods = new Dictionary<string, TurnedGoods[]>();
         private readonly Dictionary<string, BagInterior> _emptyBags = new Dictionary<string, BagInterior>();
 
         public GameRules(
@@ -41,6 +42,10 @@ namespace Halt.Core.Rules
             }
 
             Bags = bags;
+            foreach (GoodsDefinition goods in world.Goods)
+            {
+                _turnedGoods.Add(goods.Term.Id, TurnedGoods.AllTurns(goods.Model.Volume, materials));
+            }
         }
 
         public DeskRules Desk { get; }
@@ -64,6 +69,12 @@ namespace Halt.Core.Rules
         public ulong ContentHash { get; }
 
         public bool HasBag(string id) => _emptyBags.ContainsKey(id);
+
+        /// <summary>The goods as they lie in a bag after one of the <see cref="Turns"/>.</summary>
+        internal TurnedGoods Turned(PackedItem item) =>
+            _turnedGoods.TryGetValue(item.GoodsId, out TurnedGoods[]? turns)
+                ? turns[item.Turn]
+                : throw new KeyNotFoundException("No goods are called " + item.GoodsId + ".");
 
         /// <summary>A bag model with its compartments closed off and nothing in it. Built once, because it takes a while.</summary>
         internal BagInterior EmptyBag(string id) =>

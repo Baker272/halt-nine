@@ -6,20 +6,19 @@ using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Voxels;
-using Halt.Core.World;
 
 namespace Halt.Core.Desk
 {
     /// <summary>The passenger at the desk, as far as the player knows them.</summary>
     public sealed class PassengerView
     {
-        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag, PeopleDefinition people)
+        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag)
         {
             PersonId = person.Id;
             Number = number;
             BodyId = person.BodyId;
-            HatModelId = people.ModelOf(person.FaceValue(FactField.Hat));
-            MarkModelId = people.ModelOf(person.FaceValue(FactField.Scar));
+            HatId = person.FaceValue(FactField.Hat);
+            ScarId = person.FaceValue(FactField.Scar);
             Facts = CaseFacts.Known(person, knowledge);
             var documents = new List<DocumentView>();
             for (int i = 0; i < person.Documents.Count; i++)
@@ -36,7 +35,7 @@ namespace Halt.Core.Desk
             ExpectedLean = LeanFrom(CaseFacts.Expected(FactField.SideLean), CaseFacts.Expected(FactField.DepthLean));
             Plate = knowledge.PlateAfterCuts == null
                 ? null
-                : new PlateView(bag.Plate(knowledge.Cuts, knowledge.PlateAfterCuts.Value), FactsFrom(FactSource.Plate), bag.Interior.HidingRooms);
+                : new PlateView(bag, knowledge.Cuts.GetRange(0, knowledge.PlateAfterCuts.Value), FactsFrom(FactSource.Plate), bag.Interior.HidingRooms);
             var questions = new List<QuestionView>();
             for (int i = 0; i < knowledge.Questions.Count; i++)
             {
@@ -56,11 +55,11 @@ namespace Halt.Core.Desk
         /// <summary>The rig of their body, such as rig.porter.</summary>
         public string BodyId { get; }
 
-        /// <summary>The model of the hat on their head. Null when they wear none, or when it has no model yet.</summary>
-        public string? HatModelId { get; }
+        /// <summary>The hat they wear, such as hat.flat_cap, or hat.none. The same as in <see cref="Face"/>.</summary>
+        public string HatId { get; }
 
-        /// <summary>The model of the mark on their face. Null when they have none, or when it has no model yet.</summary>
-        public string? MarkModelId { get; }
+        /// <summary>The scar on their face, such as scar.chin, or scar.none. The same as in <see cref="Face"/>.</summary>
+        public string ScarId { get; }
 
         /// <summary>Everything known about them. The lists below hold the same facts, sorted by where they are.</summary>
         public IReadOnlyList<Fact> Facts { get; }
@@ -227,14 +226,19 @@ namespace Halt.Core.Desk
 
     public sealed class PlateView
     {
-        internal PlateView(XRayPlate image, IReadOnlyList<Fact> shadows, IReadOnlyList<VoxelBox> places)
+        private readonly BagOnDesk _bag;
+        private readonly IReadOnlyList<BagCut> _cuts;
+
+        internal PlateView(BagOnDesk bag, IReadOnlyList<BagCut> cuts, IReadOnlyList<Fact> shadows, IReadOnlyList<VoxelBox> places)
         {
-            Image = image;
+            _bag = bag;
+            _cuts = cuts;
             Shadows = shadows;
             Places = places;
         }
 
-        public XRayPlate Image { get; }
+        /// <summary>Developed when first read, and then kept.</summary>
+        public XRayPlate Image => _bag.Plate(_cuts, _cuts.Count);
 
         /// <summary>One for each hiding place of the bag, empty or not. Their index is the place in <see cref="Places"/>.</summary>
         public IReadOnlyList<Fact> Shadows { get; }
