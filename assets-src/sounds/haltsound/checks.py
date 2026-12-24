@@ -1,5 +1,6 @@
 """What every sound must keep to. A broken rule stops the build."""
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -49,3 +50,10 @@ def _file_problems(sound, rate, take):
         yield f"starts {late:.1f} ms late"
     if abs(take[0]) > 0.001 or np.max(np.abs(take[-rate // 1000:])) > 0.003:
         yield "clicks at an end"
+
+
+def missing_materials():
+    """Every sound set in the material table needs a falling sound, or a dropped thing is silent."""
+    table = json.loads((ROOT / "content" / "materials" / "voxels.json").read_text(encoding="utf-8"))
+    needed = {material["sound"] for material in table["materials"]}
+    return [f"No falling sound for the sound set '{name}'" for name in sorted(needed) if f"fall.{name}" not in SOUNDS]

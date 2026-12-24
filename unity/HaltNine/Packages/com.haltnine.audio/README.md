@@ -14,6 +14,12 @@ Sound files and one list. Both are built from the recipes in `assets-src/sounds`
 | `vary_cents` | Shift the pitch by a random amount up to this many hundredths of a semitone either way: `pitch = 2 ^ (cents / 1200)` |
 | `use` | When to play it |
 
+**Music.** `music.strings`, `music.harmonium` and `music.wood` belong together. Start all three at the same `AudioSettings.dspTime`, silent, and fade layers in and out. Never restart one alone.
+
+**Falling things.** `fall.<name>` matches the `sound` field of the material table. Heavier is louder and a little lower: scale the volume by the weight, and shift the pitch down by up to 300 cents.
+
+**Muffled sounds** are stored at 16 or 24 kHz, because they have nothing higher in them.
+
 Variety is only feel, so choose files and pitch from the view's own random stream, never from `Rolls`.
 
 Import settings that suit these files: ADPCM and Decompress On Load for short sounds, Vorbis for everything over two seconds. Vorbis and ADPCM keep loops seamless in Unity, MP3 does not.
