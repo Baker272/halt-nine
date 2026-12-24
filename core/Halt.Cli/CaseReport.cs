@@ -28,6 +28,7 @@ namespace Halt.Cli
             Console.WriteLine();
             PrintTypes(audit);
             PrintTells(audit);
+            PrintLean(audit);
             PrintBalance(rules, cases / BalanceShare);
             PrintDisagreements(audit.Disagreements);
             return audit.Disagreements.Count == 0;
@@ -59,6 +60,29 @@ namespace Halt.Cli
                 int cited = audit.Sensible.Count(c => c.Result.Tells.Any(t => t.Kind == kind && t.WasFound));
                 Console.WriteLine("| " + kind + " | " + with.Count + " | " + found.Count + " | " + cited + " | " +
                     (found.Count == 0 ? "none" : Text(found.Average(f => f.Cost))) + " |");
+            }
+
+            Console.WriteLine();
+        }
+
+        /// <summary>How far bags lean from what anyone would expect. A careful smuggler must not stand out.</summary>
+        private static void PrintLean(FairnessAudit audit)
+        {
+            Console.WriteLine("| Bag | Share of honest people | Share of careful smugglers | Grams off | Honest | Careful | Largest gap | Gap that luck allows |");
+            Console.WriteLine("|---|---|---|---|---|---|---|---|");
+            foreach (LeanSpread bag in LeanSpread.Of(audit.Thorough))
+            {
+                string start = "| " + bag.BagModelId + " | " + Text(100 * bag.ShareOfHonest) + "% | " + Text(100 * bag.ShareOfCareful) + "% | ";
+                foreach (LeanSpread.Row row in bag.Rows)
+                {
+                    Console.WriteLine(start + row.Name + " | " + Text(row.HonestAverage) + " | " + Text(row.CarefulAverage) + " | " +
+                        Text(100 * row.Gap) + "% | " + Text(100 * bag.GapFromLuck) + "% |");
+                }
+
+                if (bag.Rows.Count == 0)
+                {
+                    Console.WriteLine(start + "nobody to compare | | | | |");
+                }
             }
 
             Console.WriteLine();
