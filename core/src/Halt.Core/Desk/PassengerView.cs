@@ -258,6 +258,12 @@ namespace Halt.Core.Desk
             Places = places;
         }
 
+        /// <summary>
+        /// How many cuts the bag had when the plate was taken. While <see cref="BagView.Cuts"/> has as many,
+        /// another plate would show the same and is refused.
+        /// </summary>
+        public int AfterCuts => _cuts.Count;
+
         /// <summary>Developed when first read, and then kept.</summary>
         public XRayPlate Image => _bag.Plate(_cuts, _cuts.Count);
 
