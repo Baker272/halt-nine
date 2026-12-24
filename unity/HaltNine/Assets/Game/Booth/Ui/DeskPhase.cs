@@ -58,7 +58,7 @@ namespace HaltNine.Booth
             foreach (DocumentView paper in person.Documents)
             {
                 content.Pages.Add(new Page(
-                    Pages.OfPaper(paper.Index), words.Game.NameOf(paper.Kind), () => FactViews.Sheet(desk, words.Game.NameOf(paper.Kind), paper.Facts)));
+                    Pages.OfPaper(paper.Index), words.Game.NameOf(paper.Kind), () => FactViews.Sheet(desk, words.Game.NameOf(paper.Kind), paper.Facts, "paper-" + paper.Kind.ToString().ToLowerInvariant())));
             }
 
             content.Pages.Add(new Page(Pages.Said, words.Ui("page.said"), () => Said(desk, person)));

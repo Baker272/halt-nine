@@ -25,6 +25,7 @@ namespace HaltNine.Booth
         {
             VisualElement button = Tap(tapped, classes);
             button.AddToClassList("button");
+            button.Grained(Array.IndexOf(classes, "main") >= 0 ? Grain.Enamel : Grain.Wood);
             button.Add(Text(text, "button-text"));
             return button;
         }
@@ -78,6 +79,10 @@ namespace HaltNine.Booth
             foreach (string name in classes)
             {
                 element.AddToClassList(name);
+                if (Grain.Of(name) is { } grain)
+                {
+                    element.Grained(grain);
+                }
             }
 
             return element;

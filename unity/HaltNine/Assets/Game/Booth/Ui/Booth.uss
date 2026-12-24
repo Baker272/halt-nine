@@ -58,15 +58,18 @@
 .layout-cover .case-panel { height: 34%; min-height: 326px; }
 .layout-inner > .frame { flex-direction: row; }
 .layout-inner .half { flex-grow: 1; flex-basis: 0; }
-.layout-inner .right { padding-left: 22px; background-color: var(--night); }
+/* The room goes on behind the papers. Every word has a sheet, a tab or a strip of its own under it. */
+.layout-inner .right { padding-left: 22px; }
+.layout-inner .case-panel, .layout-inner .dock, .layout-mac .case-panel, .layout-mac .dock { background-color: rgba(20, 27, 36, 0); }
 .layout-inner .case-panel { flex-grow: 1.15; flex-basis: 0; margin-bottom: 8px; }
 .layout-half .upper { height: 48%; }
-.layout-half .lower { flex-grow: 1; margin-top: 28px; flex-direction: row; }
+.layout-half .lower { background-color: var(--wood-dark); flex-grow: 1; margin-top: 28px; flex-direction: row; }
+.layout-half .case-panel, .layout-half .dock, .layout-half .bottom, .layout-half .strip { background-color: rgba(20, 27, 36, 0); }
 .layout-half .half { flex-grow: 1; flex-basis: 0; }
 .layout-half .right { padding-left: 8px; }
 .layout-half .case-panel { flex-grow: 1; }
 .layout-mac > .frame { flex-direction: row; }
-.layout-mac .side { width: 350px; background-color: var(--night); }
+.layout-mac .side { width: 350px; }
 .layout-mac .case-panel { flex-grow: 1; }
 .layout-mac .bottom { align-self: center; width: 640px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
 
@@ -115,7 +118,17 @@
     border-radius: 5px;
     padding: 8px 12px;
     margin-bottom: 8px;
+    border-bottom-width: 3px;
+    border-bottom-color: var(--paper-worn);
 }
+/* A band along the head of a form, one for each kind. The heading says the same in words. */
+.paper-passport, .paper-transitcard, .paper-workorder, .paper-invitationletter, .paper-freightwaybill, .paper-medicalslip { border-top-width: 5px; }
+.paper-passport { border-top-color: var(--steel); }
+.paper-transitcard { border-top-color: var(--verdigris); }
+.paper-workorder { border-top-color: var(--ink-soft); }
+.paper-invitationletter { border-top-color: rgb(140, 84, 66); }
+.paper-freightwaybill { border-top-color: var(--brass); }
+.paper-medicalslip { border-top-color: var(--fog); }
 .sheet-title { font-size: var(--text-title); -unity-font-style: bold; margin-bottom: 4px; color: var(--ink); }
 .chapter { font-size: var(--text-value); -unity-font-style: bold; margin-top: 12px; margin-bottom: 2px; }
 .body { font-size: var(--text-body); margin-bottom: 4px; }
@@ -134,6 +147,7 @@
 }
 .field-label { font-size: var(--text-small); color: var(--ink-soft); }
 .field-value { font-size: var(--text-value); color: var(--ink); }
+.typed { -unity-font-definition: url("ShareTechMono-Regular.ttf"); }
 .sentence {
     min-height: 48px;
     justify-content: center;
