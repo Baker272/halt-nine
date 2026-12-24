@@ -46,6 +46,11 @@
     {"id": 44, "key": "skin_deep", "dark": "#33201A", "middle": "#5E3B2C", "light": "#8A5C46", "smoothness": 60, "metallic": 0, "glow": 0, "density": 44, "ultraviolet": 14, "hardness": 20, "sound": "cloth", "contraband": "none"},
     {"id": 45, "key": "straw", "dark": "#8A6A24", "middle": "#D6B45C", "light": "#F0D994", "smoothness": 30, "metallic": 0, "glow": 0, "density": 20, "ultraviolet": 18, "hardness": 12, "sound": "cloth", "contraband": "none"},
     {"id": 46, "key": "oilcloth_teal", "dark": "#0F3A40", "middle": "#23727A", "light": "#52A7AC", "smoothness": 160, "metallic": 0, "glow": 0, "density": 30, "ultraviolet": 70, "hardness": 20, "sound": "cloth", "contraband": "none"},
-    {"id": 47, "key": "scar_tissue", "dark": "#8A5650", "middle": "#AE736A", "light": "#DDB0A4", "smoothness": 45, "metallic": 0, "glow": 0, "density": 44, "ultraviolet": 90, "hardness": 20, "sound": "cloth", "contraband": "none"}
+    {"id": 47, "key": "scar_tissue", "dark": "#8A5650", "middle": "#AE736A", "light": "#DDB0A4", "smoothness": 45, "metallic": 0, "glow": 0, "density": 44, "ultraviolet": 90, "hardness": 20, "sound": "cloth", "contraband": "none"},
+    {"id": 48, "key": "painted_pine", "dark": "#141F1C", "middle": "#2F463E", "light": "#547064", "smoothness": 45, "metallic": 0, "glow": 0, "density": 66, "ultraviolet": 8, "hardness": 110, "sound": "wood", "contraband": "none"},
+    {"id": 49, "key": "enamel_board_blue", "dark": "#10161D", "middle": "#202A34", "light": "#3A4753", "smoothness": 60, "metallic": 0, "glow": 0, "density": 170, "ultraviolet": 0, "hardness": 180, "sound": "metal", "contraband": "none"},
+    {"id": 50, "key": "tarnished_brass", "dark": "#2E2817", "middle": "#5A5030", "light": "#7E7248", "smoothness": 70, "metallic": 120, "glow": 0, "density": 210, "ultraviolet": 0, "hardness": 200, "sound": "metal", "contraband": "none"},
+    {"id": 51, "key": "trodden_snow", "dark": "#6D8794", "middle": "#A9BCC5", "light": "#CBD9DF", "smoothness": 40, "metallic": 0, "glow": 0, "density": 40, "ultraviolet": 60, "hardness": 20, "sound": "snow", "contraband": "none"},
+    {"id": 52, "key": "carriage_light", "dark": "#B8791B", "middle": "#F2B84B", "light": "#FFC860", "smoothness": 60, "metallic": 0, "glow": 150, "density": 90, "ultraviolet": 0, "hardness": 60, "sound": "glass", "contraband": "none"}
   ]
 }
