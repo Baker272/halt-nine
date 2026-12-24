@@ -21,7 +21,7 @@ namespace Halt.Core
         /// Raise this whenever a code change makes the same commands lead to a different state.
         /// The replay check fails until it is raised.
         /// </summary>
-        public const int RulesVersion = 14;
+        public const int RulesVersion = 13;
 
         private readonly GameRules _rules;
         private readonly RunState _state;
