@@ -19,7 +19,8 @@ namespace Halt.Core.Desk.Facts
 
         /// <summary>
         /// What the value is about when the source alone does not say it: the region or place a
-        /// rulebook line covers, or the name of a hiding place on the plate. Else empty.
+        /// rulebook line covers, or the name of a hiding place on the plate. In a <see cref="Cases.Tell"/>, forbidden goods
+        /// carry the name of the hiding place they lay in. Else empty.
         /// </summary>
         public string Subject { get; }
 

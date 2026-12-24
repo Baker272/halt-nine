@@ -330,8 +330,18 @@ namespace Halt.Tests
                         Judge.Close(person, Judge.RightVerdict(tells, RulebookOf(i)), tells, RulebookOf(i), citations, Rules.Desk, 1, RandomStream.Create(1, 1));
                 }
             }
+        }
 
-            static Citation ProofOf(Tell tell) => new Citation(tell.Fact.Ref, tell.EnoughAlone ? (FactRef?)null : tell.Against[0].Ref);
+        /// <summary>The claim that proves a tell.</summary>
+        internal static Citation ProofOf(Tell tell) => new Citation(tell.Fact.Ref, tell.EnoughAlone ? (FactRef?)null : tell.Against[0].Ref);
+
+        /// <summary>A smuggler of the real world, for tests of other parts.</summary>
+        internal static PersonRecord Smuggler(int stream, out IReadOnlyList<Tell> tells, out IReadOnlyList<Fact> rulebook)
+        {
+            rulebook = RulebookOf(stream);
+            PersonRecord person = Draft(PassengerType.Smuggler, stream).ToRecord(1);
+            tells = TellsOf(person, rulebook);
+            return person;
         }
 
         [Fact]

@@ -27,6 +27,7 @@
   "bulletin.opening.18": "The bench has been repaired again. Please stand.",
   "bulletin.today": "Today is {date}.",
   "bulletin.medical_slip": "Today everyone needs a {paper} as well.",
+  "bulletin.claims": "Each case has room for {most} claims, so file the ones that matter.",
   "bulletin.duty": "Today's Duty is {duty}.",
   "bulletin.offer": "You may take one seal before the platform opens.",
 
@@ -37,7 +38,7 @@
   "day_end.unchecked.one": "{number} passenger left without a stamp.",
   "day_end.unchecked.many": "{number} passengers left without a stamp.",
   "day_end.closing.all": "Every stamp was right. Put the kettle on.",
-  "day_end.closing.some": "Read what was missed, and then get some rest.",
+  "day_end.closing.some": "Read how each case really was, and then get some rest.",
   "day_end.closing.none": "A hard day. The next train does not know about it.",
 
   "event.phase.dawn": "Day {day}. The lamps go down and the kettle goes on.",
@@ -54,7 +55,7 @@
   "event.bag_was_cut.nothing": "The pry bar goes in. Nothing new to see.",
   "event.bag_was_cut.found": "The pry bar goes in. Something comes into view.",
   "event.question_answered": "You ask about it.",
-  "event.citations_changed": "Claims written down: {number}.",
+  "event.citations_changed": "Claims for this case: {number} of {most}.",
   "event.train_left.zero": "The train leaves. Nobody was left waiting.",
   "event.train_left.one": "The train leaves. {number} passenger was not checked.",
   "event.train_left.many": "The train leaves. {number} passengers were not checked.",

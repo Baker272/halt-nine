@@ -14,6 +14,7 @@ using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Events;
 using Halt.Core.Flow;
+using Halt.Core.Randomness;
 using Halt.Core.Voxels;
 using Halt.Core.World;
 using Xunit;
@@ -183,12 +184,49 @@ namespace Halt.Tests
             foreach (CaseResult result in _played.Results)
             {
                 CaseSummary summary = Text.Summary(result);
-                Assert.Equal(result.Tells.Select(t => t.Kind).Distinct().OrderBy(k => k), summary.Findings.Select(f => f.Kind).Distinct().OrderBy(k => k));
+                List<TellKind> kinds = result.Tells.Select(t => t.Kind).Distinct().OrderBy(k => k).ToList();
+                if (result.Tells.Any(t => t.Kind == TellKind.ForbiddenGoods && t.WasFound) && result.Tells.All(t => t.Kind != TellKind.SomethingHidden || !t.WasFound))
+                {
+                    kinds.Remove(TellKind.SomethingHidden);
+                }
+
+                Assert.Equal(kinds, summary.Findings.Select(f => f.Kind).Distinct().OrderBy(k => k));
                 Assert.Equal(result.Tells.Any(t => t.WasFound), summary.Findings.Any(f => f.WasFound));
                 Assert.Equal(result.Flaps.Count, summary.Earned.Count);
                 Assert.Equal(result.Decisive != null, summary.Findings.Any(f => f.IsDecisive));
                 Assert.Equal(summary.Findings.Select(f => f.What.ToString()).Distinct().Count(), summary.Findings.Count);
             }
+        }
+
+        [Fact]
+        public void Goods_that_were_claimed_answer_for_their_hiding_place()
+        {
+            CaseResult WithClaims(params TellKind[] claimed)
+            {
+                PersonRecord person = CaseTests.Smuggler(3, out IReadOnlyList<Tell> tells, out IReadOnlyList<Fact> rulebook);
+                Citation[] claims = tells.Where(t => claimed.Contains(t.Kind)).Select(CaseTests.ProofOf).ToArray();
+                return Judge.Close(person, Verdict.Pass, tells, rulebook, claims, PlayedText.Content.Rules.Desk, 1, RandomStream.Create(1, 1));
+            }
+
+            Assert.Equal(new[] { true }, Shown(TellKind.ForbiddenGoods, TellKind.ForbiddenGoods));
+            Assert.Empty(Shown(TellKind.SomethingHidden, TellKind.ForbiddenGoods));
+            Assert.Equal(new[] { false }, Shown(TellKind.ForbiddenGoods, TellKind.SomethingHidden));
+            Assert.Equal(new[] { true }, Shown(TellKind.SomethingHidden, TellKind.SomethingHidden));
+            Assert.Equal(new[] { false }, Shown(TellKind.SomethingHidden));
+            Assert.Equal("Not filed", Text.Summary(WithClaims()).Findings[0].Label);
+
+            IEnumerable<bool> Shown(TellKind kind, params TellKind[] claimed) =>
+                Text.Summary(WithClaims(claimed)).Findings.Where(f => f.Kind == kind).Select(f => f.WasFound);
+        }
+
+        [Fact]
+        public void The_room_for_claims_is_said_up_front()
+        {
+            Simulation run = TestRules.AtTheDesk(1, PlayedText.Content.Rules);
+            run.Execute(new CallNextPassenger());
+            Assert.Equal("Claims for this case: 0 of 2.", Text.Claims(run.Observe().Desk.Passenger!).ToString());
+            Observation dawn = Simulation.StartRun(1, PlayedText.Content.Rules).Observe();
+            Assert.Contains(Text.Bulletin(dawn), line => line.ToString().StartsWith("Each case has room for 2 claims", StringComparison.Ordinal));
         }
 
         [Fact]

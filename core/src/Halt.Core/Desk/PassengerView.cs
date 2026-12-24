@@ -92,7 +92,7 @@ namespace Halt.Core.Desk
 
         public IReadOnlyList<QuestionView> Questions { get; }
 
-        /// <summary>What the player claims so far, two at most.</summary>
+        /// <summary>What the player claims so far, <see cref="Cite.MostForOneCase"/> at most.</summary>
         public IReadOnlyList<Citation> Citations { get; }
 
         /// <summary>Null when the player does not know it.</summary>
