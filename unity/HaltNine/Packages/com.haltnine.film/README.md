@@ -1,0 +1,85 @@
+# Halt Nine Film
+
+What Blender works out for the game ahead of time. Every file here is built from the recipes in `assets-src/light` (and later `assets-src/film`), so never edit them by hand.
+
+Now: the format of the baked light and a tiny example of it. The booth's own light and the film loops follow.
+
+## Baked light
+
+A box of points stands in the booth. For every point the file holds how much light arrives there on a surface that looks right, left, up, down, away and near. Almost everything in the game is made of voxels, so most surfaces look exactly along one of these six ways and get an exact answer.
+
+There are two layers, because they change apart from each other:
+
+| Layer | What it holds |
+|---|---|
+| `lamp` | Only what bounces. The lamp's direct light and its shadows stay a real light in the scene, so that they swing |
+| `still` | All cold light: dusk through the window and the dim room, direct and bounced. It replaces the light from the window and the flat room light |
+
+Moving things (the bag, the scale, stamps, people) are lit by the box but are not in it. They leave no shadow there.
+
+### Numbers
+
+A number is what URP calls light on a white surface, so it goes straight into `bakedGI`:
+
+```
+colour on screen = surface colour * (lamp number * lamp colour * lamp strength + still number * cold colour * cold strength)
+```
+
+Both layers were baked with white light, and all colours are linear. The game can change colour and strength at any time without a new bake. The lamp's strength here is the `intensity` of the real lamp, so when the lamp surges both go up together.
+
+### Files
+
+`name.json` is the header:
+
+| Field | Meaning |
+|---|---|
+| `version` | 1 |
+| `low`, `high` | The first and the last point in metres, in the booth's own axes (X right, Y up, Z away, origin on the desk top) |
+| `counts` | How many points along X, Y and Z, at least 2 each. They are evenly spaced, and the outer ones lie on `low` and `high` |
+| `lift` | Look up the light this many metres in front of the surface, along its normal |
+| `layers` | Their names in the order of the data |
+
+`name.bytes` is the data, with no header: one little-endian 32 bit number per colour in the format `E5B9G9R9_UFloatPack32`. X runs fastest, then Y, then Z, then the side (right, left, up, down, away, near), then the layer. So each layer is one 3D texture of `X` by `Y` by `Z * 6`, ready for `SetPixelData`.
+
+### Looking it up
+
+Set the texture to bilinear and clamp, without mipmaps. The half texels keep one side from mixing with the next.
+
+```hlsl
+// spot and normal in the booth's axes. counts, low, high and lift come from the header.
+float3 BakedLight(TEXTURE3D_PARAM(layer, layerSampler), float3 spot, float3 normal)
+{
+    float3 at = saturate((spot + normal * lift - low) / (high - low)) * (counts - 1) + 0.5;
+    float3 sides = float3(0, 2, 4) + (normal < 0);
+    float3 share = normal * normal;
+    float3 light = 0;
+    for (int axis = 0; axis < 3; axis++)
+    {
+        float3 uvw = float3(at.xy, at.z + sides[axis] * counts.z) / float3(counts.xy, counts.z * 6);
+        light += share[axis] * SAMPLE_TEXTURE3D_LOD(layer, layerSampler, uvw, 0).rgb;
+    }
+    return light;
+}
+```
+
+A surface that looks straight along an axis needs only one of the three samples. Outside the box the nearest point of the box counts. That suits a person behind the window, but not the far platform, which should keep plain room light.
+
+### Why a box and not light maps
+
+Both were baked small and laid over a path traced picture of the game's booth, with the bag, scale and stamps standing in it. The numbers are the error in the baked part of the picture, compared with the path traced one. Lower is better.
+
+| | `lamp` | `still` |
+|---|---|---|
+| One flat colour, as today | 0.93 | 0.56 |
+| Box, 16 cm between points | 0.41 | 0.19 |
+| **Box, 8 cm** | **0.32** | **0.19** |
+| Box, 5 cm | 0.38 | 0.19 |
+| Box, 8 cm, with light maps of 2 cm for wall and desk | 0.32 | 0.19 |
+
+Light maps add almost nothing, cannot light moving things and would need a second lookup. Finer than 8 cm did not help here, though the 5 cm box was baked with fewer samples. At 8 cm the booth needs about 0.7 MB. Its speed on a phone has not been measured.
+
+### The example
+
+`Tests/Light/example` is a made-up box of 2 by 3 by 4 points. Its header has one more field, `answers`: spots and normals with the right number for each layer. A reader is right when it finds all of them to within 0.01.
+
+`python3 assets-src/light/build.py` writes the files and `--check` compares them. `sample()` in `assets-src/light/field.py` is the lookup above in Python.
