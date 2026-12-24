@@ -13,14 +13,13 @@ namespace Halt.Core.Desk.Cases
     /// <summary>
     /// Puts one forbidden thing into an honest bag. Most hide it. Some just pack it with their
     /// clothes, some leave other things at home so that the waybill still fits, and the careful ones
-    /// also lay it where the bag stays level.
+    /// also take out clothes until the bag weighs and leans as before.
     /// </summary>
     internal static class Smuggling
     {
         private const int WaysToCarry = 6;
 
-        /// <summary>Half of them, but only two bags in three have a hiding place for it. That makes one in three.</summary>
-        private const int WaysToBeCareful = 3;
+        private const int WaysToBeCareful = 2;
         private const int InPlainSight = 3;
         private const int WithFittingWaybill = 4;
 
@@ -62,26 +61,12 @@ namespace Halt.Core.Desk.Cases
             }
         }
 
-        private static bool PackLevel(CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
-        {
-            PackedItem? hidden = HideLevel(draft, interior, forbidden, random, rules);
-            if (hidden == null)
-            {
-                return false;
-            }
-
-            draft.Items.Add(hidden);
-            draft.Planted.Add(TellKind.SomethingHidden);
-            FitWaybill(draft, rules);
-            return true;
-        }
-
         private static void PackHidden(
             CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, bool fitsWaybill, RandomStream random, GameRules rules)
         {
             draft.Items.Add(Hide(interior, forbidden, random));
             draft.Planted.Add(TellKind.SomethingHidden);
-            bool leans = !Packer.IsWithin(BagContents.LeanGapOf(interior, draft.Items, rules), rules.Desk.Allowances.Lean);
+            bool leans = !Packer.IsWithin(BagContents.LeanGapOf(interior, Clothes.MomentOf(draft.Clothes, rules), draft.Items, rules), rules.Desk.Allowances.Lean);
             if (leans)
             {
                 draft.Planted.Add(TellKind.LeanMismatch);
@@ -126,7 +111,7 @@ namespace Halt.Core.Desk.Cases
             {
                 var all = new List<GoodsDefinition>(belongings);
                 all.Insert(random.Range(0, all.Count + 1), contraband);
-                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, all, all.Count, rules, random);
+                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, draft.Clothes, all, all.Count, rules, random);
                 if (packed != null && packed.Count == all.Count)
                 {
                     draft.Items = packed;
@@ -139,34 +124,62 @@ namespace Halt.Core.Desk.Cases
         }
 
         /// <summary>
-        /// Picks the place by an honest bag of the same kind, so that the scale is off by as much as
-        /// it would be for anyone. That takes a hiding place across the middle of the bag. In any other
-        /// one only very light things would do, and those would all lean the same way.
+        /// Takes as much cloth out of the folds near the hiding place as the goods weigh, and lays them
+        /// so that the bag leans as it did. So the weight, the waybill, the lean and all that lies open
+        /// stay those of the honest person this was a moment ago. False when no place does that.
         /// </summary>
-        private static PackedItem? HideLevel(
-            CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
+        private static bool PackLevel(CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
         {
-            Lean wanted = BagContents.LeanGapOf(interior, CaseBuilder.PackBelongings(interior, random, rules), rules);
-            int middleX = interior.Volume.SizeX / 2;
-            int middleZ = interior.Volume.SizeZ / 2;
+            MassMoment others = BagContents.MomentOf(interior, default, draft.Items, rules);
+            Lean wanted = BagContents.LeanOf(interior, others.Plus(Clothes.MomentOf(draft.Clothes, rules)));
+            Lean expected = BagContents.ExpectedLeanOf(interior, draft.Items, rules);
+            var rooms = new List<VoxelBox>(interior.HidingRooms);
+            var pieces = new List<int>();
+            for (int i = 0; i < draft.Clothes.Count; i++)
+            {
+                pieces.Add(i);
+            }
+
             foreach (GoodsDefinition contraband in forbidden)
             {
-                foreach (VoxelBox room in interior.HidingRooms)
+                long mass = rules.Turned(new PackedItem(contraband.Term.Id, 0, 0, 0, 0)).Moment.Mass;
+                random.Shuffle(rooms);
+                random.Shuffle(pieces);
+                foreach (int piece in pieces)
                 {
-                    if (middleX < room.LowX || middleX >= room.HighX || middleZ < room.LowZ || middleZ >= room.HighZ)
+                    List<FoldedCloth>? lighter = Clothes.Lighten(draft.Clothes, piece, mass);
+                    if (lighter == null)
                     {
-                        continue;
+                        break;
                     }
 
-                    PackedItem? hidden = Packer.PackForGap(interior, room, contraband, draft.Items, wanted, rules, random);
-                    if (hidden != null)
+                    MassMoment without = others.Plus(Clothes.MomentOf(lighter, rules));
+                    foreach (VoxelBox room in rooms)
                     {
-                        return hidden;
+                        PackedItem? hidden = Packer.PackForLean(interior, room, contraband, without, expected, wanted, rules, random);
+                        if (hidden != null)
+                        {
+                            draft.Clothes = lighter;
+                            draft.Items.Add(hidden);
+                            draft.Planted.Add(TellKind.SomethingHidden);
+                            KeepWaybillWithinAllowance(draft, rules);
+                            return true;
+                        }
                     }
                 }
             }
 
-            return null;
+            return false;
+        }
+
+        /// <summary>Folds come in whole voxels, so the weight can change by a gram. That must not break a waybill that was only just right.</summary>
+        private static void KeepWaybillWithinAllowance(CaseDraft draft, GameRules rules)
+        {
+            int grams = checked((int)CaseBuilder.Weigh(draft, rules));
+            int allowance = rules.Desk.Allowances.Weight;
+            DetailSheet waybill = draft.Paper(DocumentKind.FreightWaybill);
+            waybill[FactField.Weight] = FactValue.Of(
+                FactKind.Weight, Math.Clamp(waybill[FactField.Weight].Number, grams - allowance, grams + allowance));
         }
 
         private static PackedItem Hide(BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random)

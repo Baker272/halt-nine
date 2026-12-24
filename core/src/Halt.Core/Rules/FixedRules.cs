@@ -50,6 +50,7 @@ namespace Halt.Core.Rules
                     new DeskAllowances(weight: 60, lean: 60, height: 2),
                     shares ?? new PassengerShares(clean: 1, paperFault: 1, smuggler: 1, liar: 1),
                     "panel",
+                    new ClothesRules(new[] { "cloth", "panel" }, light: "panel", heavy: "cloth", height: new NumberRange(5, 6), unseenGrams: new NumberRange(200, 330)),
                     new NumberRange(1, 3),
                     new NumberRange(4, 7),
                     new NumberRange(4, 6),

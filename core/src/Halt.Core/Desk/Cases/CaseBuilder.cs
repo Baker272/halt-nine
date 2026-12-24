@@ -30,6 +30,8 @@ namespace Halt.Core.Desk.Cases
         /// <summary>One in this many has a third thing wrong, so that two finds never prove that this was all.</summary>
         private const int OneInHasAThird = 4;
 
+        private const int MostTriesToPack = 50;
+
         /// <summary>Waybills are written in round numbers.</summary>
         private const int WaybillStep = 50;
 
@@ -92,24 +94,28 @@ namespace Halt.Core.Desk.Cases
         public static long Weigh(CaseDraft draft, GameRules rules)
         {
             BagInterior interior = rules.EmptyBag(draft.BagModelId);
-            return BagContents.MomentOf(interior, draft.Items, rules).Grams(interior.Model.VoxelMillimetres);
+            return BagContents.MomentOf(interior, Clothes.MomentOf(draft.Clothes, rules), draft.Items, rules).Grams(interior.Model.VoxelMillimetres);
         }
 
-        /// <summary>What an honest person takes along.</summary>
-        public static List<PackedItem> PackBelongings(BagInterior interior, RandomStream random, GameRules rules)
+        /// <summary>What an honest person takes along: clothes first, then the things on top.</summary>
+        private static void PackBelongings(CaseDraft draft, RandomStream random, GameRules rules)
         {
+            // Rolled once, so that a second try never means fewer things.
+            BagInterior interior = rules.EmptyBag(draft.BagModelId);
             int count = rules.Desk.Belongings.Roll(random);
-            while (true)
+            for (int i = 0; i < MostTriesToPack; i++)
             {
-                // Hardly anyone needs a second round. With nothing in it a bag is always right.
-                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, ShuffleBelongings(rules, random), count, rules, random);
+                List<FoldedCloth> clothes = Clothes.Roll(interior, random, rules);
+                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, clothes, ShuffleBelongings(rules, random), count, rules, random);
                 if (packed != null)
                 {
-                    return packed;
+                    draft.Clothes = clothes;
+                    draft.Items = packed;
+                    return;
                 }
-
-                count--;
             }
+
+            throw new InvalidOperationException("Nobody can pack " + draft.BagModelId + " without making it lean.");
         }
 
         private static int RollTells(RandomStream random) => RollExtraTell(random) ? FewestTells + 1 : FewestTells;
@@ -134,7 +140,7 @@ namespace Halt.Core.Desk.Cases
             {
                 ReasonPaper = purpose.IsWork ? DocumentKind.WorkOrder : DocumentKind.InvitationLetter,
             };
-            draft.Items = PackBelongings(rules.EmptyBag(draft.BagModelId), random, rules);
+            PackBelongings(draft, random, rules);
 
             draft.Face[FactField.Hat] = FactValue.Of(FactKind.Hat, random.Pick(people.Hats).Id);
             draft.Face[FactField.Scar] = FactValue.Of(FactKind.Scar, random.Pick(people.Scars).Id);

@@ -12,6 +12,7 @@
     "height_allowance_cm",
     "passenger_shares",
     "panel_material",
+    "clothes",
     "belongings",
     "evidence_value",
     "coin_value",
@@ -133,6 +134,61 @@
       "type": "string",
       "minLength": 1,
       "description": "Key of the voxel material that closes off compartments in bags"
+    },
+    "clothes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "covers",
+        "light",
+        "heavy",
+        "height_voxels",
+        "unseen_grams"
+      ],
+      "properties": {
+        "covers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Keys of the voxel materials that show"
+        },
+        "light": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Key of the lightest cloth folded inside, out of sight"
+        },
+        "heavy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Key of the heaviest cloth folded inside, out of sight"
+        },
+        "height_voxels": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 100
+          },
+          "description": "How high one folded piece lies"
+        },
+        "unseen_grams": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "description": "Weight of all the cloth out of sight in one bag. The lowest must exceed the lightest thing of each forbidden class"
+        }
+      },
+      "description": "The clothes at the bottom of every bag"
     },
     "belongings": {
       "type": "array",

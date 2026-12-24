@@ -21,7 +21,7 @@ namespace HaltNine.Voxel.Look
         /// <summary>As the menu shows them, in the order of <see cref="QualityPreset"/>.</summary>
         public static readonly string[] Names = { "Phone Battery", "Phone Pretty", "Mac", "Mac Showcase" };
 
-        private static readonly int[] MostPieces = { 24, 48, 128, 256 };
+        private static readonly int[] MostPieces = { 24, 80, 128, 256 };
 
         public static QualityPreset Current
         {

@@ -57,6 +57,14 @@ namespace Halt.Core.Desk
                     throw new DataFormatException("The body " + person.BodyId + " no longer exists.");
                 }
 
+                foreach (FoldedCloth piece in person.Bag.Clothes)
+                {
+                    if (!piece.FitsInto(rules.EmptyBag(person.Bag.ModelId), rules))
+                    {
+                        throw new DataFormatException("The clothes in " + person.Bag.ModelId + " no longer fit.");
+                    }
+                }
+
                 foreach (PackedItem item in person.Bag.Items)
                 {
                     if (!rules.World.HasGoods(item.GoodsId))

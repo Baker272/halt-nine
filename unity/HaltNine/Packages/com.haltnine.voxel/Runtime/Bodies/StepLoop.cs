@@ -6,7 +6,7 @@ namespace HaltNine.Voxel.Bodies
 {
     /// <summary>
     /// The one place that moves physics on. It steps only while something is awake, so a still desk
-    /// costs nothing. Everything that moves by physics has to be added here.
+    /// costs nothing. Everything that moves by physics has to be added here. There is only ever one.
     ///
     /// A step is as long as a frame, down to 1/120 s. Rigidbody.interpolation does not smooth motion
     /// when a script does the stepping: at 120 frames a second every other move came out three times
@@ -21,6 +21,8 @@ namespace HaltNine.Voxel.Bodies
 
         /// <summary>After a slow frame the desk falls behind a little instead of making the next frame slow too.</summary>
         public const int MostStepsInAFrame = 2;
+
+        private static StepLoop? _only;
 
         private readonly List<Rigidbody> _bodies = new List<Rigidbody>();
 
@@ -73,12 +75,28 @@ namespace HaltNine.Voxel.Bodies
 
         private void Awake()
         {
+            if (_only != null)
+            {
+                Debug.LogError("There is already a StepLoop. A second one would move everything twice, so it is switched off.", this);
+                enabled = false;
+                return;
+            }
+
+            _only = this;
             Physics.simulationMode = SimulationMode.Script;
 
             // The engine's own values are for people and cars. Ours are for things of a few centimetres.
             Physics.defaultContactOffset = 0.002f;
             Physics.bounceThreshold = 0.35f;
-            Physics.sleepThreshold = 0.004f;
+            Physics.sleepThreshold = 0.008f;
+        }
+
+        private void OnDestroy()
+        {
+            if (_only == this)
+            {
+                _only = null;
+            }
         }
 
         private void Update()

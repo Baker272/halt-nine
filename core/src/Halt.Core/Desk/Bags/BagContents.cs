@@ -20,6 +20,11 @@ namespace Halt.Core.Desk.Bags
             Record = record;
             Interior = rules.EmptyBag(record.ModelId);
             VoxelVolume volume = Interior.Volume.Clone();
+            foreach (FoldedCloth piece in record.Clothes)
+            {
+                piece.PlaceInto(volume, rules);
+            }
+
             _itemBoxes = new VoxelBox[record.Items.Count];
             for (int i = 0; i < _itemBoxes.Length; i++)
             {
@@ -53,14 +58,14 @@ namespace Halt.Core.Desk.Bags
 
         /// <summary>
         /// Which way it should pull, as a clerk works it out: the empty bag, and each thing in the open
-        /// rooms as if all its weight sat in the middle of its box. Honest bags are off by a little too.
+        /// rooms as if all its weight sat in the middle of its box. It leaves the clothes out. Honest bags are off by a little too.
         /// </summary>
         public Lean ExpectedLean { get; }
 
-        /// <summary>The weight of a bag with these things in it, worked out from its parts.</summary>
-        public static MassMoment MomentOf(BagInterior interior, IEnumerable<PackedItem> items, GameRules rules)
+        /// <summary>The weight of a bag with these clothes and things in it, worked out from its parts.</summary>
+        public static MassMoment MomentOf(BagInterior interior, MassMoment clothes, IEnumerable<PackedItem> items, GameRules rules)
         {
-            MassMoment sum = interior.Moment;
+            MassMoment sum = interior.Moment.Plus(clothes);
             foreach (PackedItem item in items)
             {
                 sum = sum.Plus(rules.Turned(item).Moment.Moved(item.X, item.Y, item.Z));
@@ -86,9 +91,9 @@ namespace Halt.Core.Desk.Bags
         }
 
         /// <summary>How far the scale and the clerk are apart.</summary>
-        public static Lean LeanGapOf(BagInterior interior, IReadOnlyList<PackedItem> items, GameRules rules)
+        public static Lean LeanGapOf(BagInterior interior, MassMoment clothes, IReadOnlyList<PackedItem> items, GameRules rules)
         {
-            Lean real = LeanOf(interior, MomentOf(interior, items, rules));
+            Lean real = LeanOf(interior, MomentOf(interior, clothes, items, rules));
             Lean expected = ExpectedLeanOf(interior, items, rules);
             return new Lean(real.X - expected.X, real.Z - expected.Z);
         }

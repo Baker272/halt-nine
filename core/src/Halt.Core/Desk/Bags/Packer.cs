@@ -12,16 +12,17 @@ namespace Halt.Core.Desk.Bags
     internal static class Packer
     {
         /// <summary>
-        /// Stacks the goods in the open rooms of the bag, one layer deep, so each of them can be seen
+        /// Stacks the goods on the clothes in the open rooms of the bag, one layer deep, so each of them can be seen
         /// from the front. Goods that no longer fit are left out and the next ones get their chance.
         /// </summary>
-        public static List<PackedItem> PackRooms(IReadOnlyList<VoxelBox> rooms, IReadOnlyList<GoodsDefinition> goods, int most, RandomStream random)
+        public static List<PackedItem> PackRooms(
+            IReadOnlyList<VoxelBox> rooms, IReadOnlyList<FoldedCloth> clothes, IReadOnlyList<GoodsDefinition> goods, int most, RandomStream random)
         {
             var packed = new List<PackedItem>();
             var heights = new int[rooms.Count][];
             for (int i = 0; i < heights.Length; i++)
             {
-                heights[i] = new int[rooms[i].HighX - rooms[i].LowX];
+                heights[i] = HeightsIn(rooms[i], clothes);
             }
 
             foreach (GoodsDefinition item in goods)
@@ -71,13 +72,14 @@ namespace Halt.Core.Desk.Bags
         /// never looks wrong. Null when no try works.
         /// </summary>
         public static List<PackedItem>? PackWithinAllowance(
-            BagInterior interior, IReadOnlyList<GoodsDefinition> goods, int most, GameRules rules, RandomStream random)
+            BagInterior interior, IReadOnlyList<FoldedCloth> clothes, IReadOnlyList<GoodsDefinition> goods, int most, GameRules rules, RandomStream random)
         {
             const int Tries = 20;
+            MassMoment cloth = Clothes.MomentOf(clothes, rules);
             for (int i = 0; i < Tries; i++)
             {
-                List<PackedItem> packed = PackRooms(interior.Rooms, goods, most, random);
-                if (IsWithin(BagContents.LeanGapOf(interior, packed, rules), rules.Desk.Allowances.Lean))
+                List<PackedItem> packed = PackRooms(interior.Rooms, clothes, goods, most, random);
+                if (IsWithin(BagContents.LeanGapOf(interior, cloth, packed, rules), rules.Desk.Allowances.Lean))
                 {
                     return packed;
                 }
@@ -87,17 +89,16 @@ namespace Halt.Core.Desk.Bags
         }
 
         /// <summary>
-        /// Lays one thing in a hiding place so that the bag ends up as far from what the clerk expects
-        /// as asked for. Null when no place comes close enough.
+        /// Lays one thing in a hiding place so that the bag leans as asked for. Null when no place
+        /// comes close enough.
         /// </summary>
-        /// <param name="others">What lies in the bag already.</param>
-        public static PackedItem? PackForGap(
-            BagInterior interior, VoxelBox room, GoodsDefinition item, IReadOnlyList<PackedItem> others, Lean wanted, GameRules rules, RandomStream random)
+        /// <param name="others">The weight of the bag with all that lies in it already.</param>
+        /// <param name="expected">What the clerk expects of the bag.</param>
+        public static PackedItem? PackForLean(
+            BagInterior interior, VoxelBox room, GoodsDefinition item, MassMoment others, Lean expected, Lean wanted, GameRules rules, RandomStream random)
         {
             // Moving a heavy thing by one voxel can change the lean by 50 g or more.
             const int CloseEnough = 25;
-            MassMoment before = BagContents.MomentOf(interior, others, rules);
-            Lean expected = BagContents.ExpectedLeanOf(interior, others, rules);
             long smallest = CloseEnough + 1;
             PackedItem? best = null;
             foreach (int turn in ShuffledTurns(random))
@@ -114,10 +115,9 @@ namespace Halt.Core.Desk.Bags
                 {
                     for (int z = room.LowZ; z + sizeZ <= room.HighZ; z++)
                     {
-                        Lean real = BagContents.LeanOf(interior, before.Plus(moment.Moved(x, y, z)));
-                        var gap = new Lean(real.X - expected.X, real.Z - expected.Z);
-                        long distance = Math.Max(Math.Abs(gap.X - wanted.X), Math.Abs(gap.Z - wanted.Z));
-                        if (distance < smallest && IsWithin(gap, rules.Desk.Allowances.Lean))
+                        Lean real = BagContents.LeanOf(interior, others.Plus(moment.Moved(x, y, z)));
+                        long distance = Math.Max(Math.Abs(real.X - wanted.X), Math.Abs(real.Z - wanted.Z));
+                        if (distance < smallest && IsWithin(new Lean(real.X - expected.X, real.Z - expected.Z), rules.Desk.Allowances.Lean))
                         {
                             smallest = distance;
                             best = At(item, turn, x, y, z);
@@ -131,6 +131,21 @@ namespace Halt.Core.Desk.Bags
 
         /// <summary>True when neither side is off by more than this.</summary>
         public static bool IsWithin(Lean gap, int most) => Math.Abs(gap.X) <= most && Math.Abs(gap.Z) <= most;
+
+        /// <summary>How high the clothes lie at each place across the room.</summary>
+        private static int[] HeightsIn(VoxelBox room, IReadOnlyList<FoldedCloth> clothes)
+        {
+            var heights = new int[room.HighX - room.LowX];
+            foreach (FoldedCloth piece in clothes)
+            {
+                if (room.Contains(piece.Box))
+                {
+                    Array.Fill(heights, piece.Box.HighY - room.LowY, piece.Box.LowX - room.LowX, piece.Box.HighX - piece.Box.LowX);
+                }
+            }
+
+            return heights;
+        }
 
         private static PackedItem? Stack(VoxelBox room, int[] heights, GoodsDefinition item, RandomStream random)
         {

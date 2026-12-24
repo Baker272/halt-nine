@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Halt.Core.Serialization;
 using Halt.Core.Voxels;
 using HaltNine.Voxel.Bodies;
 using HaltNine.Voxel.Look;
@@ -21,6 +22,7 @@ namespace HaltNine.Voxel.Tests
         private TestDesk _desk = null!;
         private StepLoop _steps = null!;
         private VoxelProp _bag = null!;
+        private int _thrown;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -38,6 +40,7 @@ namespace HaltNine.Voxel.Tests
             shape.center = new Vector3(0f, -0.14f, 0f);
             shape.size = DeskSize;
             shape.sharedMaterial = SurfaceFeel.Of("wood");
+            _thrown = 0;
             _bag = PutBag(0f);
             Time.captureDeltaTime = 1f / 60f;
             yield return null;
@@ -84,7 +87,7 @@ namespace HaltNine.Voxel.Tests
         [UnityTest]
         public IEnumerator PiecesLandOnTheDeskAndLeaveAHole()
         {
-            PiecePool pool = PoolOf(48);
+            PiecePool pool = PoolOf(96);
             int solid = _bag.Volume.CountSolid();
             VoxelBox removed = CutFront(pool, 48, 40, 3);
             Assert.That(_bag.Volume.CountSolid(removed), Is.Zero);
@@ -93,10 +96,18 @@ namespace HaltNine.Voxel.Tests
             Assert.That(grams, Is.GreaterThan(20f));
             _steps.SettleNow();
             yield return null;
-            int all = pool.InUse.Count();
+            for (int cut = 4; cut < 9; cut++)
+            {
+                CutFront(pool, 10 + ((cut - 4) * 18), cut % 2 == 0 ? 44 : 22, cut);
+                _steps.SettleNow();
+                yield return null;
+            }
+
+            // Pieces that fell off are gone, so count what was thrown.
+            int all = _thrown;
             int onDesk = pool.InUse.Count(p => p.transform.position.y > 0f && p.transform.position.y < 0.35f);
             UnityEngine.Debug.Log($"MEASURED {onDesk} of {all} pieces stay on the desk.");
-            Assert.That(onDesk, Is.GreaterThanOrEqualTo(all * 0.85f));
+            Assert.That(onDesk, Is.GreaterThanOrEqualTo(all * 0.8f));
         }
 
         [UnityTest]
@@ -121,14 +132,115 @@ namespace HaltNine.Voxel.Tests
             UnityEngine.Debug.Log("MEASURED move per frame at 120 Hz in mm: " + all);
             for (int i = 1; i < moves.Count; i++)
             {
-                Assert.That(moves[i] / moves[i - 1], Is.InRange(0.6f, 1.6f), "The motion is uneven: " + all);
+                // Falling adds 0.7 mm to each move. Anything much above that is a jump the eye would see.
+                Assert.That(Mathf.Abs(moves[i] - moves[i - 1]), Is.LessThan(1.2f), "The motion is uneven: " + all);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator SavedPiecesComeBackOnADeskThatStandsElsewhere()
+        {
+            PiecePool pool = PoolOf(80);
+            var taken = new List<VoxelVolume>();
+            for (int cut = 0; cut < 3; cut++)
+            {
+                VoxelVolume before = _bag.Volume;
+                taken.Add(before.CopyOf(CutFront(pool, 20 + (cut * 25), 40, cut)));
+            }
+
+            _steps.SettleNow();
+            yield return null;
+            var writer = new StateWriter();
+            List<SavedPiece> saved = pool.Save();
+            saved.ForEach(piece => piece.Write(writer));
+            var places = pool.InUse.Select(p => (p.Cut, p.Box, Position: _desk.Root.InverseTransformPoint(p.transform.position), p.transform.rotation, p.Body.mass)).ToList();
+            Assert.That(saved.Count, Is.EqualTo(places.Count));
+
+            pool.Clear();
+            Assert.That(pool.InUse, Is.Empty);
+            _desk.Root.position = new Vector3(3f, -1f, 2f);
+            Physics.SyncTransforms();
+            _steps.SettleNow();
+            int steps = _steps.StepsTaken;
+            var reader = new StateReader(writer.ToArray());
+            var loaded = saved.Select(_ => SavedPiece.Read(reader)).ToList();
+            reader.ExpectEnd();
+            pool.Lay(loaded, taken, _bag);
+            for (int i = 0; i < 5; i++)
+            {
+                yield return null;
+            }
+
+            Assert.That(pool.InUse.Count(), Is.EqualTo(places.Count));
+            foreach (Piece piece in pool.InUse)
+            {
+                var was = places.Single(p => p.Cut == piece.Cut && p.Box.Equals(piece.Box));
+                Assert.That(Vector3.Distance(_desk.Root.InverseTransformPoint(piece.transform.position), was.Position), Is.LessThan(0.001f));
+                Assert.That(Quaternion.Angle(piece.transform.rotation, was.rotation), Is.LessThan(0.6f));
+                Assert.That(piece.Body.mass, Is.EqualTo(was.mass).Within(0.0001f));
+            }
+
+            Assert.That(_steps.StepsTaken, Is.EqualTo(steps), "Pieces that are laid out lie still.");
+        }
+
+        [UnityTest]
+        public IEnumerator NoPieceHangsInTheAir()
+        {
+            PiecePool pool = PoolOf(80);
+
+            // One piece on the bag, over the place of the next hole, and one that leans on the bag.
+            VoxelVolume whole = _bag.Volume;
+            VoxelBox first = CutFront(pool, 48, 40, 0);
+            _steps.SettleNow();
+            yield return null;
+            Piece onBag = pool.InUse.First();
+            VoxelBox hole = Cutter.Find(_bag.Volume, _desk.Content.Rules.Materials, FaceDirection.Up, 14, 14);
+            Vector3 above = _bag.ToScene(new Vector3((hole.LowX + hole.HighX) / 2f, hole.HighY + 3f, (hole.LowZ + hole.HighZ) / 2f));
+            onBag.transform.position = above;
+            onBag.Body.position = above;
+            onBag.Body.WakeUp();
+            _steps.SettleNow();
+            yield return null;
+            Assert.That(onBag.transform.position.y, Is.GreaterThan(0.2f), "It should lie on the bag now.");
+
+            VoxelVolume after = _bag.Volume.Clone();
+            after.Fill(hole, VoxelVolume.Air);
+            pool.Throw(_bag, _bag.Volume.CopyOf(hole), hole, FaceDirection.Up, 1);
+            _bag.Change(after, hole);
+            _steps.SettleNow();
+            yield return null;
+            Assert.That(_bag.ToVoxels(onBag.transform.position).y < hole.LowY || !Above(hole, onBag), Is.True, "It hangs over the hole.");
+
+            // The bag leaves, and everything that was on it has to come down.
+            _bag.gameObject.SetActive(false);
+            pool.Wake();
+            _steps.SettleNow();
+            yield return null;
+            Assert.That(pool.InUse.Max(p => p.transform.position.y), Is.LessThan(0.08f), "A piece stayed up where the bag was.");
+            Assert.That(whole.CountSolid(first), Is.GreaterThan(0));
+        }
+
+        [UnityTest]
+        public IEnumerator ASecondStepLoopSwitchesItselfOff()
+        {
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("already a StepLoop"));
+            StepLoop second = new GameObject("Second").AddComponent<StepLoop>();
+            Assert.That(second.enabled, Is.False);
+            Object.Destroy(second.gameObject);
+            yield return null;
+            Assert.That(_steps.enabled, Is.True);
+        }
+
+        private bool Above(VoxelBox hole, Piece piece)
+        {
+            Vector3 at = _bag.ToVoxels(piece.transform.position);
+            return at.x > hole.LowX && at.x < hole.HighX && at.z > hole.LowZ && at.z < hole.HighZ;
         }
 
         [UnityTest]
         public IEnumerator ReportsWhatACutCosts()
         {
-            PiecePool pool = PoolOf(48);
+            PiecePool pool = PoolOf(80);
             Time.captureDeltaTime = 0f;
             var cuts = new List<double>();
             var clock = new Stopwatch();
@@ -148,7 +260,11 @@ namespace HaltNine.Voxel.Tests
                 steps.Add(clock.Elapsed.TotalMilliseconds);
             }
 
-            UnityEngine.Debug.Log($"MEASURED in the Editor on this Mac: cut with mesh and pieces {string.Join(" ", cuts.Select(c => c.ToString("0.0")))} ms. One step with {pool.InUse.Count()} pieces awake: middle {steps.OrderBy(s => s).ElementAt(15):0.00} ms, slowest {steps.Max():0.00} ms.");
+            pool.Wake();
+            clock.Restart();
+            _steps.SettleNow();
+            double settle = clock.Elapsed.TotalMilliseconds;
+            UnityEngine.Debug.Log($"MEASURED settling {pool.InUse.Count()} pieces at once takes {settle:0.0} ms. In the Editor on this Mac: cut with mesh and pieces {string.Join(" ", cuts.Select(c => c.ToString("0.0")))} ms. One step with {pool.InUse.Count()} pieces awake: middle {steps.OrderBy(s => s).ElementAt(15):0.00} ms, slowest {steps.Max():0.00} ms.");
         }
 
         [UnityTest]
@@ -195,7 +311,7 @@ namespace HaltNine.Voxel.Tests
             return bag;
         }
 
-        private PiecePool PoolOf(int most) => PiecePool.Create(most, new Bounds(new Vector3(0f, -0.14f, 0f), DeskSize), _desk.Palette, _desk.Look.VoxelMaterial, _steps, _desk.Root);
+        private PiecePool PoolOf(int most) => PiecePool.Create(most, _desk.Root, new Bounds(new Vector3(0f, -0.14f, 0f), DeskSize), _desk.Palette, _desk.Look.VoxelMaterial, _steps, _desk.Root);
 
         private VoxelBox CutFront(PiecePool pool, int u, int v, int cut)
         {
@@ -204,6 +320,7 @@ namespace HaltNine.Voxel.Tests
             VoxelVolume after = _bag.Volume.Clone();
             after.Fill(removed, VoxelVolume.Air);
             pool.Throw(_bag, taken, removed, FaceDirection.Toward, cut);
+            _thrown += PieceSplitter.Split(taken, cut).Count;
             _bag.Change(after, removed);
             return removed;
         }

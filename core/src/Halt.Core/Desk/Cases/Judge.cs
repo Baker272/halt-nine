@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Board;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Randomness;
@@ -67,7 +68,7 @@ namespace Halt.Core.Desk.Cases
                 AddSoot(SootForMistake);
             }
 
-            return new CaseResult(person.Id, person.Name, person.Type, verdict, right, isRight, flaps, marked);
+            return new CaseResult(person.Id, person.Name, person.Type, verdict, right, isRight, flaps, marked, person.Documents.Select(d => d.Kind).ToArray());
 
             Flap Evidence(Suit suit) => new Flap(suit, rules.EvidenceValue.Roll(random) + bonus);
 

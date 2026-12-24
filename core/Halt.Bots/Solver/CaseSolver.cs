@@ -32,13 +32,16 @@ namespace Halt.Bots.Solver
         /// <summary>One cut opens a thin wall. A thick one takes another at the same place.</summary>
         private const int MostCutsPerPlace = 2;
 
+        private readonly Catalogue _catalogue;
         private readonly Care _care;
         private readonly int? _pressurePerPassenger;
 
+        /// <param name="catalogue">What a player can look up.</param>
         /// <param name="care">How much it looks at.</param>
         /// <param name="pressurePerPassenger">Makes it get by with less than the train gives. For balance reports.</param>
-        public CaseSolver(Care care, int? pressurePerPassenger = null)
+        public CaseSolver(Catalogue catalogue, Care care, int? pressurePerPassenger = null)
         {
+            _catalogue = catalogue;
             _care = care;
             _pressurePerPassenger = pressurePerPassenger;
         }
@@ -72,12 +75,13 @@ namespace Halt.Bots.Solver
             LookAround();
 
             DeskView desk = run.Observe().Desk;
-            IReadOnlyList<Finding> findings = CaseReader.Read(desk);
-            List<Finding> cited = ChooseCitations(findings);
+            IReadOnlyList<Finding> findings = CaseReader.Read(desk, _catalogue);
+            List<Verdict> order = CaseReader.StampsInOrder(desk);
+            List<Finding> cited = ChooseCitations(findings, order);
             cited.ForEach(f => Do(run, new Cite(f.Wrong, f.Against)));
-            Verdict stamp = findings.Count == 0 ? Verdict.Pass : findings.Max(f => f.CallsFor);
+            Verdict stamp = findings.Count == 0 ? Verdict.Pass : order[findings.Max(f => order.IndexOf(f.CallsFor))];
             CaseResult result = Do(run, new Stamp(stamp)).Events.OfType<PassengerStamped>().Single().Result;
-            return new SolvedCase(before.Day, findings, cited, before.Desk.Pressure - desk.Pressure, stamp, result);
+            return new SolvedCase(before.Day, desk.Passenger!.Bag.ModelId, findings, cited, before.Desk.Pressure - desk.Pressure, stamp, result, CaseReader.ReadLean(desk.Passenger, _catalogue));
 
             void LookAround()
             {
@@ -94,7 +98,7 @@ namespace Halt.Bots.Solver
                 }
 
                 // Papers or words that are wrong explain the case, unless the bag is odd as well.
-                IReadOnlyList<Finding> now = CaseReader.Read(run.Observe().Desk);
+                IReadOnlyList<Finding> now = CaseReader.Read(run.Observe().Desk, _catalogue);
                 bool isBagOdd = now.Any(f => f.Wrong.Source == FactSource.Scale);
                 if (!isBagOdd && (_care == Care.WithoutPlates || (_care == Care.Sensible && now.Count > 0)))
                 {
@@ -107,12 +111,17 @@ namespace Halt.Bots.Solver
                 }
             }
 
-            // Nothing calls for more than Detain, so more looking could not change the stamp.
-            bool IsSettled() => _care != Care.Thorough && CaseReader.Read(run.Observe().Desk).Any(f => f.CallsFor == Verdict.Detain);
+            // Nothing comes after the last stamp in the rulebook, so more looking could not change it.
+            bool IsSettled()
+            {
+                DeskView now = run.Observe().Desk;
+                Verdict last = CaseReader.StampsInOrder(now).Last();
+                return _care != Care.Thorough && CaseReader.Read(now, _catalogue).Any(f => f.CallsFor == last);
+            }
 
             void CutIntoShadows()
             {
-                foreach (Fact shadow in run.Observe().Desk.Passenger!.Plate!.Shadows.Where(s => s.Value.Number > 0))
+                foreach (Fact shadow in CaseReader.ShadowsThatProve(run.Observe().Desk).ToList())
                 {
                     int known = run.Observe().Desk.Passenger!.Bag.Items.Count;
                     for (int i = 0; i < MostCutsPerPlace && run.Observe().Desk.Passenger!.Bag.Items.Count == known; i++)
@@ -140,9 +149,9 @@ namespace Halt.Bots.Solver
         /// What was found with tools comes first, so that the Pressure spent on it pays off in Goods
         /// Evidence. Then the strictest stamp, and never two about the same fact.
         /// </summary>
-        private static List<Finding> ChooseCitations(IReadOnlyList<Finding> findings) => findings
+        private static List<Finding> ChooseCitations(IReadOnlyList<Finding> findings, List<Verdict> order) => findings
             .OrderByDescending(f => f.Cost > 0)
-            .ThenByDescending(f => f.CallsFor)
+            .ThenByDescending(f => order.IndexOf(f.CallsFor))
             .GroupBy(f => f.Wrong)
             .Select(g => g.First())
             .Take(MostCitations)
