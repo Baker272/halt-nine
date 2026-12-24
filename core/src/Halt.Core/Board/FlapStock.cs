@@ -6,11 +6,13 @@ namespace Halt.Core.Board
 {
     /// <summary>
     /// The flaps the player owns. The desk adds to it after a verdict and the Board uses it up.
-    /// This is the only thing those two areas share. It is saved together with the
-    /// <see cref="BoardState"/>, which holds the layout version for both.
+    /// This is the only thing those two areas share.
     /// </summary>
     internal sealed class FlapStock
     {
+        /// <summary>Raise this whenever <see cref="Write"/> changes, even when the size stays the same.</summary>
+        public const ushort LayoutVersion = 1;
+
         private const int LowestStartValue = 1;
         private const int HighestStartValue = 6;
         private const int SmallestFlap = sizeof(byte) + sizeof(int);

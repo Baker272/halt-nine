@@ -6,6 +6,9 @@ namespace Halt.Core.Modifiers
     /// <summary>Kinds of numbers that seals, jobs, buildings, conditions, Auditors or deals can change.</summary>
     public enum QueryKind
     {
+        /// <summary>Not a question. Asking it is a mistake in the code.</summary>
+        None = 0,
+
         /// <summary>The Pressure a train arrives with.</summary>
         TrainPressure,
 

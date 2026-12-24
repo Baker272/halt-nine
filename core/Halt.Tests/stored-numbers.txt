@@ -5,6 +5,10 @@ AreaId.Economy 4
 AreaId.Town 5
 AreaId.Night 6
 AreaId.Meta 7
+StatePart.Flow 101
+StatePart.Desk 201
+StatePart.Flaps 301
+StatePart.Board 302
 Phase.Dawn 1
 Phase.Train 2
 Phase.Board 3

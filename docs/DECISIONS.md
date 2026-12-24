@@ -35,3 +35,4 @@ One row per real decision. Newest at the bottom. "Owner" means the owner said so
 | 29 | 2026-12-24 | Phase 1 uses class A and class B goods only, and every day uses circuit 1's mix of passengers | Class C needs money and Hollows need the tuning fork, and both arrive in Phase 2 | Lead |
 | 30 | 2026-12-24 | On the Mac, W10 goes first, then W3 part B, then W4 | The Mac has 8 GB of memory, which is enough for one Unity Editor | Lead |
 | 31 | 2026-12-24 | Checks that old stored numbers and old replay answers never change start at Gate 2, together with the save freeze of 22 | Until then they may still move, and the Lead sees every such line in review | Lead |
+| 32 | 2026-12-24 | A cut is a hole of 16 x 16 voxels that stops as soon as any part of it reaches open space, or when it has used up 100,000 hardness | A cut should open a wall without destroying what leans on it | W3, accepted by the Lead |

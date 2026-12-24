@@ -12,23 +12,31 @@ import sys
 
 import recipes
 from haltvox.vox import to_vox
+from haltvox.checks import problems_in
 from haltvox.volume import ROOT
 
 MODELS = ROOT / "content" / "models"
 
 
-def outputs():
+def build_models():
+    """Every recipe run once, as name to (recipe, volume), in name order."""
+    built = {}
+    for name in sorted(m.name for m in pkgutil.iter_modules(recipes.__path__)):
+        recipe = importlib.import_module(f"recipes.{name}")
+        built[name] = (recipe, recipe.build())
+    return built
+
+
+def outputs(built):
     """Every generated file as (path, bytes)."""
-    for module in sorted(pkgutil.iter_modules(recipes.__path__), key=lambda m: m.name):
-        recipe = importlib.import_module(f"recipes.{module.name}")
-        volume = recipe.build()
-        yield MODELS / f"{module.name}.vox", to_vox(volume)
+    for name, (recipe, volume) in built.items():
+        yield MODELS / f"{name}.vox", to_vox(volume)
         spaces = [
             {"name": name, "kind": kind, "low": list(low), "high": list(high)}
             for name, kind, low, high in recipe.SPACES
         ]
-        facts = {"id": f"model.{module.name}", "voxel_mm": recipe.VOXEL_MM, "spaces": spaces}
-        yield MODELS / f"{module.name}.json", (json.dumps(facts, indent=2) + "\n").encode()
+        facts = {"id": f"model.{name}", "voxel_mm": recipe.VOXEL_MM, "spaces": spaces}
+        yield MODELS / f"{name}.json", (json.dumps(facts, indent=2) + "\n").encode()
 
 
 def main():
@@ -36,7 +44,13 @@ def main():
     parser.add_argument("--check", action="store_true")
     check = parser.parse_args().check
 
-    expected = dict(outputs())
+    built = build_models()
+    broken = problems_in(built)
+    for problem in broken:
+        print(problem, file=sys.stderr)
+    if broken:
+        return 1
+    expected = dict(outputs(built))
     if not check:
         MODELS.mkdir(parents=True, exist_ok=True)
         for path, data in expected.items():
