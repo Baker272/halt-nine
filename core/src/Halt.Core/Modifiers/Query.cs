@@ -8,6 +8,15 @@ namespace Halt.Core.Modifiers
     {
         /// <summary>The Pressure a train arrives with.</summary>
         TrainPressure,
+
+        /// <summary>What a day's pulls have to reach together.</summary>
+        Duty,
+
+        PullsPerTrain,
+
+        ReflipsPerPull,
+
+        PinsPerPull,
     }
 
     /// <summary>

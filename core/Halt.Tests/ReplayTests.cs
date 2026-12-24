@@ -25,7 +25,7 @@ namespace Halt.Tests
         {
             var known = new Dictionary<int, ulong>
             {
-                [3] = 0x31f7e5b4e7a80817UL,
+                [4] = 0xc167a989cd7de4f9UL,
             };
             Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
         }
@@ -35,7 +35,7 @@ namespace Halt.Tests
         {
             // Rules without a desk stand in for a bug that throws after the phase has changed.
             GameRules good = TestRules.Default();
-            var broken = new GameRules(null!, good.Materials, good.Models, good.Seals, good.ContentHash);
+            var broken = new GameRules(null!, good.Board, good.Materials, good.Models, good.Seals, good.ContentHash);
             Simulation run = Simulation.StartRun(1, broken);
             Assert.Throws<NullReferenceException>(() => run.Execute(new OpenPlatform()));
             Assert.Throws<InvalidOperationException>(() => run.Execute(new OpenPlatform()));

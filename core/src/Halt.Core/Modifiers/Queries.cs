@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Halt.Core.Areas;
+using Halt.Core.Board;
 using Halt.Core.Rules;
 using Halt.Core.State;
 
@@ -10,6 +11,8 @@ namespace Halt.Core.Modifiers
     internal static class Queries
     {
         private const int MostPressure = 9999;
+        private const int MostPulls = 20;
+        private const int MostReflips = 99;
 
         /// <summary>
         /// Asks every area what it does to this number and works out the result. The result always
@@ -30,6 +33,10 @@ namespace Halt.Core.Modifiers
         private static (long Lowest, long Highest) RangeOf(QueryKind kind) => kind switch
         {
             QueryKind.TrainPressure => (0, MostPressure),
+            QueryKind.Duty => (1, Score.Ceiling),
+            QueryKind.PullsPerTrain => (1, MostPulls),
+            QueryKind.ReflipsPerPull => (0, MostReflips),
+            QueryKind.PinsPerPull => (0, BoardGrid.Cells),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), "Give " + kind + " a range."),
         };
     }

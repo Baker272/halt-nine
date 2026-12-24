@@ -1,0 +1,339 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using Halt.Core.Areas;
+using Halt.Core.Commands;
+using Halt.Core.Events;
+using Halt.Core.Flow;
+using Halt.Core.Modifiers;
+using Halt.Core.Randomness;
+using Halt.Core.Rules;
+using Halt.Core.Serialization;
+using Halt.Core.State;
+
+namespace Halt.Core.Board
+{
+    /// <summary>The pulls against the Duty.</summary>
+    internal sealed class BoardArea : Area
+    {
+        /// <summary>Keeps the re-flips of one pull apart from those of the next. No pull has this many.</summary>
+        private const int ReflipRollsPerPull = 1000;
+
+        public override AreaId Id => AreaId.Board;
+
+        public static long DutyToday(RunState state, GameRules rules) =>
+            Queries.Resolve(new Query(QueryKind.Duty), rules.Board.DutyOnDay(state.Flow.Day), state, rules).Value;
+
+        public static int PullsAllowed(RunState state, GameRules rules) =>
+            (int)Queries.Resolve(new Query(QueryKind.PullsPerTrain), rules.Board.PullsPerTrain, state, rules).Value;
+
+        public static int ReflipsAllowed(RunState state, GameRules rules) =>
+            (int)Queries.Resolve(new Query(QueryKind.ReflipsPerPull), rules.Board.ReflipsPerPull, state, rules).Value;
+
+        public static int PinsAllowed(RunState state, GameRules rules) =>
+            (int)Queries.Resolve(new Query(QueryKind.PinsPerPull), rules.Board.PinsPerPull, state, rules).Value;
+
+        public static bool CanFileUnder(Suit suit) => suit >= Suit.Paper && suit <= Suit.Coin;
+
+        public override void PhaseStarted(Phase phase, RunState state, GameRules rules, List<GameEvent> events)
+        {
+            switch (phase)
+            {
+                case Phase.Dawn:
+                    state.Board.Results.Clear();
+                    state.Board.Duty = 0;
+                    break;
+                case Phase.Board:
+                    state.Board.Duty = DutyToday(state, rules);
+                    state.Board.Stage = BoardStage.Pinning;
+                    events.Add(new BoardOpened(state.Board.Duty));
+                    break;
+            }
+        }
+
+        public override Rejection Check(RunState state, GameRules rules, Command command)
+        {
+            BoardState board = state.Board;
+            if (board.Stage == BoardStage.Idle)
+            {
+                return Rejection.NotInThisPhase;
+            }
+
+            if (board.Stage != StageFor(command))
+            {
+                return Rejection.NotAtThisStage;
+            }
+
+            switch (command)
+            {
+                case Pin pin:
+                    return CheckPin(state, rules, pin);
+                case Unpin unpin:
+                    return !BoardGrid.IsCell(unpin.Cell) ? Rejection.NoSuchCell
+                        : board.Cells[unpin.Cell].IsEmpty ? Rejection.CellIsEmpty : Rejection.None;
+                case SetLock setLock:
+                    return CheckLock(state, rules, setLock);
+                case Reflip _:
+                    return !HasReflip(state, rules) ? Rejection.NoReflipsLeft
+                        : FlippingCells(board).Count == 0 ? Rejection.NothingToFlip : Rejection.None;
+                case FileIntoPool file:
+                    return IsEvidence(state, file.EvidenceIndex) ? Rejection.None : Rejection.NoSuchEvidence;
+                default:
+                    return Rejection.None;
+            }
+        }
+
+        public override void Apply(RunState state, GameRules rules, Command command, List<GameEvent> events)
+        {
+            BoardState board = state.Board;
+            switch (command)
+            {
+                case Pin pin:
+                    board.Cells[pin.Cell] = BoardCell.Pinned(pin.EvidenceIndex, pin.Suit);
+                    events.Add(new EvidencePinned(pin.Cell, board.Cells[pin.Cell].Show(state.Flaps, rules.Board).Flap!.Value));
+                    break;
+                case Unpin unpin:
+                    board.Cells[unpin.Cell] = BoardCell.Empty;
+                    events.Add(new EvidenceUnpinned(unpin.Cell));
+                    break;
+                case PullLever _:
+                    board.Stage = BoardStage.Flipping;
+                    board.ReflipsUsed = 0;
+                    Flip(state, rules, events);
+                    break;
+                case SetLock setLock:
+                    board.Cells[setLock.Cell] = board.Cells[setLock.Cell].WithLock(setLock.Locked);
+                    events.Add(new LockChanged(setLock.Cell, setLock.Locked));
+                    break;
+                case Reflip _:
+                    board.ReflipsUsed++;
+                    Flip(state, rules, events);
+                    break;
+                case ScoreBoard _:
+                    ScorePull(state, rules, events);
+                    break;
+                case FileIntoPool file:
+                    Flap flap = state.Flaps.Evidence[file.EvidenceIndex];
+                    state.Flaps.Evidence.RemoveAt(file.EvidenceIndex);
+                    state.Flaps.Pool.Add(flap);
+                    events.Add(new EvidenceFiled(flap));
+                    Leave(state, rules, events);
+                    break;
+                case LeaveBoard _:
+                    Leave(state, rules, events);
+                    break;
+            }
+        }
+
+        /// <summary>Lists each Evidence flap once, under its true suit in the first free cell. Any other free cell and suit is allowed too.</summary>
+        public override void AddLegal(RunState state, GameRules rules, List<Command> legal)
+        {
+            var candidates = new List<Command> { new PullLever(), new Reflip(), new ScoreBoard(), new LeaveBoard() };
+            int firstFree = Array.FindIndex(state.Board.Cells, cell => cell.IsEmpty);
+            for (int i = 0; i < state.Flaps.Evidence.Count; i++)
+            {
+                candidates.Add(new Pin(i, firstFree, state.Flaps.Evidence[i].Suit));
+                candidates.Add(new FileIntoPool(i));
+            }
+
+            for (int cell = 0; cell < BoardGrid.Cells; cell++)
+            {
+                candidates.Add(new Unpin(cell));
+                candidates.Add(new SetLock(cell, !state.Board.Cells[cell].IsLocked));
+            }
+
+            foreach (Command command in candidates)
+            {
+                if (Check(state, rules, command) == Rejection.None)
+                {
+                    legal.Add(command);
+                }
+            }
+        }
+
+        public override Command ReadCommand(ushort number, StateReader reader) => number switch
+        {
+            Pin.StoredNumber => new Pin(reader.ReadInt(), reader.ReadInt(), (Suit)reader.ReadByte()),
+            Unpin.StoredNumber => new Unpin(reader.ReadInt()),
+            PullLever.StoredNumber => new PullLever(),
+            SetLock.StoredNumber => new SetLock(reader.ReadInt(), reader.ReadBool()),
+            Reflip.StoredNumber => new Reflip(),
+            ScoreBoard.StoredNumber => new ScoreBoard(),
+            FileIntoPool.StoredNumber => new FileIntoPool(reader.ReadInt()),
+            LeaveBoard.StoredNumber => new LeaveBoard(),
+            _ => throw new DataFormatException("Unknown command number " + number + "."),
+        };
+
+        private static BoardStage StageFor(Command command)
+        {
+            switch (command)
+            {
+                case Pin _:
+                case Unpin _:
+                case PullLever _:
+                    return BoardStage.Pinning;
+                case SetLock _:
+                case Reflip _:
+                case ScoreBoard _:
+                    return BoardStage.Flipping;
+                case FileIntoPool _:
+                case LeaveBoard _:
+                    return BoardStage.Closed;
+                default:
+                    throw new ArgumentException("This area does not know the command.", nameof(command));
+            }
+        }
+
+        private static Rejection CheckPin(RunState state, GameRules rules, Pin pin)
+        {
+            BoardState board = state.Board;
+            if (!IsEvidence(state, pin.EvidenceIndex))
+            {
+                return Rejection.NoSuchEvidence;
+            }
+
+            if (!BoardGrid.IsCell(pin.Cell))
+            {
+                return Rejection.NoSuchCell;
+            }
+
+            if (!CanFileUnder(pin.Suit))
+            {
+                return Rejection.NoSuchSuit;
+            }
+
+            if (board.IsPinned(pin.EvidenceIndex))
+            {
+                return Rejection.AlreadyPinned;
+            }
+
+            if (!board.Cells[pin.Cell].IsEmpty)
+            {
+                return Rejection.CellIsTaken;
+            }
+
+            return board.PinsUsed < PinsAllowed(state, rules) ? Rejection.None : Rejection.NoPinsLeft;
+        }
+
+        private static Rejection CheckLock(RunState state, GameRules rules, SetLock setLock)
+        {
+            if (!BoardGrid.IsCell(setLock.Cell))
+            {
+                return Rejection.NoSuchCell;
+            }
+
+            BoardCell cell = state.Board.Cells[setLock.Cell];
+            if (cell.IsEmpty)
+            {
+                return Rejection.CellIsEmpty;
+            }
+
+            if (cell.EvidenceIndex.HasValue)
+            {
+                return Rejection.AlreadyPinned;
+            }
+
+            return HasReflip(state, rules) ? Rejection.None : Rejection.NoReflipsLeft;
+        }
+
+        private static bool IsEvidence(RunState state, int index) => index >= 0 && index < state.Flaps.Evidence.Count;
+
+        private static bool HasReflip(RunState state, GameRules rules) =>
+            state.Board.ReflipsUsed < ReflipsAllowed(state, rules);
+
+        private static List<int> FlippingCells(BoardState board)
+        {
+            var cells = new List<int>();
+            for (int cell = 0; cell < board.Cells.Length; cell++)
+            {
+                if (!board.Cells[cell].StaysPut)
+                {
+                    cells.Add(cell);
+                }
+            }
+
+            return cells;
+        }
+
+        /// <summary>
+        /// Puts the flipping flaps back, shuffles everything that is not held by a lock and deals
+        /// again. When the pool runs short, the last cells stay empty until the next flip.
+        /// </summary>
+        private static void Flip(RunState state, GameRules rules, List<GameEvent> events)
+        {
+            BoardState board = state.Board;
+            List<int> cells = FlippingCells(board);
+            var held = new HashSet<int>();
+            foreach (BoardCell cell in board.Cells)
+            {
+                if (cell.IsLocked && cell.PoolIndex is { } index)
+                {
+                    held.Add(index);
+                }
+            }
+
+            var available = new List<int>();
+            for (int i = 0; i < state.Flaps.Pool.Count; i++)
+            {
+                if (!held.Contains(i))
+                {
+                    available.Add(i);
+                }
+            }
+
+            int pull = board.Results.Count + 1;
+            RandomStream luck = board.ReflipsUsed == 0
+                ? state.Rolls.For(RollPurpose.BoardLever, state.Flow.Day, pull)
+                : state.Rolls.For(RollPurpose.BoardReflip, state.Flow.Day, (pull * ReflipRollsPerPull) + board.ReflipsUsed);
+            var shown = new Flap?[cells.Count];
+            for (int i = 0; i < cells.Count; i++)
+            {
+                BoardCell dealt = BoardCell.Empty;
+                if (i < available.Count)
+                {
+                    int pick = luck.Range(i, available.Count);
+                    (available[i], available[pick]) = (available[pick], available[i]);
+                    dealt = BoardCell.FromPool(available[i]);
+                }
+
+                board.Cells[cells[i]] = dealt;
+                shown[i] = dealt.Show(state.Flaps, rules.Board).Flap;
+            }
+
+            events.Add(new FlapsFlipped(pull, board.ReflipsUsed, cells.AsReadOnly(), shown));
+        }
+
+        private static void ScorePull(RunState state, GameRules rules, List<GameEvent> events)
+        {
+            BoardState board = state.Board;
+            CellFlap[] shown = board.Show(state.Flaps, rules.Board);
+            var result = new PullResult(shown, Scoring.Score(shown, rules.Board));
+            board.Results.Add(result);
+
+            for (int i = state.Flaps.Evidence.Count - 1; i >= 0; i--)
+            {
+                if (board.IsPinned(i))
+                {
+                    state.Flaps.Evidence.RemoveAt(i);
+                }
+            }
+
+            board.ClearCells();
+            board.ReflipsUsed = 0;
+            events.Add(new PullScored(board.Results.Count, result, board.Total, board.Duty));
+
+            bool closes = board.DutyMet || board.Results.Count >= PullsAllowed(state, rules);
+            board.Stage = closes ? BoardStage.Closed : BoardStage.Pinning;
+            if (closes)
+            {
+                events.Add(new BoardClosed(board.DutyMet));
+            }
+        }
+
+        private static void Leave(RunState state, GameRules rules, List<GameEvent> events)
+        {
+            state.Board.Stage = BoardStage.Idle;
+            FlowArea.FinishPhase(state, rules, events);
+        }
+    }
+}

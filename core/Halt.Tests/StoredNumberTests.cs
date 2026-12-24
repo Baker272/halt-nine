@@ -19,7 +19,11 @@ namespace Halt.Tests
     /// </summary>
     public class StoredNumberTests
     {
-        private static readonly Type[] StoredEnums = { typeof(AreaId), typeof(Phase), typeof(Suit), typeof(RollPurpose) };
+        private static readonly Type[] StoredEnums =
+        {
+            typeof(AreaId), typeof(Phase), typeof(Suit), typeof(RollPurpose),
+            typeof(BoardStage), typeof(PatternKind), typeof(ScoreStepKind),
+        };
 
         [Fact]
         public void The_numbers_match_the_checked_in_list()

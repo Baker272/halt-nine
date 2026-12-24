@@ -19,7 +19,7 @@ namespace Halt.Core
         /// The state hash after the fixed run under <see cref="Simulation.RulesVersion"/>. When a
         /// change moves it, raise the rules version in the same commit. Never update it alone.
         /// </summary>
-        public const ulong ExpectedHash = 0x31f7e5b4e7a80817UL;
+        public const ulong ExpectedHash = 0xc167a989cd7de4f9UL;
 
         private const ulong Seed = 9;
 
@@ -30,6 +30,18 @@ namespace Halt.Core
             // Frozen numbers, so tuning the real content never moves the answer.
             var rules = new GameRules(
                 new DeskRules(11, 2, new[] { 4, 5, 5, 6, 6, 6 }),
+                new BoardRules(
+                    3,
+                    2,
+                    3,
+                    2,
+                    new[] { 800, 3600, 13000, 42000, 95000, 160000 },
+                    new[] { 1000, 1400, 2000 },
+                    new[]
+                    {
+                        new PatternValue(10, 1), new PatternValue(30, 3), new PatternValue(60, 6), new PatternValue(10, 1),
+                        new PatternValue(15, 2), new PatternValue(30, 2), new PatternValue(40, 4),
+                    }),
                 new MaterialTable(Array.Empty<VoxelMaterial>()),
                 Array.Empty<ModelDefinition>(),
                 Array.Empty<SealDefinition>(),
@@ -43,9 +55,21 @@ namespace Halt.Core
             // Go through a real save halfway, so packing and loading are covered too.
             session = GameSession.Resume(SaveCodec.Decode(SaveCodec.Encode(session.ToSave())), rules);
             session.Execute(new SendTrain());
+            for (int pull = 0; pull < 3; pull++)
+            {
+                session.Execute(new PullLever());
+                session.Execute(new SetLock(pull, true));
+                session.Execute(new Reflip());
+                session.Execute(new ScoreBoard());
+            }
+
+            session.Execute(new LeaveBoard());
             session.Execute(new EndDay());
             session.Execute(new OpenPlatform());
             session.Execute(new CallNextPassenger());
+            session.Execute(new SendTrain());
+            session.Execute(new PullLever());
+            session.Execute(new Reflip());
             return session.StateHash();
         }
     }

@@ -20,7 +20,7 @@ namespace Halt.Core
         /// Raise this whenever a code change makes the same commands lead to a different state.
         /// The replay check fails until it is raised.
         /// </summary>
-        public const int RulesVersion = 3;
+        public const int RulesVersion = 4;
 
         private readonly GameRules _rules;
         private readonly RunState _state;
@@ -67,7 +67,7 @@ namespace Halt.Core
         public Observation Observe()
         {
             RequireWhole();
-            return new Observation(_state);
+            return new Observation(_state, _rules);
         }
 
         /// <summary>
