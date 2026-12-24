@@ -1,12 +1,13 @@
 #nullable enable
-namespace Halt.Core.Events
+using Halt.Core.Events;
+
+namespace Halt.Core.Desk
 {
     public sealed class PassengerCalled : GameEvent
     {
-        public PassengerCalled(int number, ulong caseSeed, int pressureSpent, int pressureLeft)
+        public PassengerCalled(int number, int pressureSpent, int pressureLeft)
         {
             Number = number;
-            CaseSeed = caseSeed;
             PressureSpent = pressureSpent;
             PressureLeft = pressureLeft;
         }
@@ -14,10 +15,19 @@ namespace Halt.Core.Events
         /// <summary>1 for the first passenger on this train.</summary>
         public int Number { get; }
 
-        public ulong CaseSeed { get; }
-
         public int PressureSpent { get; }
 
         public int PressureLeft { get; }
+    }
+
+    public sealed class TrainLeft : GameEvent
+    {
+        public TrainLeft(int unprocessed)
+        {
+            Unprocessed = unprocessed;
+        }
+
+        /// <summary>How many passengers nobody checked.</summary>
+        public int Unprocessed { get; }
     }
 }

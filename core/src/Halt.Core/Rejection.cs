@@ -5,6 +5,7 @@ namespace Halt.Core
     public enum Rejection
     {
         None = 0,
+        NotInThisPhase,
         NoPassengersLeft,
         NotEnoughPressure,
     }

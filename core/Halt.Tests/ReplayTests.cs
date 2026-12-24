@@ -2,7 +2,9 @@
 using System;
 using System.Collections.Generic;
 using Halt.Core;
-using Halt.Core.Commands;
+using Halt.Core.Desk;
+using Halt.Core.Flow;
+using Halt.Core.Randomness;
 using Xunit;
 
 namespace Halt.Tests
@@ -22,7 +24,7 @@ namespace Halt.Tests
         {
             var known = new Dictionary<int, ulong>
             {
-                [1] = 0x6776b41035aa0119UL,
+                [2] = 0x4d58c362064b7acbUL,
             };
             Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
         }
@@ -30,9 +32,10 @@ namespace Halt.Tests
         [Fact]
         public void A_rule_that_fails_halfway_stops_the_run()
         {
-            Simulation run = Simulation.StartRun(1, TestRules.Default());
-            Assert.Throws<ArgumentException>(() => run.Execute(null!));
-            Assert.Throws<InvalidOperationException>(() => run.Execute(new CallNextPassenger()));
+            // Four passengers with this much Pressure each is more than a whole number can hold.
+            Simulation run = Simulation.StartRun(1, TestRules.With(int.MaxValue, 0, 1));
+            Assert.Throws<OverflowException>(() => run.Execute(new OpenPlatform()));
+            Assert.Throws<InvalidOperationException>(() => run.Execute(new OpenPlatform()));
             Assert.Throws<InvalidOperationException>(() => run.TakeSnapshot());
         }
 
@@ -41,8 +44,8 @@ namespace Halt.Tests
         {
             for (ulong seed = 0; seed < 200; seed++)
             {
-                Simulation first = Simulation.StartRun(seed, TestRules.Default());
-                Simulation second = Simulation.StartRun(seed, TestRules.Default());
+                Simulation first = TestRules.AtTheDesk(seed);
+                Simulation second = TestRules.AtTheDesk(seed);
                 for (int step = 0; step < 6; step++)
                 {
                     Assert.Equal(first.StateHash(), second.StateHash());
@@ -55,13 +58,13 @@ namespace Halt.Tests
         [Fact]
         public void Different_seeds_bring_different_passengers() =>
             Assert.NotEqual(
-                Simulation.StartRun(1, TestRules.Default()).State.Train.CaseSeeds,
-                Simulation.StartRun(2, TestRules.Default()).State.Train.CaseSeeds);
+                new Rolls(1).For(RollPurpose.Cases, 1, 0).NextULong(),
+                new Rolls(2).For(RollPurpose.Cases, 1, 0).NextULong());
 
         [Fact]
         public void A_snapshot_restores_the_exact_state()
         {
-            Simulation run = Simulation.StartRun(5, TestRules.Default());
+            Simulation run = TestRules.AtTheDesk(5);
             run.Execute(new CallNextPassenger());
             Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Default());
             Assert.Equal(run.StateHash(), copy.StateHash());

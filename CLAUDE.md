@@ -50,7 +50,8 @@ Cut anything that serves none of them.
 
 - C# 9 on `netstandard2.1`. This is what Unity 6000.7 compiles. No init-only setters, positional records, covariant returns or module initialisers.
 - Start each file with `#nullable enable`. Unity has no project-wide switch for it here.
-- Randomness comes only from the named streams in `RandomStreams`. Never `System.Random` or `UnityEngine.Random`.
+- Read `docs/CORE.md` before adding a command, state or a rule.
+- Randomness comes only from `Rolls.For(purpose, day, index)`. Never `System.Random` or `UnityEngine.Random`.
 - No clock, culture, environment or hash-code calls in rules. `ArchitectureTests` checks the compiled code for these and for floating point.
 - When iterating a dictionary could affect state or output, sort the keys first.
 

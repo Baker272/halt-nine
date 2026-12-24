@@ -1,59 +1,95 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
+using Halt.Core.Areas;
+using Halt.Core.Board;
+using Halt.Core.Desk;
+using Halt.Core.Flow;
 using Halt.Core.Randomness;
-using Halt.Core.Rules;
 using Halt.Core.Serialization;
 
 namespace Halt.Core.State
 {
-    /// <summary>The complete state of a run. Views may read it. Only <see cref="Simulation"/> changes it.</summary>
-    public sealed class RunState
+    /// <summary>
+    /// The complete state of a run, one part per area. It holds the truth, so it stays internal.
+    /// Everything outside the rules reads an <see cref="Observation"/>.
+    /// </summary>
+    internal sealed class RunState
     {
-        private RunState(ulong seed, int day, RandomStreams random, TrainState train)
+        private RunState(ulong seed, FlowState flow, DeskState desk, FlapStock flaps)
         {
             Seed = seed;
-            Day = day;
-            Random = random;
-            Train = train;
+            Flow = flow;
+            Desk = desk;
+            Flaps = flaps;
         }
 
         public ulong Seed { get; }
 
-        /// <summary>From 1 to <see cref="RunLayout.Days"/>.</summary>
-        public int Day { get; }
+        public Rolls Rolls => new Rolls(Seed);
 
-        public int Circuit => RunLayout.CircuitOfDay(Day);
+        public FlowState Flow { get; }
 
-        public TrainState Train { get; }
+        public DeskState Desk { get; }
 
-        // Not public, so a view cannot draw from a stream and change the run.
-        internal RandomStreams Random { get; }
+        public FlapStock Flaps { get; }
 
-        internal static RunState New(ulong seed, GameRules rules)
-        {
-            const int firstDay = 1;
-            RandomStreams random = RandomStreams.FromSeed(seed);
-            return new RunState(seed, firstDay, random, TrainRules.Arrive(firstDay, rules.Desk, random));
-        }
+        public static RunState New(ulong seed) =>
+            new RunState(seed, FlowState.New(), new DeskState(), FlapStock.New());
 
-        internal void Write(StateWriter writer)
+        public void Write(StateWriter writer)
         {
             writer.WriteULong(Seed);
-            writer.WriteInt(Day);
-            Random.Write(writer);
-            Train.Write(writer);
+            WriteSection(writer, AreaId.Flow, Flow.Write);
+            WriteSection(writer, AreaId.Desk, Desk.Write);
+            WriteSection(writer, AreaId.Board, Flaps.Write);
         }
 
-        internal static RunState Read(StateReader reader)
+        public static RunState Read(StateReader reader)
         {
             ulong seed = reader.ReadULong();
-            int day = reader.ReadInt();
-            if (day < 1 || day > RunLayout.Days)
+            var sections = new Dictionary<AreaId, byte[]>();
+            while (reader.Remaining > 0)
             {
-                throw new DataFormatException("The day is outside the run.");
+                var id = (AreaId)reader.ReadUShort();
+                if (!sections.TryAdd(id, reader.ReadBytes()))
+                {
+                    throw new DataFormatException("A part of the state is there twice.");
+                }
             }
 
-            RandomStreams random = RandomStreams.Read(reader);
-            return new RunState(seed, day, random, TrainState.Read(reader));
+            var state = new RunState(
+                seed,
+                ReadSection(sections, AreaId.Flow, FlowState.Read),
+                ReadSection(sections, AreaId.Desk, DeskState.Read),
+                ReadSection(sections, AreaId.Board, FlapStock.Read));
+            if (sections.Count > 0)
+            {
+                throw new DataFormatException("The state has a part that nothing reads.");
+            }
+
+            return state;
+        }
+
+        private static void WriteSection(StateWriter writer, AreaId id, Action<StateWriter> write)
+        {
+            var section = new StateWriter();
+            write(section);
+            writer.WriteUShort((ushort)id);
+            writer.WriteBytes(section.ToArray());
+        }
+
+        private static T ReadSection<T>(Dictionary<AreaId, byte[]> sections, AreaId id, Func<StateReader, T> read)
+        {
+            if (!sections.Remove(id, out byte[]? bytes))
+            {
+                throw new DataFormatException("The state is missing part " + (ushort)id + ".");
+            }
+
+            var reader = new StateReader(bytes);
+            T result = read(reader);
+            reader.ExpectEnd();
+            return result;
         }
     }
 }

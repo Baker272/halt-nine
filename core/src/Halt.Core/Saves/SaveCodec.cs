@@ -15,7 +15,8 @@ namespace Halt.Core.Saves
     {
         /// <summary>
         /// Raise this when the body or any state layout changes. Each raise needs a migration
-        /// here and a test that loads a real save from the older version.
+        /// here and a test that loads a real save from the older version. Until the save freeze at
+        /// Gate 2 the layout may still change without that, and old development saves are thrown away.
         /// </summary>
         public const ushort FormatVersion = 1;
 
@@ -29,9 +30,9 @@ namespace Halt.Core.Saves
             body.WriteInt(save.RulesVersion);
             body.WriteULong(save.ContentHash);
             body.WriteBytes(save.Snapshot);
+            body.WriteBytes(save.Checkpoint);
             body.WriteInt(save.CommandCount);
             body.WriteBytes(save.Commands);
-            body.WriteULong(save.StateHash);
             byte[] unpacked = body.ToArray();
 
             var tail = new StateWriter();
@@ -99,11 +100,11 @@ namespace Halt.Core.Saves
             int rulesVersion = body.ReadInt();
             ulong contentHash = body.ReadULong();
             byte[] snapshot = body.ReadBytes();
+            byte[] checkpoint = body.ReadBytes();
             int commandCount = body.ReadInt();
             byte[] commands = body.ReadBytes();
-            ulong stateHash = body.ReadULong();
             body.ExpectEnd();
-            return new SaveData(rulesVersion, contentHash, snapshot, commandCount, commands, stateHash);
+            return new SaveData(rulesVersion, contentHash, snapshot, checkpoint, commandCount, commands);
         }
 
         private static ulong Checksum(ushort version, byte[] tail)

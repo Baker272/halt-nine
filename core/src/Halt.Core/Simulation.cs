@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Halt.Core.Areas;
 using Halt.Core.Commands;
 using Halt.Core.Events;
 using Halt.Core.Rules;
@@ -17,54 +18,71 @@ namespace Halt.Core
     {
         /// <summary>
         /// Raise this whenever a code change makes the same commands lead to a different state.
-        /// The replay check fails until it is raised, and saves use it to know what to expect.
+        /// The replay check fails until it is raised.
         /// </summary>
-        public const int RulesVersion = 1;
+        public const int RulesVersion = 2;
 
         private readonly GameRules _rules;
+        private readonly RunState _state;
         private bool _broken;
 
         private Simulation(RunState state, GameRules rules)
         {
-            State = state;
+            _state = state;
             _rules = rules;
         }
 
-        public RunState State { get; }
+        public static Simulation StartRun(ulong seed, GameRules rules) => new Simulation(RunState.New(seed), rules);
 
-        public static Simulation StartRun(ulong seed, GameRules rules) =>
-            new Simulation(RunState.New(seed, rules), rules);
-
-        public static Simulation FromSnapshot(byte[] snapshot, GameRules rules)
-        {
-            var reader = new StateReader(snapshot);
-            RunState state = RunState.Read(reader);
-            reader.ExpectEnd();
-            return new Simulation(state, rules);
-        }
+        /// <exception cref="DataFormatException">The snapshot is damaged.</exception>
+        public static Simulation FromSnapshot(byte[] snapshot, GameRules rules) =>
+            new Simulation(RunState.Read(new StateReader(snapshot)), rules);
 
         public CommandResult Execute(Command command)
         {
             RequireWhole();
+            Area area = AreaList.Of(command);
+            Rejection rejection = area.Check(_state, _rules, command);
+            if (rejection != Rejection.None)
+            {
+                return new CommandResult(rejection, Array.Empty<GameEvent>());
+            }
 
             // Stays set if a rule throws halfway, so a half-changed run can be neither played nor saved.
             _broken = true;
             var events = new List<GameEvent>();
-            Rejection rejection = Apply(command, events);
-            if (rejection != Rejection.None && events.Count > 0)
+            area.Apply(_state, _rules, command, events);
+            _broken = false;
+            return new CommandResult(Rejection.None, events.AsReadOnly());
+        }
+
+        public Observation Observe()
+        {
+            RequireWhole();
+            return new Observation(_state);
+        }
+
+        /// <summary>
+        /// Commands that are allowed right now, with at least one of every kind that is. Empty only
+        /// when the run is over.
+        /// </summary>
+        public IReadOnlyList<Command> LegalCommands()
+        {
+            RequireWhole();
+            var legal = new List<Command>();
+            foreach (Area area in AreaList.All)
             {
-                throw new InvalidOperationException("A rejected command must not produce events.");
+                area.AddLegal(_state, _rules, legal);
             }
 
-            _broken = false;
-            return new CommandResult(rejection, events.AsReadOnly());
+            return legal;
         }
 
         public byte[] TakeSnapshot()
         {
             RequireWhole();
             var writer = new StateWriter();
-            State.Write(writer);
+            _state.Write(writer);
             return writer.ToArray();
         }
 
@@ -75,17 +93,6 @@ namespace Halt.Core
             if (_broken)
             {
                 throw new InvalidOperationException("A rule failed halfway. Load the last save.");
-            }
-        }
-
-        private Rejection Apply(Command command, List<GameEvent> events)
-        {
-            switch (command)
-            {
-                case CallNextPassenger _:
-                    return TrainRules.CallNextPassenger(State, _rules.Desk, events);
-                default:
-                    throw new ArgumentException("No rule handles this command.", nameof(command));
             }
         }
     }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Halt.Content;
+using Halt.Core.Board;
 using Xunit;
 
 namespace Halt.Tests
@@ -18,7 +19,7 @@ namespace Halt.Tests
         {
             GameContent content = ContentLoader.Load(RealFiles());
             Assert.Equal(11, content.Rules.Desk.PressurePerPassenger);
-            SealDefinition seal = content.Seals.Single(s => s.Id == "seal.crooked_frame");
+            SealDefinition seal = content.Rules.Seals.Single(s => s.Id == "seal.crooked_frame");
             Assert.Equal("slant", seal.Effects.Single().Pattern);
             Assert.Null(seal.Unlock);
         }

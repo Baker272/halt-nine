@@ -1,0 +1,49 @@
+#nullable enable
+namespace Halt.Core.Randomness
+{
+    /// <summary>What a roll is for. The numbers decide every run, so never reuse or renumber one.</summary>
+    public enum RollPurpose
+    {
+        Cases = 1,
+        Board = 2,
+        Shop = 3,
+        Events = 4,
+        Names = 5,
+    }
+
+    /// <summary>
+    /// Hands out a fresh stream for each purpose, day and index. Nothing is carried from one roll
+    /// to the next, so what the player does in one place never changes the luck in another, and
+    /// the state only needs the seed.
+    /// </summary>
+    public readonly struct Rolls
+    {
+        private readonly ulong _seed;
+
+        public Rolls(ulong seed)
+        {
+            _seed = seed;
+        }
+
+        /// <param name="index">Which roll of this kind it is today, such as the passenger or pull number.</param>
+        public RandomStream For(RollPurpose purpose, int day, int index)
+        {
+            ulong mixed = Mix(_seed, (ulong)purpose);
+            mixed = Mix(mixed, (ulong)day);
+            mixed = Mix(mixed, (ulong)index);
+            return RandomStream.Create(mixed, (ulong)purpose);
+        }
+
+        /// <summary>One step of SplitMix64.</summary>
+        private static ulong Mix(ulong state, ulong value)
+        {
+            unchecked
+            {
+                ulong mixed = state + ((value + 1) * 0x9E3779B97F4A7C15UL);
+                mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9UL;
+                mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EBUL;
+                return mixed ^ (mixed >> 31);
+            }
+        }
+    }
+}

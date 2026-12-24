@@ -45,6 +45,63 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void Cutting_a_copy_leaves_the_original_alone()
+        {
+            VoxelVolume original = Solid(4, 5, 6, 7);
+            VoxelVolume copy = original.Clone();
+            copy.Fill(new VoxelBox(1, 1, 1, 3, 4, 99), VoxelVolume.Air);
+            Assert.Equal(4 * 5 * 6, original.CountSolid());
+            Assert.Equal((4 * 5 * 6) - (2 * 3 * 5), copy.CountSolid());
+            Assert.Equal(VoxelVolume.Air, copy[2, 3, 5]);
+            Assert.Equal(7, copy[3, 3, 5]);
+        }
+
+        [Fact]
+        public void Placing_keeps_what_shows_through_the_gaps()
+        {
+            VoxelVolume bag = Solid(4, 4, 4, 1);
+            var item = new VoxelVolume(2, 1, 1);
+            item[1, 0, 0] = 9;
+            bag.Place(item, 1, 2, 3);
+            Assert.Equal(1, bag[1, 2, 3]);
+            Assert.Equal(9, bag[2, 2, 3]);
+            Assert.Throws<ArgumentException>(() => bag.Place(item, 3, 0, 0));
+        }
+
+        [Fact]
+        public void A_litre_of_density_25_weighs_a_kilogram()
+        {
+            // 20 x 20 x 20 voxels of 5 mm make 10 cm sides. Density 25 stands for water.
+            Assert.Equal(1000, Scale.Grams(Solid(20, 20, 20, 1), 5, Materials(25)));
+            Assert.Equal(1000, Scale.Grams(Solid(4, 4, 4, 1), 25, Materials(25)));
+            Assert.Equal(0, Scale.Grams(new VoxelVolume(3, 3, 3), 5, Materials(25)));
+        }
+
+        [Fact]
+        public void The_plate_shows_every_slice_range()
+        {
+            VoxelVolume volume = Scattered(9, 6, 7, seed: 5);
+            MaterialTable materials = Materials(3, 50, 200);
+            var plate = new XRayPlate(volume, materials);
+            for (int from = 0; from <= 7; from++)
+            {
+                for (int to = from; to <= 7; to++)
+                {
+                    int expected = 0;
+                    for (int z = from; z < to; z++)
+                    {
+                        byte voxel = volume[4, 3, z];
+                        expected += voxel == VoxelVolume.Air ? 0 : materials[voxel].Density;
+                    }
+
+                    Assert.Equal(expected, plate.Density(4, 3, from, to));
+                }
+            }
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => plate.Density(9, 0, 0, 7));
+        }
+
+        [Fact]
         public void A_vox_file_keeps_up_as_up()
         {
             // Size 2 x 3 x 4 in the file, where the last number is up. One voxel at (1, 2, 3) with id 7.
@@ -123,7 +180,7 @@ namespace Halt.Tests
         public void The_suitcase_model_loads_and_is_hollow()
         {
             IReadOnlyDictionary<string, byte[]> files = ContentPack.ReadFolder(Path.Combine(AppContext.BaseDirectory, "content"));
-            ModelDefinition model = ContentLoader.Load(files).Models.Single(m => m.Id == "model.suitcase_oxblood");
+            ModelDefinition model = ContentLoader.Load(files).Rules.Models.Single(m => m.Id == "model.suitcase_oxblood");
             VoxelVolume suitcase = model.Volume;
             Assert.Equal(new[] { "main", "false_bottom", "double_front" }, model.Spaces.Select(space => space.Name));
             foreach (ModelSpace hiding in model.Spaces.Where(space => space.IsHiding))
@@ -204,6 +261,13 @@ namespace Halt.Tests
         }
 
         private static VoxelVolume Filled(int x, int y, int z) => Make(x, y, z, () => 1);
+
+        private static VoxelVolume Solid(int x, int y, int z, byte voxel) => Make(x, y, z, () => voxel);
+
+        /// <summary>One material per density, with ids from 1.</summary>
+        private static MaterialTable Materials(params byte[] densities) =>
+            new MaterialTable(densities.Select((density, i) => new VoxelMaterial(
+                (byte)(i + 1), "test" + i, default, default, default, 0, 0, 0, density, 0, 0, "none", ContrabandClass.None)));
 
         private static VoxelVolume Scattered(int x, int y, int z, ulong seed)
         {

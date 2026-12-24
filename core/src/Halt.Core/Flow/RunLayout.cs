@@ -1,7 +1,7 @@
 #nullable enable
 using System;
 
-namespace Halt.Core.Rules
+namespace Halt.Core.Flow
 {
     /// <summary>The fixed shape of a full run: 6 circuits of 3 days. Days and circuits count from 1.</summary>
     public static class RunLayout

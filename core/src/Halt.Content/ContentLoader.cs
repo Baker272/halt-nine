@@ -2,6 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Halt.Core.Board;
+using Halt.Core.Desk;
+using Halt.Core.Flow;
 using Halt.Core.Rules;
 using Halt.Core.Serialization;
 using Halt.Core.Voxels;
@@ -89,7 +92,7 @@ namespace Halt.Content
                 throw new ContentException(problems);
             }
 
-            return new GameContent(new GameRules(desk, HashRules(paths, files)), materials, models, seals, strings);
+            return new GameContent(new GameRules(desk, materials, models, seals, HashRules(paths, files)), strings);
         }
 
         private static JsonValue? Parse(string path, string text, List<string> problems)

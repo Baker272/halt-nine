@@ -1,13 +1,12 @@
 #nullable enable
 using System.Collections.Generic;
-using Halt.Core.Voxels;
 
-namespace Halt.Content
+namespace Halt.Core.Voxels
 {
     /// <summary>A voxel model and the facts that go with it. Clone the volume before changing it.</summary>
     public sealed class ModelDefinition
     {
-        internal ModelDefinition(string id, int voxelMillimetres, VoxelVolume volume, IReadOnlyList<ModelSpace> spaces)
+        public ModelDefinition(string id, int voxelMillimetres, VoxelVolume volume, IReadOnlyList<ModelSpace> spaces)
         {
             Id = id;
             VoxelMillimetres = voxelMillimetres;
@@ -27,7 +26,7 @@ namespace Halt.Content
 
     public sealed class ModelSpace
     {
-        internal ModelSpace(string name, bool isHiding, VoxelBox box)
+        public ModelSpace(string name, bool isHiding, VoxelBox box)
         {
             Name = name;
             IsHiding = isHiding;

@@ -1,8 +1,9 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Halt.Core.Flow;
 
-namespace Halt.Core.Rules
+namespace Halt.Core.Desk
 {
     /// <summary>Numbers for the desk phase. The values come from content/rules/desk.json.</summary>
     public sealed class DeskRules

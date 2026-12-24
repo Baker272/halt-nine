@@ -1,0 +1,55 @@
+# How the core works
+
+One page for anyone who adds rules. The code is in `/core/src/Halt.Core`.
+
+## The loop
+
+`GameSession.Execute(command)` checks a command, changes the state and returns events. `Observe()` returns what the player may know. `LegalCommands()` returns what they may do.
+
+- **State** (`RunState`) is internal and holds the truth.
+- **Observation** is public and never holds anything the player has not found out. Screens, the terminal and bots read only this. A screen must be drawable from the Observation alone.
+- **Events** say what just changed, so a screen can animate it. They follow the same secrecy rule. Nothing may depend on having seen an event.
+- Text for people stays out of the core. Give ids and numbers. The one exception is content that carries its own English text.
+
+## Areas
+
+Each area is one folder with an `Area` class, its state, its commands, its events and its view.
+
+| Area | Folder | Command numbers | Owner in Phase 1 |
+|---|---|---|---|
+| Flow | `Flow` | 100 to 199 | W1 |
+| Desk | `Desk` | 200 to 299 | W1 |
+| Board | `Board` | 300 to 399 | W2 |
+
+- An area changes only its own state. It may read the others.
+- `FlapStock` is the one shared part. The Desk adds flaps after a verdict, the Board uses them.
+- When a phase is done, its area calls `FlowArea.FinishPhase`. To do something when a phase begins, override `PhaseStarted`.
+
+## Adding a command
+
+1. Write the class with the next free `StoredNumber`, and `WriteFields` if it has fields.
+2. Handle it in the area's `Check`, `Apply`, `AddLegal` and `ReadCommand`. `Check` changes nothing. `Apply` cannot refuse.
+3. Add a line to `core/Halt.Tests/stored-numbers.txt`. Lines there are never changed or reused.
+4. Show its events in `Halt.Cli`, so the game stays playable in a terminal.
+
+## Adding state
+
+Put it in the area's state class and in its `Write` and `Read`. Refuse impossible values in `Read` with `DataFormatException`. Sort dictionary keys before writing.
+
+If the answer of `ReplayCheck` changes, raise `Simulation.RulesVersion`, set the new `ExpectedHash` and replace the number in `ReplayTests` in the same commit. When two branches do this at once, whoever merges second runs `replay-check` again and uses the next version.
+
+## Luck
+
+`state.Rolls.For(purpose, day, index)` gives a fresh stream. Use a new index for each separate thing, such as the passenger or the pull. Never keep a stream in the state. The same three inputs always give the same numbers, so never use one combination for two things.
+
+## Numbers that something can change
+
+A number that a seal, job, building, condition, Auditor or deal can change goes through `Queries.Resolve`. Add it to `Query`, ask for it where the rule needs it, and answer in the area's `AddModifiers`. The order is always: add, multiply in thousandths, lower limits, upper limits. The result carries every step, so the game can show the maths.
+
+## Voxels
+
+- X is right, Y is up, Z is away from the viewer. `.vox` files have Z up, and `VoxFile` turns them.
+- Lower corners are included and higher corners are not.
+- `Scale.Grams` weighs, `XRayPlate` makes the X-ray image, `VoxelVolume.Fill` with `Air` cuts. Nothing else may decide what a bag weighs or shows.
+- Models in the rules are shared. `Clone` a volume before changing it.
+- Never write whole volumes into the state. Store what to build and which boxes were cut.

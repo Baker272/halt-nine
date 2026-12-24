@@ -4,26 +4,23 @@ namespace Halt.Core.Saves
     /// <summary>What came out of a save slot, and whether anything went wrong on the way.</summary>
     public sealed class LoadedRun
     {
-        internal LoadedRun(GameSession session, int backup, bool lostCommands, SaveException? problem)
+        internal LoadedRun(GameSession session, SaveData save, int backup, SaveException? problem)
         {
             Session = session;
+            Save = save;
             Backup = backup;
-            LostCommands = lostCommands;
             Problem = problem;
         }
 
         public GameSession Session { get; }
 
+        /// <summary>Development builds check <see cref="SaveData.ReplayMatches"/> on this and complain loudly.</summary>
+        public SaveData Save { get; }
+
         /// <summary>0 for the current save, otherwise the number of the backup that was used.</summary>
         public int Backup { get; }
 
-        /// <summary>True when the commands since the last snapshot had to be dropped.</summary>
-        public bool LostCommands { get; }
-
-        /// <summary>
-        /// The first problem met while loading, or null. The run is safe to play. Development
-        /// builds must show this loudly, because a replay mismatch is always a bug.
-        /// </summary>
+        /// <summary>Why a newer save could not be used, or null.</summary>
         public SaveException? Problem { get; }
     }
 }

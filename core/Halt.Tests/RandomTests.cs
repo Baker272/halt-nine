@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using Halt.Core.Randomness;
 using Xunit;
 
@@ -46,16 +47,26 @@ namespace Halt.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => RandomStream.Create(1, 1).Range(3, 3));
 
         [Fact]
-        public void Drawing_from_the_shop_never_changes_the_cases()
+        public void Every_purpose_day_and_index_gets_its_own_numbers()
         {
-            RandomStreams quiet = RandomStreams.FromSeed(77);
-            RandomStreams busy = RandomStreams.FromSeed(77);
-            for (int i = 0; i < 100; i++)
+            var rolls = new Rolls(77);
+            var seen = new HashSet<ulong>();
+            foreach (RollPurpose purpose in Enum.GetValues<RollPurpose>())
             {
-                busy.Shop.NextUInt();
+                for (int day = 1; day <= 18; day++)
+                {
+                    for (int index = 0; index < 50; index++)
+                    {
+                        Assert.True(seen.Add(rolls.For(purpose, day, index).NextULong()));
+                    }
+                }
             }
-
-            Assert.Equal(quiet.Cases.NextULong(), busy.Cases.NextULong());
         }
+
+        [Fact]
+        public void The_same_roll_can_be_asked_for_again() =>
+            Assert.Equal(
+                new Rolls(77).For(RollPurpose.Shop, 3, 1).NextULong(),
+                new Rolls(77).For(RollPurpose.Shop, 3, 1).NextULong());
     }
 }

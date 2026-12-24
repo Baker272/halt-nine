@@ -1,12 +1,12 @@
 #nullable enable
 using System.Collections.Generic;
 
-namespace Halt.Content
+namespace Halt.Core.Board
 {
     /// <summary>A seal as written in content/seals. The Board turns the effects into rules.</summary>
     public sealed class SealDefinition
     {
-        internal SealDefinition(string id, string name, string text, int price, string rarity, IReadOnlyList<SealEffect> effects, string? unlock, bool tested)
+        public SealDefinition(string id, string name, string text, int price, string rarity, IReadOnlyList<SealEffect> effects, string? unlock, bool tested)
         {
             Id = id;
             Name = name;
@@ -39,7 +39,7 @@ namespace Halt.Content
 
     public sealed class SealEffect
     {
-        internal SealEffect(string pass, string per, string? pattern, string? suit, int amount)
+        public SealEffect(string pass, string per, string? pattern, string? suit, int amount)
         {
             Pass = pass;
             Per = per;

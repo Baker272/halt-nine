@@ -19,14 +19,13 @@ namespace Halt.Content
                 {
                     entry.Report("The key \"" + material.Key + "\" is used twice.");
                 }
-
-                if (ids.Add(material.Id))
+                else if (!ids.Add(material.Id))
                 {
-                    materials.Add(material);
+                    entry.Report("Id " + material.Id + " is used twice.");
                 }
                 else
                 {
-                    entry.Report("Id " + material.Id + " is used twice.");
+                    materials.Add(material);
                 }
             }
 

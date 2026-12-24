@@ -20,7 +20,7 @@ namespace Halt.Core.Saves
         /// <summary>Call after every command, so a kill loses at most one action.</summary>
         public void Save(GameSession session) => _storage.Write(CurrentName, SaveCodec.Encode(session.ToSave()));
 
-        /// <summary>Call at phase boundaries. Keeps the previous save as a backup, then starts a fresh snapshot.</summary>
+        /// <summary>Call at phase boundaries. Keeps the previous save as a backup, then starts a fresh command list.</summary>
         public void SaveCheckpoint(GameSession session)
         {
             byte[]? current = _storage.Read(CurrentName);
@@ -60,15 +60,7 @@ namespace Halt.Core.Saves
                 try
                 {
                     SaveData save = SaveCodec.Decode(file);
-                    try
-                    {
-                        return new LoadedRun(GameSession.Resume(save, rules), backup, lostCommands: false, problem);
-                    }
-                    catch (SaveException e) when (e.Problem == SaveProblem.ReplayMismatch)
-                    {
-                        // This snapshot is newer than any backup, so it is the best way on.
-                        return new LoadedRun(GameSession.ResumeSnapshot(save, rules), backup, lostCommands: true, problem ?? e);
-                    }
+                    return new LoadedRun(GameSession.Resume(save, rules), save, backup, problem);
                 }
                 catch (SaveException e) when (e.Problem == SaveProblem.Damaged)
                 {

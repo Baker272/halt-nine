@@ -1,11 +1,15 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Halt.Content;
 using Halt.Core;
 using Halt.Core.Commands;
+using Halt.Core.Desk;
 using Halt.Core.Events;
+using Halt.Core.Flow;
 using Halt.Core.Saves;
 
 namespace Halt.Cli
@@ -57,48 +61,51 @@ namespace Halt.Cli
             }
 
             GameSession session = GameSession.Start(seed, LoadContent().Rules);
-            Console.WriteLine("Seed " + seed + ". Day " + session.State.Day + ". " +
-                session.State.Train.CaseSeeds.Count + " passengers, " + session.State.Train.Pressure + " Pressure.");
-            Console.WriteLine("Commands: call, quit");
+            Console.WriteLine("Seed " + seed + ".");
             while (true)
             {
-                Console.Write("> ");
-                switch (Console.ReadLine()?.Trim())
+                ShowWhere(session);
+                IReadOnlyList<Command> legal = session.LegalCommands();
+                Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf)) + ") or quit > ");
+                string? line = Console.ReadLine()?.Trim();
+                if (line == null || line == "quit")
                 {
-                    case "call":
-                        Show(session.Execute(new CallNextPassenger()));
-                        break;
-                    case "quit":
-                    case null:
-                        Console.WriteLine("State " + Hex(session.StateHash()));
-                        return 0;
-                    default:
-                        Console.WriteLine("Commands: call, quit");
-                        break;
+                    Console.WriteLine();
+                    Console.WriteLine("State " + Hex(session.StateHash()));
+                    return 0;
+                }
+
+                Command? command = legal.FirstOrDefault(c => NameOf(c) == line);
+                if (command == null)
+                {
+                    Console.WriteLine("That is not possible now.");
+                    continue;
+                }
+
+                foreach (GameEvent gameEvent in session.Execute(command).Events)
+                {
+                    Console.WriteLine("  " + Describe(gameEvent));
                 }
             }
         }
 
-        private static void Show(CommandResult result)
+        private static string NameOf(Command command) => command.GetType().Name;
+
+        private static void ShowWhere(GameSession session)
         {
-            if (!result.Accepted)
-            {
-                Console.WriteLine("Not allowed: " + result.Rejection);
-            }
-
-            foreach (GameEvent gameEvent in result.Events)
-            {
-                switch (gameEvent)
-                {
-                    case PassengerCalled called:
-                        Console.WriteLine("Passenger " + called.Number + " steps up. Case " + Hex(called.CaseSeed) + ". " +
-                            called.PressureLeft + " Pressure left.");
-                        break;
-                    default:
-                        throw new InvalidOperationException("Nothing shows " + gameEvent.GetType().Name + ".");
-                }
-            }
+            Observation now = session.Observe();
+            Console.WriteLine();
+            Console.WriteLine("Day " + now.Day + ", " + now.Phase + ". " + now.Desk.PassengersCalled + " of " +
+                now.Desk.PassengersOnTrain + " passengers called, " + now.Desk.Pressure + " Pressure.");
         }
+
+        private static string Describe(GameEvent gameEvent) => gameEvent switch
+        {
+            PhaseStarted started => "Day " + started.Day + ": " + started.Phase + " starts.",
+            PassengerCalled called => "Passenger " + called.Number + " steps up. " + called.PressureLeft + " Pressure left.",
+            TrainLeft left => "The train leaves. " + left.Unprocessed + " passengers were not checked.",
+            _ => throw new InvalidOperationException("Nothing shows " + gameEvent.GetType().Name + "."),
+        };
 
         private static int CheckReplay()
         {
@@ -111,7 +118,7 @@ namespace Halt.Cli
         private static int CheckContent()
         {
             GameContent content = LoadContent();
-            Console.WriteLine("Content is valid: " + content.Seals.Count + " seals, " + content.Strings.Count +
+            Console.WriteLine("Content is valid: " + content.Rules.Seals.Count + " seals, " + content.Strings.Count +
                 " texts. Hash " + Hex(content.Rules.ContentHash));
             return 0;
         }

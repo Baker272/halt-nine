@@ -74,6 +74,52 @@ namespace Halt.Core.Voxels
             return count;
         }
 
+        public VoxelVolume Clone()
+        {
+            var copy = new VoxelVolume(SizeX, SizeY, SizeZ);
+            _voxels.CopyTo(copy._voxels, 0);
+            return copy;
+        }
+
+        /// <summary>Sets every voxel in the box. Filling with <see cref="Air"/> cuts the box out.</summary>
+        public void Fill(VoxelBox box, byte material)
+        {
+            VoxelBox inside = box.ClippedTo(Bounds);
+            for (int z = inside.LowZ; z < inside.HighZ; z++)
+            {
+                for (int y = inside.LowY; y < inside.HighY; y++)
+                {
+                    _voxels.AsSpan(IndexOf(inside.LowX, y, z), inside.HighX - inside.LowX).Fill(material);
+                }
+            }
+        }
+
+        /// <summary>Copies the solid voxels of another volume in, with its low corner at the given place.</summary>
+        /// <exception cref="ArgumentException">It does not fit inside this volume.</exception>
+        public void Place(VoxelVolume other, int atX, int atY, int atZ)
+        {
+            var target = new VoxelBox(atX, atY, atZ, atX + other.SizeX, atY + other.SizeY, atZ + other.SizeZ);
+            if (!Bounds.Contains(target))
+            {
+                throw new ArgumentException("The other volume does not fit there.", nameof(other));
+            }
+
+            for (int z = 0; z < other.SizeZ; z++)
+            {
+                for (int y = 0; y < other.SizeY; y++)
+                {
+                    for (int x = 0; x < other.SizeX; x++)
+                    {
+                        byte voxel = other._voxels[other.IndexOf(x, y, z)];
+                        if (voxel != Air)
+                        {
+                            _voxels[IndexOf(atX + x, atY + y, atZ + z)] = voxel;
+                        }
+                    }
+                }
+            }
+        }
+
         public bool Equals(VoxelVolume? other) =>
             other != null && SizeX == other.SizeX && SizeY == other.SizeY && SizeZ == other.SizeZ &&
             _voxels.AsSpan().SequenceEqual(other._voxels);

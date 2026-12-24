@@ -10,9 +10,6 @@ namespace Halt.Core.Saves
 
         /// <summary>A newer version of the game wrote it.</summary>
         TooNew,
-
-        /// <summary>Replaying the commands did not lead to the saved state. This is a bug in the rules.</summary>
-        ReplayMismatch,
     }
 
     public sealed class SaveException : Exception

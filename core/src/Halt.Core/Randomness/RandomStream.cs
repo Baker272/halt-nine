@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using Halt.Core.Serialization;
 
 namespace Halt.Core.Randomness
 {
@@ -75,10 +74,5 @@ namespace Halt.Core.Randomness
                 return (int)(minInclusive + (long)(roll % span));
             }
         }
-
-        internal void Write(StateWriter writer) => writer.WriteULong(_state);
-
-        internal static RandomStream Read(StateReader reader, ulong sequence) =>
-            new RandomStream(reader.ReadULong(), (sequence << 1) | 1UL);
     }
 }
