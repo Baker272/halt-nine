@@ -8,7 +8,7 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 
 **Read first.** `CLAUDE.md`, `docs/briefs/PHASE-1.md`, `docs/CORE.md`, `docs/PHYSICS.md` sections 1 to 5, decisions 33 to 38, Master sections 1, 3, 5, 6, 12, 13, 15 and 16. Load `unity:using-unity`, then follow `craft-game-floors`, `ui` and `unity-cli`.
 
-**You may touch.** `unity/HaltNine/Assets/Game`, `content/strings/en.json`, `docs/ASSET-LICENSES.md`.
+**You may touch.** `unity/HaltNine/Assets/Game`, `content/strings/en/interface.json` (labels and buttons only), `docs/ASSET-LICENSES.md`.
 
 **You must not touch.** `/core`, `/assets-src`, `com.haltnine.voxel`. If the Observation lacks something you need, ask W1 or W2.
 
@@ -27,6 +27,7 @@ Model and effort: Opus 5.6, Medium. High for the first look pass.
 - A passenger is a rig with the hat and the mark from the Observation put on its head, and the real bag in the hand, at its true size (decision 46). Take the hat and the mark from `rig.face`, where the parts are called like the ids without `hat.` and `scar.`, and hang them on the head with their joint and pivot. The bag's handle goes to (2, 0, 2) of the `luggage` part. The signs for suits, stamps and tools are in `assets-src/signs/png`, white on clear for tinting. The bag's front swings down around its lower edge when it opens (decision 45).
 - Read "The desk in one minute" in `docs/CORE.md`. `BoardPractice.Start` begins right at the Board, which saves time while building that scene.
 - Building the view of a bag takes a moment after each cut. Measure it on the phone and tell W1 if the hole does not appear in the next frame.
+- Take every sentence about passengers, rules, results and tools from `GameText` in `Halt.Content` (W9). Until it has a text, use what it gives you, and never write one into the scene.
 - Build scenes and prefabs from code, as `ProjectSetup` does, so that changes can be reviewed.
 
 ## What to build, in this order

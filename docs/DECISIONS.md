@@ -75,3 +75,4 @@ One row per real decision. Newest at the bottom. "Owner" means the owner said so
 | 69 | 2026-12-24 | The rulebook lists the stamps from mild to strict and says how dark a hiding place may be. The judge reads both from there | Nothing may count that the player cannot read | Lead, found by the Reviewer |
 | 70 | 2026-12-24 | Every town that is named has to be a stop on the line, also the one where someone boarded | The solver already read the rulebook like that | Lead, found by the Reviewer |
 | 71 | 2026-12-24 | Everyone in a run has their own name, worked out from the seed and their id | The town keeps settlers, and two people with one name would be confusing | W1, approved by the Lead |
+| 72 | 2026-12-24 | All sentences come from `GameText` in `Halt.Content`, for the terminal and for Unity. W9 starts in Phase 1 for that | A day is only playable without help when people and rules can be read. The scene thread should not write them on the side | Lead |
