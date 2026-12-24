@@ -23,6 +23,7 @@ Cut anything that serves none of them.
 - Content is JSON in `/content`. Assets are Python recipes in `/assets-src`.
 - Never show default Unity materials, fonts, skyboxes or UI, not even in a prototype.
 - Do not copy names, art, text, layouts or item lists from other games.
+- Tone: warm and handmade first, quiet unease at the edges, never horror (decision 60).
 - Suspicion is never tied to race, ethnicity, religion, accent, body, disability, gender or age.
 - No ads, purchases, analytics, network calls or AI calls in the game.
 - No secrets, licence files, signing keys, real names, emails or device ids in git, logs or chat. **This repository is public.**
