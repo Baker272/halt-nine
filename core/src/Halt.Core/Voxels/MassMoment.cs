@@ -11,7 +11,7 @@ namespace Halt.Core.Voxels
         /// One unit of density is 0.04 mg per cubic millimetre, so steel at 200 comes out near its
         /// real 8 grams per cubic centimetre. That makes 25,000 units to the gram.
         /// </summary>
-        internal const long DensityPerGram = 25_000;
+        public const long DensityPerGram = 25_000;
 
         public MassMoment(long mass, long momentX, long momentY, long momentZ)
         {
