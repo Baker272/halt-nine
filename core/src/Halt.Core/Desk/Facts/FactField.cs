@@ -34,6 +34,12 @@ namespace Halt.Core.Desk.Facts
         /// <summary>The sight a passenger names when talking about where they are going.</summary>
         Landmark = 18,
 
+        /// <summary>How many grams more the right end of the bag carries than the left end.</summary>
+        SideLean = 19,
+
+        /// <summary>How many grams more the back of the bag carries than the front.</summary>
+        DepthLean = 20,
+
         // Lines of the rulebook.
         Today = 40,
         ClosedOn = 41,
@@ -43,5 +49,31 @@ namespace Halt.Core.Desk.Facts
         RequiredDocument = 45,
         ForbiddenClassA = 46,
         ForbiddenClassB = 47,
+        LeanAllowance = 48,
+
+        /// <summary>How long a region's passports stay good after the date on them.</summary>
+        GraceDays = 49,
+        HeightAllowance = 50,
+
+        /// <summary>A detail that may differ from the photo.</summary>
+        FreeToChange = 51,
+
+        // Which stamp each kind of trouble calls for. The strictest one counts.
+        StampForPapers = 52,
+
+        /// <summary>For words that too few papers back. See <see cref="PapersToBackAStory"/>.</summary>
+        StampForStory = 53,
+        StampForIdentity = 54,
+
+        /// <summary>For anything in a hiding place, and for weight that nobody can explain.</summary>
+        StampForHiding = 55,
+        StampForClassA = 56,
+        StampForClassB = 57,
+
+        /// <summary>
+        /// How many papers have to say the same as their owner. With fewer the story is false. While
+        /// enough back it, a paper that says something else is at fault.
+        /// </summary>
+        PapersToBackAStory = 58,
     }
 }

@@ -4,6 +4,7 @@ using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Events;
+using Halt.Core.Voxels;
 
 namespace Halt.Core.Desk
 {
@@ -35,25 +36,34 @@ namespace Halt.Core.Desk
 
     public sealed class BagWeighed : DeskActionEvent
     {
-        internal BagWeighed(Fact weight, int pressureSpent, int pressureLeft)
+        internal BagWeighed(IReadOnlyList<Fact> shown, IReadOnlyList<Fact> expected, int pressureSpent, int pressureLeft)
             : base(pressureSpent, pressureLeft)
         {
-            Weight = weight;
+            Shown = shown;
+            Expected = expected;
         }
 
-        public Fact Weight { get; }
+        /// <summary>The weight, the lean to the side and the lean to the back.</summary>
+        public IReadOnlyList<Fact> Shown { get; }
+
+        /// <summary>The lean to expect from what lies open in the bag. Empty while the bag is closed.</summary>
+        public IReadOnlyList<Fact> Expected { get; }
     }
 
     public sealed class BagOpened : DeskActionEvent
     {
-        internal BagOpened(IReadOnlyList<Fact> found, int pressureSpent, int pressureLeft)
+        internal BagOpened(IReadOnlyList<Fact> found, IReadOnlyList<Fact> expected, int pressureSpent, int pressureLeft)
             : base(pressureSpent, pressureLeft)
         {
             Found = found;
+            Expected = expected;
         }
 
         /// <summary>The things that came into view.</summary>
         public IReadOnlyList<Fact> Found { get; }
+
+        /// <summary>The lean the scale should show for them. Empty until the bag was weighed.</summary>
+        public IReadOnlyList<Fact> Expected { get; }
     }
 
     public sealed class XRayTaken : DeskActionEvent
@@ -70,14 +80,18 @@ namespace Halt.Core.Desk
 
     public sealed class BagWasCut : DeskActionEvent
     {
-        internal BagWasCut(BagCut cut, IReadOnlyList<Fact> found, int pressureSpent, int pressureLeft)
+        internal BagWasCut(BagCut cut, VoxelVolume pieces, IReadOnlyList<Fact> found, int pressureSpent, int pressureLeft)
             : base(pressureSpent, pressureLeft)
         {
             Cut = cut;
+            Pieces = pieces;
             Found = found;
         }
 
         public BagCut Cut { get; }
+
+        /// <summary>The real voxels that came out, in a volume as big as the box of the cut.</summary>
+        public VoxelVolume Pieces { get; }
 
         /// <summary>The things that came into view.</summary>
         public IReadOnlyList<Fact> Found { get; }

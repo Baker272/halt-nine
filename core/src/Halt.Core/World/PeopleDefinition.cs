@@ -12,7 +12,8 @@ namespace Halt.Core.World
             IReadOnlyList<Term> hats,
             IReadOnlyList<Term> scars,
             int lowestHeight,
-            int highestHeight)
+            int highestHeight,
+            IReadOnlyList<string> bodies)
         {
             GivenNames = givenNames;
             FamilyNames = familyNames;
@@ -20,6 +21,7 @@ namespace Halt.Core.World
             Scars = scars;
             LowestHeight = lowestHeight;
             HighestHeight = highestHeight;
+            Bodies = bodies;
         }
 
         public IReadOnlyList<string> GivenNames { get; }
@@ -36,5 +38,21 @@ namespace Halt.Core.World
         public int LowestHeight { get; }
 
         public int HighestHeight { get; }
+
+        /// <summary>The rigs people are drawn with. Who gets which one is pure chance.</summary>
+        public IReadOnlyList<string> Bodies { get; }
+
+        public bool HasBody(string id)
+        {
+            foreach (string body in Bodies)
+            {
+                if (body == id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

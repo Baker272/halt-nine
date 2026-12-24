@@ -34,6 +34,18 @@ namespace Halt.Core.Desk.Facts
         /// <summary>The number is a <see cref="Reply"/>.</summary>
         Reply = 9,
 
+        /// <summary>In grams, right against left. Below 0 the left end is heavier.</summary>
+        SideLean = 10,
+
+        /// <summary>In grams, back against front. Below 0 the front is heavier.</summary>
+        DepthLean = 11,
+
+        /// <summary>The number is a <see cref="FactField"/>.</summary>
+        Field = 12,
+
+        /// <summary>The number is a <see cref="Cases.Verdict"/>.</summary>
+        Verdict = 13,
+
         // For these the text is an id that WorldDefinition.NameOf knows.
         Region = 20,
         SealShape = 21,

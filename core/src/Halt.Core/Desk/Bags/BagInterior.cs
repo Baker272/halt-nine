@@ -12,13 +12,14 @@ namespace Halt.Core.Desk.Bags
     internal sealed class BagInterior
     {
         private BagInterior(
-            ModelDefinition model, VoxelVolume volume, IReadOnlyList<VoxelBox> rooms, IReadOnlyList<ModelSpace> hidingSpaces, IReadOnlyList<VoxelBox> hidingRooms)
+            ModelDefinition model, VoxelVolume volume, IReadOnlyList<VoxelBox> rooms, IReadOnlyList<ModelSpace> hidingSpaces, IReadOnlyList<VoxelBox> hidingRooms, MassMoment moment)
         {
             Model = model;
             Volume = volume;
             Rooms = rooms;
             HidingSpaces = hidingSpaces;
             HidingRooms = hidingRooms;
+            Moment = moment;
         }
 
         public ModelDefinition Model { get; }
@@ -35,10 +36,13 @@ namespace Halt.Core.Desk.Bags
         /// <summary>The free room in each hiding space.</summary>
         public IReadOnlyList<VoxelBox> HidingRooms { get; }
 
+        /// <summary>The weight of the empty bag and where it sits.</summary>
+        public MassMoment Moment { get; }
+
         /// <summary>The part in front of a room, which comes off when the bag is opened.</summary>
         public static VoxelBox LidOf(VoxelBox room) => new VoxelBox(room.LowX, room.LowY, 0, room.HighX, room.HighY, room.LowZ);
 
-        public static BagInterior Of(ModelDefinition model, byte panel)
+        public static BagInterior Of(ModelDefinition model, MaterialTable materials, byte panel)
         {
             VoxelVolume volume = model.Volume.Clone();
             var hidingSpaces = new List<ModelSpace>();
@@ -57,7 +61,7 @@ namespace Halt.Core.Desk.Bags
             }
 
             volume.Freeze();
-            return new BagInterior(model, volume, FreeRooms(volume, openSpaces), hidingSpaces, FreeRooms(volume, hidingSpaces));
+            return new BagInterior(model, volume, FreeRooms(volume, openSpaces), hidingSpaces, FreeRooms(volume, hidingSpaces), Balance.Of(volume, materials));
         }
 
         private static List<VoxelBox> FreeRooms(VoxelVolume volume, List<ModelSpace> spaces)

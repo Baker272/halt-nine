@@ -14,8 +14,9 @@ namespace Halt.Core.Desk
     internal sealed class DeskState
     {
         /// <summary>Raise this whenever <see cref="Write"/> changes, even when the size stays the same.</summary>
-        public const ushort LayoutVersion = 2;
+        public const ushort LayoutVersion = 3;
 
+        private readonly Dictionary<int, IReadOnlyList<Tell>> _tells = new Dictionary<int, IReadOnlyList<Tell>>();
         private BagOnDesk? _bag;
 
         /// <summary>The next person gets this id. It never goes back, so an id is unique in the run.</summary>
@@ -57,11 +58,30 @@ namespace Halt.Core.Desk
             return _bag;
         }
 
+        /// <summary>
+        /// Everything that is wrong with someone on the train, as the detectors see it. Looked for once
+        /// and never saved, because it follows from the record and the rulebook.
+        /// </summary>
+        public IReadOnlyList<Tell> TellsOf(PersonRecord person, GameRules rules)
+        {
+            if (!_tells.TryGetValue(person.Id, out IReadOnlyList<Tell>? tells))
+            {
+                tells = Detectors.FindTells(Inspection.Of(person, new BagContents(person.Bag, rules), Context.Rulebook, rules));
+                _tells.Add(person.Id, tells);
+            }
+
+            return tells;
+        }
+
+        /// <summary>Keeps what the fairness check already found out.</summary>
+        public void RememberTells(int personId, IReadOnlyList<Tell> tells) => _tells[personId] = tells;
+
         /// <summary>Forgets yesterday's train. Ids and expected people stay.</summary>
         public void Clear()
         {
             Context = DeskContext.Empty;
             Train.Clear();
+            _tells.Clear();
             PassengersCalled = 0;
             Pressure = 0;
             Knowledge = null;

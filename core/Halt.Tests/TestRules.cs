@@ -11,10 +11,14 @@ namespace Halt.Tests
 {
     internal static class TestRules
     {
+        /// <summary>Everyone is clean, so a test can say what a stamp is worth.</summary>
         public static GameRules Default() => With(11, 2, 1);
 
         public static GameRules With(int pressurePerPassenger, int callCost, ulong contentHash) =>
-            FixedRules.Create(pressurePerPassenger, callCost, contentHash);
+            FixedRules.Create(pressurePerPassenger, callCost, contentHash, new PassengerShares(1, 0, 0, 0));
+
+        /// <summary>All types of passengers, equally often.</summary>
+        public static GameRules Mixed() => FixedRules.Create();
 
         public static BoardRules Board() => Default().Board;
 

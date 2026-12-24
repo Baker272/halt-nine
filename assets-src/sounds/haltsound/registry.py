@@ -25,6 +25,7 @@ class Sound:
     loop: bool
     rate: int
     even: bool
+    together: bool
     use: str
     looks: str
 
@@ -33,16 +34,17 @@ class Sound:
         return self.id.split(".")[0]
 
 
-def sound(id, *, loud, use, looks, files=1, order="any", vary=0, loop=False, rate=48000, even=True):
+def sound(id, *, loud, use, looks, files=1, order="any", vary=0, loop=False, rate=48000, even=True, together=False):
     """`order` is "any" for variants of one sound and "rising" for steps that go up.
 
     `vary` is how far the game may shift the pitch each way, in hundredths of a semitone.
     `even` gives all files of the sound the same loudness.
+    `together` keeps a loop in step with others that start at the same moment.
     `looks` says what its spectrogram should show.
     """
     def add(make):
         if id in SOUNDS:
             raise ValueError(f"Two sounds are called {id}")
-        SOUNDS[id] = Sound(id, make, files, order, loud, vary, loop, rate, even, use, looks)
+        SOUNDS[id] = Sound(id, make, files, order, loud, vary, loop, rate, even, together, use, looks)
         return make
     return add

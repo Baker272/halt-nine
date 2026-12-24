@@ -1,0 +1,176 @@
+#nullable enable
+using System.Collections.Generic;
+using Halt.Core.Desk.Facts;
+using Halt.Core.Randomness;
+using Halt.Core.Rules;
+using Halt.Core.World;
+
+namespace Halt.Core.Desk.Cases
+{
+    /// <summary>Spoils the papers of someone in two ways that have nothing to do with each other.</summary>
+    internal static class PaperFaults
+    {
+        private const int FaultsPerCase = 2;
+        private const int LongestExpired = 400;
+        private const int OldestSpoiled = 1200;
+        private const int LongestStayError = 9;
+
+        // A missing paper comes last, so that it is never one that was just spoiled.
+        private static readonly TellKind[] InPlantingOrder =
+        {
+            TellKind.Expired, TellKind.IssuedOnClosedDay, TellKind.WrongSealShape, TellKind.BadSerial, TellKind.NotOnThisLine,
+            TellKind.PapersDisagree, TellKind.NameSpelledTwoWays, TellKind.MissingDocument,
+        };
+
+        public static void Plant(CaseDraft draft, int today, bool needsSlip, RandomStream random, GameRules rules)
+        {
+            WorldDefinition world = rules.World;
+            Region region = RegionOf(draft, world);
+            var spoiled = new HashSet<DocumentKind> { DocumentKind.Passport };
+            var chosen = new List<TellKind>(InPlantingOrder);
+            random.Shuffle(chosen);
+            chosen.RemoveRange(FaultsPerCase, chosen.Count - FaultsPerCase);
+            foreach (TellKind fault in InPlantingOrder)
+            {
+                if (chosen.Contains(fault))
+                {
+                    draft.Planted.Add(fault);
+                    PlantOne(fault);
+                }
+            }
+
+            void PlantOne(TellKind fault)
+            {
+                switch (fault)
+                {
+                    case TellKind.Expired:
+                        PlantExpired();
+                        break;
+                    case TellKind.IssuedOnClosedDay:
+                        int issued = draft.Passport[FactField.Issued].Number;
+                        int daysSince = (Calendar.WeekdayOf(issued) - region.ClosedWeekday + Calendar.DaysPerWeek) % Calendar.DaysPerWeek;
+                        draft.Passport[FactField.Issued] = FactValue.Of(FactKind.Date, issued - daysSince);
+                        break;
+                    case TellKind.WrongSealShape:
+                        draft.Passport[FactField.SealShape] = FactValue.Of(FactKind.SealShape, PickOther(world.Regions, region, random).SealShape.Id);
+                        break;
+                    case TellKind.BadSerial:
+                        draft.Passport[FactField.Serial] = FactValue.Of(FactKind.Number, SerialNumber.Roll(region.SerialMultiple, isReal: false, random));
+                        break;
+                    case TellKind.NotOnThisLine:
+                        Place place = random.Pick(CaseBuilder.PlacesOf(world, onLine: false));
+                        FactValue destination = FactValue.Of(FactKind.Place, place.Term.Id);
+                        draft.Paper(DocumentKind.TransitCard)[FactField.Destination] = destination;
+                        draft.Paper(draft.ReasonPaper)[FactField.Destination] = destination;
+                        draft.Statement[FactField.Destination] = destination;
+                        draft.Statement[FactField.Landmark] = FactValue.Of(FactKind.Landmark, place.Landmark.Id);
+                        break;
+                    case TellKind.PapersDisagree:
+                        PlantDisagreement();
+                        break;
+                    case TellKind.NameSpelledTwoWays:
+                        DocumentKind misspelled = PickUnspoiled(draft.ReasonPaper, DocumentKind.TransitCard, DocumentKind.FreightWaybill, DocumentKind.MedicalSlip);
+                        draft.Paper(misspelled)[FactField.Name] = Misspell(draft.Passport[FactField.Name], world.People);
+                        break;
+                    case TellKind.MissingDocument:
+                        draft.RemovePaper(needsSlip
+                            ? PickUnspoiled(DocumentKind.TransitCard, DocumentKind.FreightWaybill, DocumentKind.MedicalSlip)
+                            : PickUnspoiled(DocumentKind.TransitCard, DocumentKind.FreightWaybill));
+                        break;
+                }
+            }
+
+            void PlantExpired()
+            {
+                if (needsSlip && random.Range(0, 2) == 0)
+                {
+                    draft.Paper(DocumentKind.MedicalSlip)[FactField.Expires] = FactValue.Of(FactKind.Date, today - random.Range(1, Calendar.DaysPerMonth));
+                    spoiled.Add(DocumentKind.MedicalSlip);
+                    return;
+                }
+
+                int expired = today - region.GraceDays - random.Range(1, LongestExpired + 1);
+                int issued;
+                do
+                {
+                    issued = expired - random.Range(Calendar.DaysPerYear, OldestSpoiled + 1);
+                }
+                while (Calendar.WeekdayOf(issued) == region.ClosedWeekday);
+
+                draft.Passport[FactField.Issued] = FactValue.Of(FactKind.Date, issued);
+                draft.Passport[FactField.Expires] = FactValue.Of(FactKind.Date, expired);
+            }
+
+            void PlantDisagreement()
+            {
+                DocumentKind wrong = random.Range(0, 2) == 0 ? DocumentKind.TransitCard : draft.ReasonPaper;
+                spoiled.Add(DocumentKind.TransitCard);
+                spoiled.Add(draft.ReasonPaper);
+                DetailSheet sheet = draft.Paper(wrong);
+
+                // Someone bound for a place off the line already has trouble with that.
+                List<Place> stops = CaseBuilder.PlacesOf(world, onLine: true);
+                Place? to = stops.Find(s => s.Term.Id == sheet[FactField.Destination].Text);
+                if (to != null && random.Range(0, 2) == 0)
+                {
+                    sheet[FactField.Destination] = FactValue.Of(FactKind.Place, PickOther(stops, to, random).Term.Id);
+                }
+                else
+                {
+                    sheet[FactField.StayDays] = FactValue.Of(FactKind.Days, sheet[FactField.StayDays].Number + random.Range(2, LongestStayError + 1));
+                }
+            }
+
+            DocumentKind PickUnspoiled(params DocumentKind[] kinds)
+            {
+                var left = new List<DocumentKind>();
+                foreach (DocumentKind kind in kinds)
+                {
+                    if (draft.Has(kind) && !spoiled.Contains(kind))
+                    {
+                        left.Add(kind);
+                    }
+                }
+
+                DocumentKind picked = random.Pick(left);
+                spoiled.Add(picked);
+                return picked;
+            }
+        }
+
+        /// <summary>Any entry but this one.</summary>
+        public static T PickOther<T>(IReadOnlyList<T> list, T not, RandomStream random)
+            where T : class
+        {
+            var others = new List<T>(list);
+            others.Remove(not);
+            return random.Pick(others);
+        }
+
+        private static Region RegionOf(CaseDraft draft, WorldDefinition world)
+        {
+            foreach (Region region in world.Regions)
+            {
+                if (region.Term.Id == draft.Passport[FactField.Region].Text)
+                {
+                    return region;
+                }
+            }
+
+            throw new KeyNotFoundException("The passport is from a region that does not exist.");
+        }
+
+        private static FactValue Misspell(FactValue name, PeopleDefinition people)
+        {
+            foreach (FamilyName family in people.FamilyNames)
+            {
+                if (name.Text.EndsWith(" " + family.Name, System.StringComparison.Ordinal))
+                {
+                    return FactValue.Of(FactKind.Name, name.Text.Substring(0, name.Text.Length - family.Name.Length) + family.Slip);
+                }
+            }
+
+            throw new KeyNotFoundException("Nobody is called " + name.Text + ".");
+        }
+    }
+}

@@ -25,6 +25,8 @@ namespace Halt.Cli
         private const int LabelWidth = 5;
 
         private readonly WorldDefinition _world;
+        private int _shownPerson;
+        private int _shownFacts;
 
         public DeskConsole(WorldDefinition world)
         {
@@ -84,13 +86,17 @@ namespace Halt.Cli
 
         public void ShowRulebook(Observation now)
         {
-            IReadOnlyList<Fact> lines = now.Desk.Rulebook;
-            for (int i = 0; i < lines.Count; i++)
+            // One line for each region, each town and each kind of rule.
+            foreach (IGrouping<string, Fact> group in now.Desk.Rulebook.GroupBy(TopicOf))
             {
-                Console.WriteLine("  " + ("r" + i).PadRight(LabelWidth) + Describe(lines[i]));
+                Console.WriteLine("  " + group.Key + ": " + string.Join(", ", group.Select(line => Lower(DescribeLine(line)) + " (r" + line.Ref.Index + ")")));
             }
         }
 
+        /// <summary>Shows the whole passenger again at the next chance.</summary>
+        public void LookAgain() => _shownPerson = 0;
+
+        /// <summary>Someone new is shown in full, later only what came up since.</summary>
         public void Show(Observation now)
         {
             PassengerView? person = now.Desk.Passenger;
@@ -111,7 +117,7 @@ namespace Halt.Cli
         public string? Describe(GameEvent gameEvent) => gameEvent switch
         {
             PassengerCalled called => "Passenger " + called.Number + " steps up. " + Paid(called),
-            BagWeighed weighed => "The scale shows " + Value(weighed.Weight.Value) + ". " + Paid(weighed),
+            BagWeighed weighed => "The bag is on the scale. " + Paid(weighed),
             BagOpened opened => "The bag is open. In it: " + Names(opened.Found) + ". " + Paid(opened),
             XRayTaken plate => "The plate is ready. " + string.Join(" ", plate.Shadows.Select(s => Describe(s) + ".")) + " " + Paid(plate),
             BagWasCut cut => "The pry bar goes in. Behind it: " + Names(cut.Found) + ". " + Paid(cut),
@@ -135,13 +141,20 @@ namespace Halt.Cli
 
         private void ShowPassenger(PassengerView person)
         {
+            int first = person.PersonId == _shownPerson ? _shownFacts : 0;
+            _shownPerson = person.PersonId;
+            _shownFacts = person.Facts.Count;
             FactRef? last = null;
-            for (int i = 0; i < person.Facts.Count; i++)
+            for (int i = first; i < person.Facts.Count; i++)
             {
                 Fact fact = person.Facts[i];
                 if (last == null || last.Value.Source != fact.Ref.Source || (fact.Ref.Source == FactSource.Document && last.Value.Index != fact.Ref.Index))
                 {
                     Console.WriteLine(" " + Heading(person, fact.Ref));
+                    if (fact.Ref.Source == FactSource.Plate)
+                    {
+                        ShowPlaces(person.Plate!);
+                    }
                 }
 
                 last = fact.Ref;
@@ -155,6 +168,64 @@ namespace Halt.Cli
             }
         }
 
+        private static void ShowPlaces(PlateView plate)
+        {
+            for (int i = 0; i < plate.Places.Count; i++)
+            {
+                VoxelBox place = plate.Places[i];
+                Console.WriteLine("  " + plate.Shadows[i].Subject.Replace('_', ' ') + " lies at x " + place.LowX + " to " + place.HighX +
+                    ", y " + place.LowY + " to " + place.HighY + ", z " + place.LowZ + " to " + place.HighZ);
+                if (plate.Shadows[i].Value.Number > 0)
+                {
+                    DrawPlace(plate.Image, place);
+                }
+            }
+        }
+
+        /// <summary>The place as it looks from the front. The numbers at the left are heights, for typing a cut.</summary>
+        private static void DrawPlace(XRayPlate image, VoxelBox place)
+        {
+            const int StepX = 2;
+            const int StepY = 3;
+            for (int y = place.HighY - 1; y >= place.LowY; y -= StepY)
+            {
+                IEnumerable<char> row = Enumerable.Range(place.LowX, place.HighX - place.LowX).Where(x => (x - place.LowX) % StepX == 0)
+                    .Select(x => image.Density(x, y, place.LowZ, place.HighZ) > 0 ? '#' : '.');
+                Console.WriteLine("    " + y.ToString(CultureInfo.InvariantCulture).PadLeft(3) + " " + string.Concat(row));
+            }
+
+            Console.WriteLine("        from x " + place.LowX + " in steps of " + StepX);
+        }
+
+        private string TopicOf(Fact line) =>
+            line.Subject.Length > 0 ? _world.NameOf(line.Subject)
+            : line.Ref.Field == FactField.Stop ? Value(line.Value)
+            : line.Ref.Field >= FactField.StampForPapers ? "Stamps, the strictest one counts"
+            : line.Ref.Field is FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument ? Words(line.Ref.Field.ToString())
+            : "General";
+
+        private string DescribeLine(Fact line) => line.Ref.Field switch
+        {
+            FactField.Stop => "a stop on this line",
+            FactField.SerialMultiple => "serial digits add up to a multiple of " + Value(line.Value),
+            FactField.GraceDays => "passports stay good for " + Value(line.Value) + " after their date",
+            FactField.FreeToChange => "the " + Lower(Value(line.Value)) + " may differ from the photo",
+            FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument => Value(line.Value),
+            FactField.WeightAllowance or FactField.LeanAllowance or FactField.HeightAllowance => Words(line.Ref.Field.ToString()) + " up to " + Value(line.Value),
+            FactField.StampForPapers => "faulty papers " + Value(line.Value),
+            FactField.PapersToBackAStory => "a story is true when at least " + Value(line.Value) + " paper backs it",
+            FactField.StampForStory => "a false story " + Value(line.Value),
+            FactField.StampForIdentity => "a photo of somebody else " + Value(line.Value),
+            FactField.StampForHiding => "anything hidden, and weight nobody can explain " + Value(line.Value),
+            FactField.StampForClassA => "class A goods " + Value(line.Value),
+            FactField.StampForClassB => "class B goods " + Value(line.Value),
+            _ => Words(line.Ref.Field.ToString()) + " " + Value(line.Value),
+        };
+
+        private static string Lower(string text) => text.Length > 1 && char.IsLower(text[1]) && !text.StartsWith("Bottled", StringComparison.Ordinal)
+            ? char.ToLowerInvariant(text[0]) + text.Substring(1)
+            : text;
+
         private static string Heading(PassengerView person, FactRef reference) => reference.Source switch
         {
             FactSource.Document => Words(person.Documents[reference.Index].Kind.ToString()),
@@ -166,11 +237,15 @@ namespace Halt.Cli
             result.Name + ", " + Words(result.Type.ToString()).ToLowerInvariant() + ": " + (result.Verdict?.ToString() ?? "not checked") + " was " +
             (result.WasRight ? "right" : "wrong, " + result.RightVerdict + " was right") + ". Earned: " +
             (result.Flaps.Count == 0 ? "nothing" : string.Join(", ", result.Flaps)) + "." +
-            string.Concat(result.Tells.Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
+            string.Concat(result.Tells.GroupBy(t => t.Kind).Select(g => g.FirstOrDefault(t => t.WasFound) ?? g.First()).Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
                 Describe(t.Fact) + (t.Against.Count == 0 ? "" : " against " + Describe(t.Against[0]))));
 
         private string Describe(Fact fact) =>
-            Words(fact.Ref.Field.ToString()) + (fact.Subject.Length == 0 ? "" : " of " + SubjectOf(fact)) + ": " + Value(fact.Value);
+            (fact.Ref.Source == FactSource.Scale && fact.Ref.Index == 1 ? "Expected " + Lower(Words(fact.Ref.Field.ToString())) : Words(fact.Ref.Field.ToString())) +
+            (fact.Subject.Length == 0 ? "" : " of " + SubjectOf(fact)) + ": " + Value(fact.Value) +
+            (fact.Ref.Field == FactField.Serial ? " (digits add up to " + DigitSum(fact.Value.Number) + ")" : "");
+
+        private static int DigitSum(int number) => number.ToString(CultureInfo.InvariantCulture).Sum(c => c - '0');
 
         private string SubjectOf(Fact fact) => fact.Ref.Source == FactSource.Rulebook ? _world.NameOf(fact.Subject) : fact.Subject.Replace('_', ' ');
 
@@ -185,6 +260,10 @@ namespace Halt.Cli
             FactKind.Height => value.Number + " cm",
             FactKind.Number => value.Number.ToString(CultureInfo.InvariantCulture),
             FactKind.Name => value.Text,
+            FactKind.SideLean => value.Number == 0 ? "level" : Math.Abs(value.Number) + " g to the " + (value.Number > 0 ? "right" : "left"),
+            FactKind.DepthLean => value.Number == 0 ? "level" : Math.Abs(value.Number) + " g to the " + (value.Number > 0 ? "back" : "front"),
+            FactKind.Field => Words(((FactField)value.Number).ToString()),
+            FactKind.Verdict => ((Verdict)value.Number).ToString(),
             FactKind.Document => Words(((DocumentKind)value.Number).ToString()),
             FactKind.Reply => (Reply)value.Number switch
             {

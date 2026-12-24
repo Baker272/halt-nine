@@ -24,6 +24,8 @@ Suit.Coin 5
 Suit.Soot 6
 RollPurpose.CaseSeed 201
 RollPurpose.VerdictFlaps 202
+RollPurpose.PassengerTypes 203
+RollPurpose.Bulletin 204
 RollPurpose.BoardLever 301
 RollPurpose.BoardReflip 302
 RollPurpose.SealOffer 303
@@ -64,6 +66,7 @@ TellKind.PapersDisagree 9
 TellKind.WeightMismatch 20
 TellKind.SomethingHidden 21
 TellKind.ForbiddenGoods 22
+TellKind.LeanMismatch 23
 TellKind.WrongStay 40
 TellKind.WrongLandmark 41
 TellKind.WrongOrigin 42
@@ -102,6 +105,8 @@ FactField.Goods 15
 FactField.Shadow 16
 FactField.Reply 17
 FactField.Landmark 18
+FactField.SideLean 19
+FactField.DepthLean 20
 FactField.Today 40
 FactField.ClosedOn 41
 FactField.SerialMultiple 42
@@ -110,6 +115,17 @@ FactField.WeightAllowance 44
 FactField.RequiredDocument 45
 FactField.ForbiddenClassA 46
 FactField.ForbiddenClassB 47
+FactField.LeanAllowance 48
+FactField.GraceDays 49
+FactField.HeightAllowance 50
+FactField.FreeToChange 51
+FactField.StampForPapers 52
+FactField.StampForStory 53
+FactField.StampForIdentity 54
+FactField.StampForHiding 55
+FactField.StampForClassA 56
+FactField.StampForClassB 57
+FactField.PapersToBackAStory 58
 FactKind.Date 1
 FactKind.Weekday 2
 FactKind.Weight 3
@@ -119,6 +135,10 @@ FactKind.Height 6
 FactKind.Name 7
 FactKind.Document 8
 FactKind.Reply 9
+FactKind.SideLean 10
+FactKind.DepthLean 11
+FactKind.Field 12
+FactKind.Verdict 13
 FactKind.Region 20
 FactKind.SealShape 21
 FactKind.Place 22
