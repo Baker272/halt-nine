@@ -25,6 +25,7 @@ namespace Halt.Cli
             "halt variety-report [<runs>]    print how often each tell appears and how many cases look alike\n" +
             "halt case-report [<cases>]      let the solver judge passengers and list every case that is not fair\n" +
             "halt first-days [<days>]        let the solver judge the first days of first runs in the same way\n" +
+            "halt tally-report [<runs>]      show what the conductor's tally and the pay for a stamp do to different players\n" +
             "halt check-content              load all content and list every mistake\n" +
             "halt pack-content <file>        write all content into one file for the Unity build\n";
 
@@ -32,6 +33,8 @@ namespace Halt.Cli
         private const int DefaultReportRuns = 200;
         private const int DefaultReportCases = 10_000;
         private const int DefaultFirstDays = 1_000;
+        private const int DefaultTallyRuns = 200;
+        private const int FirstDaysPerRun = 5;
 
         private static int Main(string[] args)
         {
@@ -63,6 +66,10 @@ namespace Halt.Cli
                         return CaseReport.PrintFirstDays(LoadContent().Rules, DefaultFirstDays) ? 0 : 1;
                     case "first-days" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int firstDays) && firstDays > 0:
                         return CaseReport.PrintFirstDays(LoadContent().Rules, firstDays) ? 0 : 1;
+                    case "tally-report" when args.Length == 1:
+                        return PrintTally(DefaultTallyRuns);
+                    case "tally-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int tallyRuns) && tallyRuns > 0:
+                        return PrintTally(tallyRuns);
                     case "check-content":
                         return CheckContent();
                     case "pack-content" when args.Length == 2:
@@ -78,6 +85,18 @@ namespace Halt.Cli
                 Console.Error.WriteLine(e.Problems.Count + " mistakes in content.");
                 return 1;
             }
+        }
+
+        /// <summary>Whole runs first, and then as many first days of first runs times <see cref="FirstDaysPerRun"/>.</summary>
+        private static int PrintTally(int runs)
+        {
+            GameRules rules = LoadContent().Rules;
+            Halt.Bots.Solver.TrainTally.StandInRules = rules;
+            Console.WriteLine("## Whole runs\n");
+            TallyReport.Print(rules, runs, isFirstDay: false);
+            Console.WriteLine("## The first day of first runs\n");
+            TallyReport.Print(rules, runs * FirstDaysPerRun, isFirstDay: true);
+            return 0;
         }
 
         private static int Play(string[] args)

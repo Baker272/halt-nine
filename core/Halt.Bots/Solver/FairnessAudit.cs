@@ -67,6 +67,15 @@ namespace Halt.Bots.Solver
             }).ToList();
         }
 
+        /// <summary>Lets one player work the first days of many runs, one per seed from 0, and gives back its cases run by run.</summary>
+        public static IReadOnlyList<IReadOnlyList<SolvedCase>> PlayRuns(GameRules rules, int runs, int days, RunOptions options, IDeskPlayer player) =>
+            Enumerable.Range(0, runs).AsParallel().AsOrdered().Select(seed =>
+            {
+                var solved = new List<SolvedCase>();
+                PlayDays(Simulation.StartRun((ulong)seed, rules, options), days, run => solved.AddRange(player.PlayTrain(run)));
+                return (IReadOnlyList<SolvedCase>)solved;
+            }).ToList();
+
         /// <summary>True when the game accepts these facts as proof of that tell.</summary>
         public static bool Proves(Finding finding, Tell tell)
         {
@@ -124,7 +133,7 @@ namespace Halt.Bots.Solver
         }
 
         /// <summary>Plays that many days of a new run and hands it over each morning when the train stands at the platform.</summary>
-        private static void PlayDays(Simulation run, int days, Action<Simulation> playTrain)
+        internal static void PlayDays(Simulation run, int days, Action<Simulation> playTrain)
         {
             for (int day = 1; day <= days; day++)
             {

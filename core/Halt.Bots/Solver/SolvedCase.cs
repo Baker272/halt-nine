@@ -7,12 +7,13 @@ namespace Halt.Bots.Solver
     /// <summary>What the solver did with one passenger, next to how the game ended the case.</summary>
     public sealed class SolvedCase
     {
-        internal SolvedCase(int day, string bagModelId, IReadOnlyList<Finding> findings, IReadOnlyList<Finding> cited, int spent, Verdict stamp, CaseResult result, BagReading? bag)
+        internal SolvedCase(int day, string bagModelId, IReadOnlyList<Finding> findings, IReadOnlyList<Finding> cited, int checks, int spent, Verdict stamp, CaseResult result, BagReading? bag)
         {
             Day = day;
             BagModelId = bagModelId;
             Findings = findings;
             Cited = cited;
+            Checks = checks;
             Spent = spent;
             Stamp = stamp;
             Result = result;
@@ -27,6 +28,9 @@ namespace Halt.Bots.Solver
         public IReadOnlyList<Finding> Findings { get; }
 
         public IReadOnlyList<Finding> Cited { get; }
+
+        /// <summary>How many of papers, bag and story it looked at, 0 to 3.</summary>
+        public int Checks { get; }
 
         /// <summary>Pressure, with the call.</summary>
         public int Spent { get; }

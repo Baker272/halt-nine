@@ -1,0 +1,112 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Halt.Bots.Board;
+using Halt.Bots.Solver;
+using Halt.Core;
+using Halt.Core.Board;
+using Halt.Core.Commands;
+using Halt.Core.Desk;
+using Halt.Core.Flow;
+using Halt.Core.Rules;
+
+namespace Halt.Cli
+{
+    /// <summary>Prints what the conductor's tally and the pay for a stamp do to different players, as Markdown.</summary>
+    internal static class TallyReport
+    {
+        private const int Lessons = 4;
+        private const int DutyDays = 3;
+
+        /// <param name="rules">The rules to play by.</param>
+        /// <param name="runs">Desks of whole runs. The Duties are played this many times too.</param>
+        /// <param name="isFirstDay">Plays only the first day of first runs, with its own cast.</param>
+        public static void Print(GameRules rules, int runs, bool isFirstDay)
+        {
+            var options = new RunOptions(isFirstDay);
+            int days = isFirstDay ? 1 : RunLayout.Days;
+            var catalogue = new Catalogue(rules);
+            (string Name, IDeskPlayer Player)[] players =
+            {
+                ("Solver without the tally", new CaseSolver(catalogue, Care.Sensible)),
+                ("Solver that skips what is at zero", new CaseSolver(catalogue, Care.WithTally)),
+                ("The same, one claim a passenger", new CaseSolver(catalogue, Care.WithTally, mostCitations: 1)),
+                ("The same, no claims", new CaseSolver(catalogue, Care.WithTally, mostCitations: 0)),
+                ("Reads papers and story, guesses the bag", Taught(Hints.Papers)),
+                ("The same with the tally", Taught(Hints.Papers | Hints.Tally)),
+                ("Looks at nothing", Taught(Hints.None)),
+                ("The same with the tally", Taught(Hints.Tally)),
+            };
+            PrintDesk();
+            PrintDuties();
+
+            Guesser Taught(Hints hints) => Guesser.Taught(rules, runs * Lessons, days, options, hints);
+
+            void PrintDesk()
+            {
+                Console.WriteLine("| At the desk | Cases | Wrong stamps | Checks for each passenger | Pressure for each passenger | Evidence a day | Its value | Beside the solver | Soot a day |");
+                Console.WriteLine("|---|---|---|---|---|---|---|---|---|");
+                double solver = 0;
+                foreach ((string name, IDeskPlayer player) in players)
+                {
+                    List<SolvedCase> played = FairnessAudit.PlayRuns(rules, runs, days, options, player).SelectMany(r => r).ToList();
+                    List<Flap> flaps = played.SelectMany(c => c.Result.Flaps).ToList();
+                    double evidence = PerDay(flaps.Count(f => f.Suit != Suit.Soot));
+                    solver = solver == 0 ? evidence : solver;
+                    Console.WriteLine("| " + string.Join(" | ", name, played.Count, Text(100.0 * played.Count(c => !c.Result.WasRight) / played.Count) + "%",
+                        Text(played.Average(c => c.Checks)), Text(played.Average(c => c.Spent)), Text(evidence), Text(PerDay(flaps.Sum(f => f.Value))),
+                        Text(100 * evidence / solver) + "%", Text(PerDay(flaps.Count(f => f.Suit == Suit.Soot)))) + " |");
+                }
+
+                Console.WriteLine();
+
+                double PerDay(int all) => (double)all / (runs * days);
+            }
+
+            void PrintDuties()
+            {
+                int duties = Math.Min(days, DutyDays);
+                Console.WriteLine("Share of days on which the Duty is met, in " + runs + " runs without a seal. Each is good to about " +
+                    Text(100 / Math.Sqrt(runs)) + " points either way.");
+                Console.WriteLine();
+                Console.WriteLine("| At the desk | At the Board | " + string.Join(" | ", Enumerable.Range(1, duties).Select(d => "Day " + d)) + " |");
+                Console.WriteLine("|---|---|" + string.Concat(Enumerable.Repeat("---|", duties)));
+                foreach ((string name, IDeskPlayer player) in players)
+                {
+                    foreach (bool isCasual in new[] { true, false })
+                    {
+                        List<bool[]> met = Enumerable.Range(0, runs).AsParallel().Select(seed => PlayDuties((ulong)seed, player, isCasual, duties)).ToList();
+                        Console.WriteLine("| " + name + " | " + (isCasual ? "Casual" : "Careful") + " | " +
+                            string.Join(" | ", Enumerable.Range(0, duties).Select(d => Text(100.0 * met.Count(m => m[d]) / runs) + "%")) + " |");
+                    }
+                }
+
+                Console.WriteLine();
+            }
+
+            // Real days in a row, so that Soot and Evidence that was not used come along.
+            bool[] PlayDuties(ulong seed, IDeskPlayer player, bool isCasual, int duties)
+            {
+                Simulation run = Simulation.StartRun(seed, rules, options);
+                BoardBot bot = isCasual ? new CasualBot(seed) : (BoardBot)new CarefulBot(seed, rules);
+                var met = new bool[duties];
+                for (int day = 0; day < duties; day++)
+                {
+                    run.Execute(new OpenPlatform());
+                    player.PlayTrain(run);
+                    run.Execute(new SendTrain());
+                    bot.Play(run);
+                    met[day] = run.Observe().Board.DutyMet;
+                    run.Execute(new LeaveBoard());
+                    run.Execute(new EndDay());
+                }
+
+                return met;
+            }
+        }
+
+        private static string Text(double number) => number.ToString("0.0", CultureInfo.InvariantCulture);
+    }
+}
