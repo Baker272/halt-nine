@@ -25,7 +25,7 @@ Checked by the Mac thread on 2026-12-24.
 | Unity licence | Works, with one "access token unavailable" warning in the logs |
 | Unity command line tool | 1.4.0 |
 | Blender | 5.3.1 |
-| Phone over adb | None answered |
+| Phone over adb | The Fold answers. The signed APK installs and runs |
 
 ## Unity 6000.7 facts from the manual
 

@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rig",
+  "description": "Models joined into one thing that can move. Written by assets-src/build.py",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "parts"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rig\\.[a-z0-9_]+$"
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "prefixItems": [
+        {
+          "type": "object",
+          "description": "The root",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "model"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model": {
+              "type": "string",
+              "pattern": "^model\\.[a-z0-9_]+$"
+            }
+          }
+        }
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "model",
+          "parent",
+          "joint",
+          "pivot"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^model\\.[a-z0-9_]+$"
+          },
+          "parent": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of a part further up"
+          },
+          "joint": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "description": "In the parent's voxels"
+          },
+          "pivot": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "description": "The same point in the part's own voxels"
+          },
+          "turns": {
+            "type": "object",
+            "description": "Lowest and highest angle in degrees around the pivot. A missing axis does not turn. Signs are in docs/CORE.md",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": -360,
+                  "maximum": 360
+                }
+              },
+              "y": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": -360,
+                  "maximum": 360
+                }
+              },
+              "z": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": -360,
+                  "maximum": 360
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

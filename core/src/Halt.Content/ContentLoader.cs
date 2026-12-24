@@ -23,8 +23,10 @@ namespace Halt.Content
         private const string StringsPath = "strings/en.json";
         private const string SealsFolder = "seals/";
         private const string ModelsFolder = "models/";
+        private const string RigsFolder = "rigs/";
         private const string ModelIdPrefix = "model.";
         private const string SealIdPrefix = "seal.";
+        private const string RigIdPrefix = "rig.";
         private const string JsonEnding = ".json";
         private const string VoxEnding = ".vox";
 
@@ -41,6 +43,7 @@ namespace Halt.Content
             Dictionary<string, string>? strings = null;
             var seals = new List<SealDefinition>();
             var models = new List<ModelDefinition>();
+            var rigSources = new List<(string Path, JsonValue Root)>();
             foreach (string path in paths)
             {
                 if (path.EndsWith(VoxEnding, StringComparison.Ordinal))
@@ -84,12 +87,17 @@ namespace Halt.Content
                         models.Add(model);
                     }
                 }
+                else if (path.StartsWith(RigsFolder, StringComparison.Ordinal))
+                {
+                    rigSources.Add((path, root));
+                }
                 else
                 {
                     problems.Add(path + ":1: Nothing loads this file. Check the folder name.");
                 }
             }
 
+            List<RigDefinition> rigs = ReadRigs(rigSources, models, problems);
             RequireFile(DeskRulesPath, files, problems);
             RequireFile(BoardRulesPath, files, problems);
             RequireFile(MaterialsPath, files, problems);
@@ -99,7 +107,7 @@ namespace Halt.Content
                 throw new ContentException(problems);
             }
 
-            return new GameContent(new GameRules(desk, board, materials, models, seals, HashRules(paths, files)), strings);
+            return new GameContent(new GameRules(desk, board, materials, models, seals, HashRules(paths, files)), rigs, strings);
         }
 
         private static JsonValue? Parse(string path, string text, List<string> problems)
@@ -177,16 +185,35 @@ namespace Halt.Content
             return new SealDefinition(id, name, text, price, rarity, effects, unlock, tested);
         }
 
+        /// <summary>Rigs name models, so they are read when all models are known.</summary>
+        private static List<RigDefinition> ReadRigs(
+            List<(string Path, JsonValue Root)> sources, List<ModelDefinition> models, List<string> problems)
+        {
+            var modelsById = new Dictionary<string, ModelDefinition>();
+            foreach (ModelDefinition model in models)
+            {
+                modelsById[model.Id] = model;
+            }
+
+            var rigs = new List<RigDefinition>();
+            foreach ((string path, JsonValue root) in sources)
+            {
+                rigs.Add(RigReader.Read(new ObjectReader(root, path, problems), IdFor(path, RigsFolder, RigIdPrefix), modelsById));
+            }
+
+            return rigs;
+        }
+
         private static string IdFor(string path, string folder, string prefix) =>
             prefix + path.Substring(folder.Length, path.Length - folder.Length - JsonEnding.Length);
 
-        /// <summary>Covers everything except interface text, which cannot change a run.</summary>
+        /// <summary>Covers everything except interface text and rigs, which cannot change a run.</summary>
         private static ulong HashRules(List<string> sortedPaths, IReadOnlyDictionary<string, byte[]> files)
         {
             var writer = new StateWriter();
             foreach (string path in sortedPaths)
             {
-                if (path == StringsPath)
+                if (path == StringsPath || path.StartsWith(RigsFolder, StringComparison.Ordinal))
                 {
                     continue;
                 }
