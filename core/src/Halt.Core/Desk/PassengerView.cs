@@ -21,13 +21,7 @@ namespace Halt.Core.Desk
             HatId = person.FaceValue(FactField.Hat);
             ScarId = person.FaceValue(FactField.Scar);
             Facts = CaseFacts.Known(person, knowledge);
-            var documents = new List<DocumentView>();
-            for (int i = 0; i < person.Documents.Count; i++)
-            {
-                documents.Add(new DocumentView(i, person.Documents[i].Kind, FactsOf(FactSource.Document, i)));
-            }
-
-            Documents = documents;
+            Documents = DocumentView.AllOf(person.Documents, Facts);
             Face = FactsOf(FactSource.Face, 0);
             Statement = FactsOf(FactSource.Answer, 0);
             Bag = new BagView(person.Bag.ModelId, knowledge, bag, FactsFrom(FactSource.Bag));
@@ -92,7 +86,7 @@ namespace Halt.Core.Desk
 
         public IReadOnlyList<QuestionView> Questions { get; }
 
-        /// <summary>What the player claims so far, two at most.</summary>
+        /// <summary>What the player claims so far, <see cref="Cite.MostForOneCase"/> at most.</summary>
         public IReadOnlyList<Citation> Citations { get; }
 
         /// <summary>Null when the player does not know it.</summary>
@@ -153,6 +147,11 @@ namespace Halt.Core.Desk
         public DocumentKind Kind { get; }
 
         public IReadOnlyList<Fact> Facts { get; }
+
+        internal static IReadOnlyList<DocumentView> AllOf(IReadOnlyList<Document> documents, IReadOnlyList<Fact> facts) => documents
+            .Select((document, i) => new DocumentView(
+                i, document.Kind, facts.Where(f => f.Ref.Source == FactSource.Document && f.Ref.Index == i).ToArray()))
+            .ToArray();
     }
 
     /// <summary>

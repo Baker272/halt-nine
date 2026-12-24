@@ -150,6 +150,11 @@ namespace Halt.Cli
                     return true;
                 case DeskActionEvent action:
                     Console.WriteLine("  " + _text.Describe(action) + " " + Paid(action));
+                    if (action is PassengerCalled)
+                    {
+                        Console.WriteLine("  " + _text.Claims(now.Desk.Passenger!));
+                    }
+
                     return true;
                 case CitationsChanged _:
                 case TrainLeft _:

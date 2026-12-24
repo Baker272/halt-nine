@@ -12,8 +12,8 @@ using Halt.Core.State;
 namespace Halt.Core
 {
     /// <summary>
-    /// The whole game without a screen. Commands go in, events come out. The same seed, rules
-    /// and commands give the same state on every platform.
+    /// The whole game without a screen. Commands go in, events come out. The same seed, options,
+    /// rules and commands give the same state on every platform.
     /// </summary>
     public sealed class Simulation
     {
@@ -21,7 +21,7 @@ namespace Halt.Core
         /// Raise this whenever a code change makes the same commands lead to a different state.
         /// The replay check fails until it is raised.
         /// </summary>
-        public const int RulesVersion = 13;
+        public const int RulesVersion = 16;
 
         private readonly GameRules _rules;
         private readonly RunState _state;
@@ -33,9 +33,10 @@ namespace Halt.Core
             _rules = rules;
         }
 
-        public static Simulation StartRun(ulong seed, GameRules rules)
+        /// <param name="options">Null for a run like any other.</param>
+        public static Simulation StartRun(ulong seed, GameRules rules, RunOptions? options = null)
         {
-            RunState state = RunState.New(seed);
+            RunState state = RunState.New(seed, options);
             FlowArea.StartRun(state, rules);
             return new Simulation(state, rules);
         }

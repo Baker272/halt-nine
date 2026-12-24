@@ -19,6 +19,7 @@ namespace Halt.Core
         internal Observation(RunState state, GameRules rules)
         {
             Voice = state.Rolls.For(RollPurpose.Voice, 0, 0).Range(0, Voices);
+            Options = state.Options;
             Day = state.Flow.Day;
             Circuit = state.Flow.Circuit;
             Phase = state.Flow.Phase;
@@ -32,6 +33,9 @@ namespace Halt.Core
         /// It has a roll of its own, so it says nothing about the cases.
         /// </summary>
         public int Voice { get; }
+
+        /// <summary>What the run was told when it started.</summary>
+        public RunOptions Options { get; }
 
         public int Day { get; }
 

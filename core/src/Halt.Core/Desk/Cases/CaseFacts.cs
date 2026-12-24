@@ -55,8 +55,9 @@ namespace Halt.Core.Desk.Cases
             return facts;
         }
 
-        public static Fact Goods(PackedItem item) => new Fact(
-            new FactRef(FactSource.Bag, item.FactIndex, FactField.Goods), FactValue.Of(FactKind.Goods, item.GoodsId));
+        /// <param name="hidingPlace">Where it lies hidden. Only for the truth about a case, never for what the player is shown.</param>
+        public static Fact Goods(PackedItem item, string hidingPlace = "") => new Fact(
+            new FactRef(FactSource.Bag, item.FactIndex, FactField.Goods), FactValue.Of(FactKind.Goods, item.GoodsId), hidingPlace);
 
         /// <summary>
         /// How dark each hiding place is on a plate of this volume, empty ones included. This adds up

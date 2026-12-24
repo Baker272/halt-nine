@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "low": [-1.9, -0.23, -0.5],
+  "high": [2.1, 1.69, 0.32],
+  "counts": [51, 25, 11],
+  "lift": 0.02,
+  "layers": ["lamp", "still"],
+  "lamp": {"place": [0.0, 0.95, -0.45], "aim": [0.3, 0.12, 0.05], "cone": 58.0, "core": 8.0, "bulb": [0.63, 0.2, 0.155], "bulb_share": 0.11},
+  "inputs": "b55edfddafb1895f"
+}

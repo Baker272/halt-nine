@@ -26,6 +26,9 @@ namespace Halt.Core.Randomness
         /// <summary>Who talks in which manner. It changes only wording. It is the same for the whole run, so the day and the index are 0.</summary>
         Voice = 206,
 
+        /// <summary>The order of the cast on the first day of a first run. The index is 0.</summary>
+        FirstDayCast = 207,
+
         /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
         BoardLever = 301,
 

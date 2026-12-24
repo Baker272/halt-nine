@@ -39,9 +39,9 @@ namespace Halt.Core.Desk.Cases
             facts.AddRange(CaseFacts.OnTheScale(bag));
             facts.AddRange(CaseFacts.ExpectedOnTheScale(bag));
             facts.AddRange(CaseFacts.Shadows(bag.Interior, bag.Whole, rules.Materials));
-            foreach (PackedItem item in bag.Record.Items)
+            for (int i = 0; i < bag.Record.Items.Count; i++)
             {
-                facts.Add(CaseFacts.Goods(item));
+                facts.Add(CaseFacts.Goods(bag.Record.Items[i], bag.HidingPlaceOf(i)));
             }
 
             return new Inspection(papers, facts, rulebook);

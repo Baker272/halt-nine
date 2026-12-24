@@ -11,7 +11,7 @@ using Halt.Core.Voxels;
 namespace Halt.Core
 {
     /// <summary>
-    /// Plays one fixed run and compares the result with a known answer. The same check runs in
+    /// Plays one fixed run, with the cast of a first day and an ordinary day after it, and compares the result with a known answer. The same check runs in
     /// the cloud, on the Mac and on the phone, which is how we know that they agree.
     /// </summary>
     public static class ReplayCheck
@@ -20,7 +20,7 @@ namespace Halt.Core
         /// The state hash after the fixed run under <see cref="Simulation.RulesVersion"/>. When a
         /// change moves it, raise the rules version in the same commit. Never update it alone.
         /// </summary>
-        public const ulong ExpectedHash = 0x0553ff0cdf08b55aUL;
+        public const ulong ExpectedHash = 0xc1d93c331c47bb03UL;
 
         private const ulong Seed = 9;
 
@@ -32,7 +32,7 @@ namespace Halt.Core
         public static ulong Run()
         {
             GameRules rules = FixedRules.Create();
-            GameSession session = GameSession.Start(Seed, rules);
+            GameSession session = GameSession.Start(Seed, rules, new RunOptions(isFirstRun: true));
             session.Execute(new TakeSeal(0));
             session.Execute(new OpenPlatform());
             session.Execute(new CallNextPassenger());

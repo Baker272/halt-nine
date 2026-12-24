@@ -25,7 +25,7 @@ namespace Halt.Content
             XRayTaken _ => _table.Line("event.xray_taken"),
             BagWasCut e => _table.Line(e.Found.Count == 0 ? "event.bag_was_cut.nothing" : "event.bag_was_cut.found"),
             QuestionAnswered _ => _table.Line("event.question_answered"),
-            CitationsChanged e => _table.Line("event.citations_changed", new Slot("number", e.Citations.Count)),
+            CitationsChanged e => Claims(e.Citations.Count),
             PassengerStamped e => Headline(e.Result),
             TrainLeft e => Counted("event.train_left", e.Unprocessed.Count),
             BoardOpened e => _table.Line("event.board_opened", new Slot("duty", e.Duty)),
@@ -45,6 +45,9 @@ namespace Halt.Content
             EvidenceArchived e => Counted("event.evidence_archived", e.Count),
             _ => throw new ArgumentException("There is no text for " + happened.GetType().Name + ".", nameof(happened)),
         };
+
+        /// <summary>How many claims this case has and how many it has room for. Show it from the moment somebody steps up.</summary>
+        public TextLine Claims(PassengerView person) => Claims(person.Citations.Count);
 
         /// <summary>What one step of the count-up adds.</summary>
         public TextLine Describe(ScoreStep step)
@@ -70,6 +73,9 @@ namespace Halt.Content
         /// <summary>The numbers after a step, such as "25 x 4 = 100". Multipliers only change the last one.</summary>
         public string Maths(ScoreStep step) => _table.Text(
             "step.maths", new Slot("proof", step.ProofAfter), new Slot("weight", step.WeightAfter), new Slot("total", step.TotalAfter.Value));
+
+        private TextLine Claims(int number) =>
+            _table.Line("event.citations_changed", new Slot("number", number), new Slot("most", Cite.MostForOneCase));
 
         private TextLine Counted(string key, int number) => _table.Line(_table.FormFor(key, number), new Slot("number", number));
 
