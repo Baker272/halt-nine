@@ -1,0 +1,42 @@
+{
+  "suit.paper": "Paper",
+  "suit.goods": "Goods",
+  "suit.body": "Body",
+  "suit.word": "Word",
+  "suit.coin": "Coin",
+  "suit.soot": "Soot",
+
+  "pattern.trio": "Trio",
+  "pattern.quad": "Quad",
+  "pattern.through_line": "Through Line",
+  "pattern.stack": "Stack",
+  "pattern.slant": "Slant",
+  "pattern.clean_sheet": "Clean Sheet",
+  "pattern.crossing": "Crossing",
+
+  "flap.value": "{suit} {number}",
+
+  "step.pattern": "{pattern}: +{proof} Proof, +{weight} Weight.",
+  "step.flap": "A flap in the {pattern}: +{proof} Proof.",
+  "step.highest_flap": "No pattern. The highest flap counts alone: {total}.",
+  "step.seal.proof": "{seal}: +{proof} Proof.",
+  "step.seal.weight": "{seal}: +{weight} Weight.",
+  "step.seal.both": "{seal}: +{proof} Proof, +{weight} Weight.",
+  "step.multiplier": "{seal}: x{factor}.",
+  "step.maths": "{proof} x {weight} = {total}",
+
+  "event.board_opened": "The Board opens. The Duty is {duty}.",
+  "event.evidence_pinned": "{flap} is pinned in row {row}, column {column}.",
+  "event.evidence_unpinned": "Row {row}, column {column} is free again.",
+  "event.flaps_flipped.one": "{number} flap turns over.",
+  "event.flaps_flipped.many": "{number} flaps turn over.",
+  "event.lock_changed.locked": "Row {row}, column {column} is locked.",
+  "event.lock_changed.free": "Row {row}, column {column} is unlocked.",
+  "event.pull_scored": "Pull {pull} scores {score}. That makes {total} of {duty}.",
+  "event.board_closed.met": "The Duty is met.",
+  "event.board_closed.missed": "The Duty was not met.",
+  "event.evidence_filed": "{flap} joins your pool for good.",
+  "event.seal_taken": "{seal} goes onto your rack.",
+  "event.evidence_archived.one": "{number} unused Evidence flap goes to the archive.",
+  "event.evidence_archived.many": "{number} unused Evidence flaps go to the archive."
+}

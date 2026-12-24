@@ -50,7 +50,7 @@ namespace Halt.Tests
         public void Every_mistake_is_listed_at_once()
         {
             Dictionary<string, byte[]> files = RealFiles();
-            files.Remove("strings/en.json");
+            files.Remove("strings/en/interface.json");
             files["rules/desk.json"] = Bytes(Encoding.UTF8.GetString(files["rules/desk.json"]).Replace("coin_value", "coins"));
             files["other/thing.json"] = Bytes("{}");
             var e = Assert.Throws<ContentException>(() => ContentLoader.Load(files));
@@ -83,7 +83,7 @@ namespace Halt.Tests
             Dictionary<string, byte[]> files = RealFiles();
             ulong original = ContentLoader.Load(files).Rules.ContentHash;
 
-            files["strings/en.json"] = Bytes("{ \"a\": \"b\" }");
+            files["strings/en/interface.json"] = Bytes("{ \"a\": \"b\" }");
             Assert.Equal(original, ContentLoader.Load(files).Rules.ContentHash);
 
             files["rules/desk.json"] = Bytes(Encoding.UTF8.GetString(files["rules/desk.json"]).Replace("11", "12"));
@@ -101,7 +101,7 @@ namespace Halt.Tests
         public void Text_escapes_are_read() =>
             Assert.Equal("a\"\\\n\u00e9", ContentLoader.Load(new Dictionary<string, byte[]>(RealFiles())
             {
-                ["strings/en.json"] = Bytes("{ \"k\": \"a\\\"\\\\\\n\\u00e9\" }"),
+                ["strings/en/interface.json"] = Bytes("{ \"k\": \"a\\\"\\\\\\n\\u00e9\" }"),
             }).Strings["k"]);
 
         [Theory]
