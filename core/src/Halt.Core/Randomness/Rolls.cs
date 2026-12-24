@@ -8,8 +8,11 @@ namespace Halt.Core.Randomness
     /// </summary>
     public enum RollPurpose
     {
-        /// <summary>The case seed of each passenger. The index is their place on the train.</summary>
+        /// <summary>Everything about one person. The index is their id in the run times 100, plus the try.</summary>
         CaseSeed = 201,
+
+        /// <summary>The flaps for one verdict. The index is the person's id in the run.</summary>
+        VerdictFlaps = 202,
 
         /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
         BoardLever = 301,

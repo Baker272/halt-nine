@@ -33,6 +33,7 @@ namespace Halt.Core.Modifiers
         internal static (long Lowest, long Highest) RangeOf(QueryKind kind) => kind switch
         {
             QueryKind.TrainPressure => (0, MostPressure),
+            QueryKind.DeskCost => (0, MostPressure),
             QueryKind.Duty => (1, Score.Ceiling),
             QueryKind.PullsPerTrain => (1, MostPulls),
             QueryKind.ReflipsPerPull => (0, MostReflips),

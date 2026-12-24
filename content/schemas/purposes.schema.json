@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reasons to travel",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "purposes"
+  ],
+  "properties": {
+    "purposes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "work"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^purpose\\."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "work": {
+            "type": "boolean",
+            "description": "Workers carry a work order, everyone else a letter of invitation"
+          }
+        }
+      }
+    }
+  }
+}

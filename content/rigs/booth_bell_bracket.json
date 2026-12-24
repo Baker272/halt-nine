@@ -1,0 +1,7 @@
+{
+  "id": "rig.booth_bell_bracket",
+  "parts": [
+    {"name": "base", "model": "model.booth_bell_bracket"},
+    {"name": "bell", "model": "model.booth_bell", "parent": "base", "joint": [6, 0, 2], "pivot": [10, 24, 10], "turns": {"x": [-35, 35], "z": [-35, 35]}}
+  ]
+}

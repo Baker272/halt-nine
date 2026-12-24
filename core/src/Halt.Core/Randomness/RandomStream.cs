@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace Halt.Core.Randomness
 {
@@ -74,5 +75,18 @@ namespace Halt.Core.Randomness
                 return (int)(minInclusive + (long)(roll % span));
             }
         }
+
+        /// <summary>Puts the list in a random order.</summary>
+        public void Shuffle<T>(IList<T> list)
+        {
+            for (int last = list.Count - 1; last > 0; last--)
+            {
+                int other = Range(0, last + 1);
+                (list[last], list[other]) = (list[other], list[last]);
+            }
+        }
+
+        /// <summary>One entry of a list that is not empty.</summary>
+        public T Pick<T>(IReadOnlyList<T> list) => list[Range(0, list.Count)];
     }
 }

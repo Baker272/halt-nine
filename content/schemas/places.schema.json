@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Places on and off the line",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "places"
+  ],
+  "properties": {
+    "places": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "on_line",
+          "landmark"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^place\\."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "on_line": {
+            "type": "boolean"
+          },
+          "landmark": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^landmark\\."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "regions": [
+    {"id": "region.vell", "name": "Vell", "seal_shape": {"id": "shape.bell", "name": "a bell"}, "closed_weekday": 0, "serial_multiple": 3},
+    {"id": "region.ostrow_flats", "name": "Ostrow Flats", "seal_shape": {"id": "shape.heron", "name": "a heron"}, "closed_weekday": 2, "serial_multiple": 4},
+    {"id": "region.carrick_low", "name": "Carrick Low", "seal_shape": {"id": "shape.key", "name": "a key"}, "closed_weekday": 3, "serial_multiple": 5},
+    {"id": "region.salt_parishes", "name": "The Salt Parishes", "seal_shape": {"id": "shape.wave", "name": "a wave"}, "closed_weekday": 5, "serial_multiple": 6},
+    {"id": "region.interior", "name": "Interior", "seal_shape": {"id": "shape.pine", "name": "a pine"}, "closed_weekday": 6, "serial_multiple": 7}
+  ]
+}

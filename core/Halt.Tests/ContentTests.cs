@@ -51,10 +51,30 @@ namespace Halt.Tests
         {
             Dictionary<string, byte[]> files = RealFiles();
             files.Remove("strings/en.json");
-            files["rules/desk.json"] = Bytes("{ \"pressure_per_passenger\": 11 }");
+            files["rules/desk.json"] = Bytes(Encoding.UTF8.GetString(files["rules/desk.json"]).Replace("coin_value", "coins"));
             files["other/thing.json"] = Bytes("{}");
             var e = Assert.Throws<ContentException>(() => ContentLoader.Load(files));
             Assert.Equal(4, e.Problems.Count);
+        }
+
+        [Theory]
+        [InlineData("goods.json", "model.boots", "model.boot", "There is no model \"model.boot\"")]
+        [InlineData("goods.json", "model.boots", "model.doctor_bag", "is a bag")]
+        [InlineData("goods.json", "goods.boots", "goods.loaf", "is used twice")]
+        [InlineData("goods.json", "goods.boots", "boots", "must start with \"goods.\"")]
+        [InlineData("people.json", "\"Corren\"", "\"Corran\"", "must be spelled differently")]
+        [InlineData("people.json", "[150, 198]", "[198, 150]", "must go from low to high")]
+        [InlineData("people.json", "\"Ilse\"", "7", "may only hold texts")]
+        [InlineData("regions.json", "\"shape.bell\"", "\"shape.key\"", "is used twice")]
+        public void Mistakes_in_the_world_are_reported(string file, string from, string to, string expected)
+        {
+            Dictionary<string, byte[]> files = RealFiles();
+            string path = "world/" + file;
+            string text = Encoding.UTF8.GetString(files[path]);
+            Assert.Contains(from, text);
+            files[path] = Bytes(text.Replace(from, to));
+            var e = Assert.Throws<ContentException>(() => ContentLoader.Load(files));
+            Assert.Contains(e.Problems, p => p.StartsWith(path, StringComparison.Ordinal) && p.Contains(expected));
         }
 
         [Fact]

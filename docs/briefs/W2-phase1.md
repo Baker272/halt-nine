@@ -51,6 +51,8 @@ The seal format today fits only simple counts. Extend it so that content names a
 2. **The 12 seals** and the Dawn offer.
 3. **A simple Board bot** and a report: how often it meets the first three Duties with 0, 4 and 8 Evidence flaps, and with each single seal. Say plainly whether Day 1 feels winnable. The full balance rebuild is Phase 2.
 
+4. **The solver for cases** in `Halt.Bots/Solver` (decision 47). It plays the desk like a careful player: it sees only the Observation, reads the rulebook, pays for its tools, cites and stamps. It never calls the detectors or reads the truth. Start with the papers, the weight and the words, and add lean, plate and cuts as W1 merges them. The test runs 10,000 cases over many seeds and days and checks every point of the Fairness Contract (Master 5.5), including that a tell costs 4 Pressure or less with the tools owned. Under 60 seconds on 4 cores. Report how many cases each tell solves, the average cost, and every case where the solver and the game disagree. Do not bend the solver to match. Tell W1 and the Lead.
+
 **Acceptance**
 
 - All golden examples pass exactly.

@@ -7,9 +7,9 @@ using System.Linq;
 using Halt.Content;
 using Halt.Core;
 using Halt.Core.Commands;
-using Halt.Core.Desk;
 using Halt.Core.Events;
 using Halt.Core.Flow;
+using Halt.Core.Rules;
 using Halt.Core.Saves;
 
 namespace Halt.Cli
@@ -69,14 +69,22 @@ namespace Halt.Cli
                 return 2;
             }
 
-            GameSession session = GameSession.Start(seed, LoadContent().Rules);
+            GameRules rules = LoadContent().Rules;
+            GameSession session = GameSession.Start(seed, rules);
+            var desk = new DeskConsole(rules.World);
             Console.WriteLine("Seed " + seed + ".");
             while (true)
             {
-                ShowWhere(session);
+                ShowWhere(session, desk);
                 IReadOnlyList<Command> legal = session.LegalCommands();
-                Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf).Distinct()) + ") or quit > ");
+                Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf).Distinct()) + "), rules or quit > ");
                 string? line = Console.ReadLine()?.Trim();
+                if (line == "rules")
+                {
+                    desk.ShowRulebook(session.Observe());
+                    continue;
+                }
+
                 if (line == null || line == "quit")
                 {
                     Console.WriteLine();
@@ -84,7 +92,7 @@ namespace Halt.Cli
                     return 0;
                 }
 
-                Command? command = BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => NameOf(c) == line);
+                Command? command = desk.Parse(line, session.Observe()) ?? BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => NameOf(c) == line);
                 if (command == null)
                 {
                     Console.WriteLine("That is not possible now.");
@@ -99,14 +107,14 @@ namespace Halt.Cli
 
                 foreach (GameEvent gameEvent in result.Events)
                 {
-                    Console.WriteLine("  " + Describe(gameEvent));
+                    Console.WriteLine("  " + Describe(gameEvent, desk));
                 }
             }
         }
 
-        private static string NameOf(Command command) => BoardConsole.HelpFor(command) ?? command.GetType().Name;
+        private static string NameOf(Command command) => DeskConsole.HelpFor(command) ?? BoardConsole.HelpFor(command) ?? command.GetType().Name;
 
-        private static void ShowWhere(GameSession session)
+        private static void ShowWhere(GameSession session, DeskConsole desk)
         {
             Observation now = session.Observe();
             Console.WriteLine();
@@ -117,18 +125,17 @@ namespace Halt.Cli
                 BoardConsole.ShowOffer(now.Board);
             }
 
+            desk.Show(now);
             if (now.Phase == Phase.Board)
             {
                 BoardConsole.Show(now);
             }
         }
 
-        private static string Describe(GameEvent gameEvent) => gameEvent switch
+        private static string Describe(GameEvent gameEvent, DeskConsole desk) => gameEvent switch
         {
             PhaseStarted started => "Day " + started.Day + ": " + started.Phase + " starts.",
-            PassengerCalled called => "Passenger " + called.Number + " steps up. " + called.PressureLeft + " Pressure left.",
-            TrainLeft left => "The train leaves. " + left.Unprocessed + " passengers were not checked.",
-            _ => BoardConsole.Describe(gameEvent) ?? throw new InvalidOperationException("Nothing shows " + gameEvent.GetType().Name + "."),
+            _ => desk.Describe(gameEvent) ?? BoardConsole.Describe(gameEvent) ?? throw new InvalidOperationException("Nothing shows " + gameEvent.GetType().Name + "."),
         };
 
         private static int CheckReplay()

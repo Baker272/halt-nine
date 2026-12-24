@@ -1,0 +1,46 @@
+{
+  "given_names": ["Ilse", "Bram", "Odile", "Tamsin", "Joran", "Petra", "Anselm", "Mirel", "Casimir", "Wenna", "Lior", "Sunniva", "Dorte", "Emeric", "Halla", "Ruben", "Nadia", "Osric", "Yara", "Tobin", "Maren", "Ludo", "Selma", "Idris", "Greta", "Pavel", "Noor", "Alder", "Brisa", "Corin"],
+  "family_names": [
+    {"name": "Corran", "slip": "Corren"},
+    {"name": "Velk", "slip": "Velck"},
+    {"name": "Marrable", "slip": "Marrible"},
+    {"name": "Thackery", "slip": "Thackary"},
+    {"name": "Osterly", "slip": "Osterley"},
+    {"name": "Quill", "slip": "Quil"},
+    {"name": "Brandt", "slip": "Brant"},
+    {"name": "Hollin", "slip": "Holin"},
+    {"name": "Penrow", "slip": "Penrowe"},
+    {"name": "Sarkany", "slip": "Sarkeny"},
+    {"name": "Wexley", "slip": "Wexly"},
+    {"name": "Lindqvist", "slip": "Lindkvist"},
+    {"name": "Tarrant", "slip": "Tarrent"},
+    {"name": "Moravec", "slip": "Moravek"},
+    {"name": "Dunning", "slip": "Duning"},
+    {"name": "Abelard", "slip": "Abellard"},
+    {"name": "Farrow", "slip": "Farrou"},
+    {"name": "Keswick", "slip": "Kestwick"},
+    {"name": "Ravel", "slip": "Ravell"},
+    {"name": "Stannard", "slip": "Stanard"},
+    {"name": "Ingram", "slip": "Ingrim"},
+    {"name": "Belmonte", "slip": "Belmonti"},
+    {"name": "Okafor", "slip": "Okaffor"},
+    {"name": "Haddad", "slip": "Hadad"}
+  ],
+  "hats": [
+    {"id": "hat.none", "name": "no hat"},
+    {"id": "hat.flat_cap", "name": "a flat cap"},
+    {"id": "hat.wool_hat", "name": "a wool hat"},
+    {"id": "hat.fur_hat", "name": "a fur hat"},
+    {"id": "hat.straw_hat", "name": "a straw hat"},
+    {"id": "hat.felt_hat", "name": "a felt hat"},
+    {"id": "hat.rain_hood", "name": "a rain hood"}
+  ],
+  "scars": [
+    {"id": "scar.none", "name": "no scar"},
+    {"id": "scar.eyebrow", "name": "a scar over the left eyebrow"},
+    {"id": "scar.chin", "name": "a scar on the chin"},
+    {"id": "scar.nose", "name": "a scar across the nose"},
+    {"id": "scar.cheek", "name": "a scar on the right cheek"}
+  ],
+  "height_cm": [150, 198]
+}

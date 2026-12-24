@@ -1,9 +1,20 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Halt.Core;
+using Halt.Core.Board;
 using Halt.Core.Commands;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
 using Halt.Core.Flow;
+using Halt.Core.Randomness;
+using Halt.Core.Rules;
+using Halt.Core.Serialization;
+using Halt.Core.State;
+using Halt.Core.Voxels;
+using Halt.Core.World;
 using Xunit;
 
 namespace Halt.Tests
@@ -40,7 +51,7 @@ namespace Halt.Tests
             Simulation run = TestRules.AtTheDesk();
             for (int i = 0; i < 4; i++)
             {
-                Assert.True(run.Execute(new CallNextPassenger()).Accepted);
+                TestRules.Process(run);
             }
 
             AssertRefused(run, new CallNextPassenger(), Rejection.NoPassengersLeft);
@@ -51,7 +62,7 @@ namespace Halt.Tests
         {
             // 4 passengers x 1 Pressure pays for one call at 3.
             Simulation run = TestRules.AtTheDesk(9, TestRules.With(1, 3, 1));
-            Assert.True(run.Execute(new CallNextPassenger()).Accepted);
+            TestRules.Process(run);
             AssertRefused(run, new CallNextPassenger(), Rejection.NotEnoughPressure);
         }
 
@@ -65,9 +76,182 @@ namespace Halt.Tests
             Simulation run = TestRules.AtTheDesk();
             run.Execute(new CallNextPassenger());
             CommandResult result = run.Execute(new SendTrain());
-            Assert.Equal(3, result.Events.OfType<TrainLeft>().Single().Unprocessed);
+
+            // The one at the desk was never stamped either.
+            Assert.Equal(4, result.Events.OfType<TrainLeft>().Single().Unprocessed.Count);
+            Assert.All(run.Observe().Desk.Results, r => Assert.Null(r.Verdict));
+            Assert.All(run.Observe().Desk.Results, r => Assert.True(r.WasRight));
             Assert.NotEqual(Phase.Train, run.Observe().Phase);
         }
+
+        [Fact]
+        public void The_next_passenger_waits_for_the_stamp()
+        {
+            Simulation run = AtTheCounter();
+            AssertRefused(run, new CallNextPassenger(), Rejection.SomeoneIsWaiting);
+            run.Execute(new Stamp(Verdict.Pass));
+            Assert.Null(run.Observe().Desk.Passenger);
+            AssertRefused(run, new Weigh(), Rejection.NobodyAtTheDesk);
+            Assert.True(run.Execute(new CallNextPassenger()).Accepted);
+        }
+
+        [Fact]
+        public void Every_tool_costs_what_the_view_says_and_works_once()
+        {
+            var tools = new (Command Command, Func<DeskCosts, int> Cost)[]
+            {
+                (new Weigh(), c => c.Weigh), (new OpenBag(), c => c.OpenBag), (new TakeXRay(), c => c.XRay),
+            };
+            Simulation run = AtTheCounter();
+            foreach ((Command command, Func<DeskCosts, int> cost) in tools)
+            {
+                DeskView before = run.Observe().Desk;
+                Assert.True(run.Execute(command).Accepted);
+                Assert.Equal(before.Pressure - cost(before.Costs), run.Observe().Desk.Pressure);
+                Assert.True(cost(before.Costs) > 0);
+                AssertRefused(run, command, Rejection.NothingNew);
+            }
+        }
+
+        [Fact]
+        public void A_plate_can_be_taken_again_after_a_cut()
+        {
+            Simulation run = AtTheCounter();
+            run.Execute(new TakeXRay());
+            run.Execute(new Cut(FaceDirection.Toward, 12, 10));
+            Assert.True(run.Execute(new TakeXRay()).Accepted);
+        }
+
+        [Fact]
+        public void Cuts_beside_the_bag_are_refused()
+        {
+            Simulation run = AtTheCounter();
+            AssertRefused(run, new Cut(FaceDirection.Toward, -1, 4), Rejection.NothingToCut);
+            AssertRefused(run, new Cut(FaceDirection.Toward, 24, 4), Rejection.NothingToCut);
+            AssertRefused(run, new Cut((FaceDirection)6, 4, 4), Rejection.NothingToCut);
+        }
+
+        [Fact]
+        public void Asking_needs_two_known_facts_of_one_kind()
+        {
+            Simulation run = AtTheCounter();
+            AssertRefused(run, new Ask(ScaleWeight, WaybillWeight), Rejection.UnknownFact);
+            AssertRefused(run, new Ask(FaceHeight, WaybillWeight), Rejection.NotComparable);
+            AssertRefused(run, new Ask(FaceHeight, FaceHeight), Rejection.NotComparable);
+
+            Assert.Equal(Reply.NothingToExplain, ReplyTo(run, new Ask(FaceHeight, PassportHeight)));
+            AssertRefused(run, new Ask(PassportHeight, FaceHeight), Rejection.NothingNew);
+
+            run.Execute(new Weigh());
+            PassengerView person = run.Observe().Desk.Passenger!;
+            bool isExact = person.Weight!.Value.Equals(person.Find(WaybillWeight)!.Value);
+            Assert.Equal(isExact ? Reply.NothingToExplain : Reply.GoodReason, ReplyTo(run, new Ask(ScaleWeight, WaybillWeight)));
+            Assert.Equal(2, run.Observe().Desk.Passenger!.Questions.Count);
+        }
+
+        [Fact]
+        public void At_most_two_citations_and_each_can_be_taken_back()
+        {
+            Simulation run = AtTheCounter();
+            AssertRefused(run, new Cite(ScaleWeight), Rejection.UnknownFact);
+            AssertRefused(run, new Cite(FaceHeight, FaceHeight), Rejection.NotComparable);
+            Assert.True(run.Execute(new Cite(FaceHeight, PassportHeight)).Accepted);
+            AssertRefused(run, new Cite(PassportHeight, FaceHeight), Rejection.NothingNew);
+            Assert.True(run.Execute(new Cite(FaceHeight)).Accepted);
+            AssertRefused(run, new Cite(WaybillWeight), Rejection.TooManyCitations);
+            AssertRefused(run, new Withdraw(2), Rejection.NoSuchCitation);
+            Assert.True(run.Execute(new Withdraw(0)).Accepted);
+            Assert.Equal(FaceHeight, Assert.Single(run.Observe().Desk.Passenger!.Citations).First);
+        }
+
+        [Theory]
+        [InlineData(Verdict.Pass, true, Suit.Coin, 1)]
+        [InlineData(Verdict.Settle, true, Suit.Coin, 1)]
+        [InlineData(Verdict.Refuse, false, Suit.Soot, 1)]
+        [InlineData(Verdict.Detain, false, Suit.Soot, 1)]
+        [InlineData(Verdict.Seal, false, Suit.Soot, 2)]
+        public void A_stamp_on_a_clean_passenger_pays_or_costs(Verdict verdict, bool isRight, Suit suit, int count)
+        {
+            Simulation run = TestRules.AtTheDesk();
+            FlapsView before = run.Observe().Flaps;
+            CaseResult result = TestRules.Process(run, verdict);
+            Assert.Equal(isRight, result.WasRight);
+            Assert.Equal(PassengerType.Clean, result.Type);
+            Assert.Empty(result.Tells);
+            Assert.Equal(Enumerable.Repeat(suit, count), result.Flaps.Select(f => f.Suit));
+
+            FlapsView after = run.Observe().Flaps;
+            Assert.Equal(before.Evidence.Count + (isRight ? count : 0), after.Evidence.Count);
+            Assert.Equal(before.Pool.Count + (isRight ? 0 : count), after.Pool.Count);
+        }
+
+        [Fact]
+        public void The_rulebook_is_there_from_the_first_dawn()
+        {
+            Observation dawn = Simulation.StartRun(9, TestRules.Default()).Observe();
+            Assert.Equal(Phase.Dawn, dawn.Phase);
+            Assert.NotEmpty(dawn.Desk.Rulebook);
+            Assert.All(dawn.Desk.Rulebook, (line, i) => Assert.Equal((FactSource.Rulebook, i), (line.Ref.Source, line.Ref.Index)));
+        }
+
+        /// <summary>Also covers that a look at the run changes nothing.</summary>
+        [Fact]
+        public void A_save_after_any_command_shows_the_same_state_and_the_same_view()
+        {
+            for (ulong seed = 0; seed < 12; seed++)
+            {
+                Simulation run = TestRules.AtTheDesk(seed);
+                RandomStream choice = RandomStream.Create(seed, 5);
+                while (run.Observe().Phase == Phase.Train)
+                {
+                    IReadOnlyList<Command> legal = run.LegalCommands();
+                    run.Execute(legal[choice.Range(0, legal.Count)]);
+                    Simulation loaded = Simulation.FromSnapshot(run.TakeSnapshot(), TestRules.Default());
+                    Assert.Equal(run.StateHash(), loaded.StateHash());
+                    Assert.Equal(Picture.Of(run.Observe()), Picture.Of(loaded.Observe()));
+                    Assert.Equal(run.LegalCommands().Count, loaded.LegalCommands().Count);
+                }
+            }
+        }
+
+        [Fact]
+        public void People_another_area_wants_come_first_and_ids_are_never_used_twice()
+        {
+            RunState state = RunState.New(3);
+            state.Desk.Expected.Add(PassengerType.Clean);
+            Arrival.Fill(state, TestRules.Default());
+            Assert.Empty(state.Desk.Expected);
+            int[] first = state.Desk.Train.Select(p => p.Id).ToArray();
+            state.Desk.Clear();
+            Arrival.Fill(state, TestRules.Default());
+            Assert.Empty(first.Intersect(state.Desk.Train.Select(p => p.Id)));
+        }
+
+        [Fact]
+        public void A_save_with_goods_that_are_gone_is_refused()
+        {
+            GameRules rules = TestRules.Default();
+            byte[] snapshot = TestRules.AtTheDesk(4).TakeSnapshot();
+            WorldDefinition world = rules.World;
+            var poorer = new WorldDefinition(world.Regions, world.Places, world.Purposes, world.People, Array.Empty<GoodsDefinition>());
+            var changed = new GameRules(rules.Desk, poorer, rules.Board, rules.Materials, rules.Models, rules.Seals, 2);
+            Assert.Throws<DataFormatException>(() => Simulation.FromSnapshot(snapshot, changed));
+        }
+
+        private static readonly FactRef FaceHeight = new FactRef(FactSource.Face, 0, FactField.Height);
+        private static readonly FactRef PassportHeight = new FactRef(FactSource.Document, 0, FactField.Height);
+        private static readonly FactRef WaybillWeight = new FactRef(FactSource.Document, 1, FactField.Weight);
+        private static readonly FactRef ScaleWeight = new FactRef(FactSource.Scale, 0, FactField.Weight);
+
+        private static Simulation AtTheCounter()
+        {
+            Simulation run = TestRules.AtTheDesk();
+            run.Execute(new CallNextPassenger());
+            return run;
+        }
+
+        private static Reply ReplyTo(Simulation run, Ask ask) =>
+            (Reply)run.Execute(ask).Events.OfType<QuestionAnswered>().Single().Answer.Value.Number;
 
         private static void AssertRefused(Simulation run, Command command, Rejection reason)
         {

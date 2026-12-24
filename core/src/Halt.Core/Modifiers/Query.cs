@@ -12,6 +12,9 @@ namespace Halt.Core.Modifiers
         /// <summary>The Pressure a train arrives with.</summary>
         TrainPressure,
 
+        /// <summary>What an action at the desk costs in Pressure. The subject is a <see cref="Desk.DeskTool"/>.</summary>
+        DeskCost,
+
         /// <summary>What a day's pulls have to reach together.</summary>
         Duty,
 
