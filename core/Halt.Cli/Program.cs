@@ -83,13 +83,15 @@ namespace Halt.Cli
                 return 2;
             }
 
-            GameRules rules = LoadContent().Rules;
-            GameSession session = GameSession.Start(seed, rules);
-            var desk = new DeskConsole(rules.World);
+            GameContent content = LoadContent();
+            GameSession session = GameSession.Start(seed, content.Rules);
+            var text = new GameText(content);
+            var desk = new DeskConsole(text);
+            var board = new BoardConsole(text);
             Console.WriteLine("Seed " + seed + ".");
             while (true)
             {
-                ShowWhere(session, desk);
+                ShowWhere(session, text, desk, board);
                 IReadOnlyList<Command> legal = session.LegalCommands();
                 Console.Write("Type a command (" + string.Join(", ", legal.Select(NameOf).Distinct()) + "), look, rules or quit > ");
                 string? line = Console.ReadLine()?.Trim();
@@ -122,41 +124,38 @@ namespace Halt.Cli
                 CommandResult result = session.Execute(command);
                 if (!result.Accepted)
                 {
-                    Console.WriteLine("Not allowed: " + result.Rejection + ".");
+                    Console.WriteLine(text.Refusal(result.Rejection));
                 }
 
                 foreach (GameEvent gameEvent in result.Events)
                 {
-                    Console.WriteLine("  " + Describe(gameEvent, desk));
+                    if (!desk.Show(gameEvent, session.Observe()))
+                    {
+                        board.Show(gameEvent);
+                    }
                 }
             }
         }
 
         private static string NameOf(Command command) => DeskConsole.HelpFor(command) ?? BoardConsole.HelpFor(command) ?? command.GetType().Name;
 
-        private static void ShowWhere(GameSession session, DeskConsole desk)
+        private static void ShowWhere(GameSession session, GameText text, DeskConsole desk, BoardConsole board)
         {
             Observation now = session.Observe();
             Console.WriteLine();
-            Console.WriteLine("Day " + now.Day + ", " + now.Phase + ". " + now.Desk.PassengersCalled + " of " +
+            Console.WriteLine("Day " + now.Day + ", " + text.NameOf(now.Phase) + ". " + now.Desk.PassengersCalled + " of " +
                 now.Desk.PassengersOnTrain + " passengers called, " + now.Desk.Pressure + " Pressure.");
+            desk.Show(now);
             if (now.Phase == Phase.Dawn)
             {
-                BoardConsole.ShowOffer(now.Board);
+                board.ShowOffer(now.Board);
             }
 
-            desk.Show(now);
             if (now.Phase == Phase.Board)
             {
-                BoardConsole.Show(now);
+                board.Show(now);
             }
         }
-
-        private static string Describe(GameEvent gameEvent, DeskConsole desk) => gameEvent switch
-        {
-            PhaseStarted started => "Day " + started.Day + ": " + started.Phase + " starts.",
-            _ => desk.Describe(gameEvent) ?? BoardConsole.Describe(gameEvent) ?? throw new InvalidOperationException("Nothing shows " + gameEvent.GetType().Name + "."),
-        };
 
         private static int CheckReplay()
         {

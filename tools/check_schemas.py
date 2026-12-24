@@ -19,7 +19,7 @@ SCHEMA_BY_PATTERN = {
     "rules/board.json": "board-rules",
     "rules/desk.json": "desk-rules",
     "seals/*.json": "seal",
-    "strings/*.json": "strings",
+    "strings/en/*.json": "strings",
     "world/goods.json": "goods",
     "world/people.json": "people",
     "world/places.json": "places",

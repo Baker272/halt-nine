@@ -12,9 +12,20 @@ dotnet run --project core/Halt.Cli -- check-content
 | `models` | Voxel models made by `assets-src/build.py`. Do not edit by hand | `schemas/model.schema.json` |
 | `rules` | Numbers for the rules | `schemas/desk-rules.schema.json`, `schemas/board-rules.schema.json` |
 | `seals` | One seal per file. The id matches the file name | `schemas/seal.schema.json` |
-| `strings` | Interface text by key | `schemas/strings.schema.json` |
+| `strings/en` | Every text by key, one file for each topic. `interface.json` holds labels and buttons | `schemas/strings.schema.json` |
 | `world` | Regions, places, reasons to travel, names, looks and goods | One schema per file, with the same name |
 
 - Whole numbers only. Multipliers are in thousandths, so x1.25 is `1250`.
 - The loader in `Halt.Content` decides what is valid. The schemas help editors and must agree with it.
 - A new folder needs a loader, a schema and a row here. Auditors, events and cases get theirs when their rules are built.
+
+## Texts
+
+`GameText` in `Halt.Content` turns facts and ids into these texts. Screens never put a sentence together themselves.
+
+- `{place}` is a slot that the game fills. `{Place}` does the same and starts with a capital. A text with a slot that nothing fills is an error, and `GameTextTests` looks for it.
+- Write whole sentences. For numbers there is a text for each form: `.one`, `.many` and, where it reads better, `.zero`.
+- The names of goods, towns, regions, reasons and looks are in `world`. They stand inside sentences, so put them where any of them reads well.
+- What passengers say is in `passengers.json` as `say.<manner>.<what>.<version>`. Every manner has 4 versions of each line. To add a manner, write all of its lines and add its name to `Voice`.
+- A passenger's line says its fact and nothing else that could be a clue. Small talk never names a town, a date, a number, a thing or a reason to travel.
+- A spoken line fits in 90 characters and a line of the rulebook in 80, with the longest name filled in.

@@ -2,6 +2,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using Halt.Content;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Commands;
@@ -10,8 +11,17 @@ using Halt.Core.Events;
 namespace Halt.Cli
 {
     /// <summary>Shows and plays the Board in a terminal.</summary>
-    internal static class BoardConsole
+    internal sealed class BoardConsole
     {
+        private const int StepWidth = 56;
+
+        private readonly GameText _text;
+
+        public BoardConsole(GameText text)
+        {
+            _text = text;
+        }
+
         /// <summary>How to type a Board command. Null for commands of other areas.</summary>
         public static string? HelpFor(Command command) => command switch
         {
@@ -61,7 +71,7 @@ namespace Halt.Cli
             }
         }
 
-        public static void ShowOffer(BoardView board)
+        public void ShowOffer(BoardView board)
         {
             for (int i = 0; i < board.Offer.Count; i++)
             {
@@ -69,7 +79,7 @@ namespace Halt.Cli
             }
         }
 
-        public static void Show(Observation now)
+        public void Show(Observation now)
         {
             BoardView board = now.Board;
             Console.WriteLine("Duty " + board.Duty + ", scored " + board.Total + ". Pull " +
@@ -92,50 +102,27 @@ namespace Halt.Cli
 
             if (now.Flaps.Evidence.Count > 0)
             {
-                Console.WriteLine("  Evidence: " + string.Join(", ", now.Flaps.Evidence.Select((flap, i) => i + ": " + flap)));
+                Console.WriteLine("  Evidence: " + string.Join(", ", now.Flaps.Evidence.Select((flap, i) => i + ": " + _text.NameOf(flap))));
             }
         }
 
-        /// <summary>Null for events of other areas.</summary>
-        public static string? Describe(GameEvent gameEvent) => gameEvent switch
+        /// <summary>Prints what a Board event has to say, with the maths of a scored pull.</summary>
+        public void Show(GameEvent gameEvent)
         {
-            BoardOpened opened => "The Board opens. The Duty is " + opened.Duty + ".",
-            EvidencePinned pinned => pinned.Flap + " is pinned to cell " + pinned.Cell + ".",
-            EvidenceUnpinned unpinned => "Cell " + unpinned.Cell + " is free again.",
-            FlapsFlipped flipped => flipped.Cells.Count + " flaps turn over.",
-            LockChanged changed => "Cell " + changed.Cell + (changed.Locked ? " is locked." : " is unlocked."),
-            PullScored scored => string.Join("\n  ", scored.Result.Sheet.Steps.Select(Describe)) +
-                "\n  Pull " + scored.Pull + " scores " + scored.Result.Sheet.Total + ". Together " + scored.Total + " of " + scored.Duty + ".",
-            BoardClosed closed => closed.DutyMet ? "The Duty is met." : "The Duty is missed.",
-            SealTaken taken => "You take " + taken.SealId + ".",
-            EvidenceFiled filed => filed.Flap + " joins the pool.",
-            EvidenceArchived archived => archived.Count + " unused Evidence flaps go to the archive.",
-            _ => null,
-        };
-
-        private static string Describe(ScoreStep step)
-        {
-            string what = step.Kind switch
+            if (gameEvent is PullScored scored)
             {
-                ScoreStepKind.Pattern => step.Pattern + " on cells " + string.Join(" ", step.Cells),
-                ScoreStepKind.Flap => "  flap on cell " + step.Cells[0],
-                ScoreStepKind.HighestFlap => "No pattern, so the highest flap counts",
-                ScoreStepKind.Seal => step.SealId!,
-                ScoreStepKind.Multiplier => step.SealId!,
-                _ => throw new InvalidOperationException("Nothing shows " + step.Kind + "."),
-            };
-            if (step.Kind == ScoreStepKind.Multiplier)
-            {
-                string factor = (step.Multiplier / 1000m).ToString(CultureInfo.InvariantCulture);
-                return (what + ": x" + factor).PadRight(64) + step.TotalAfter;
+                foreach (ScoreStep step in scored.Result.Sheet.Steps)
+                {
+                    string cells = step.Cells.Count == 0 ? "" : " (" + string.Join(" ", step.Cells) + ")";
+                    Console.WriteLine("  " + (_text.Describe(step) + cells).PadRight(StepWidth) + _text.Maths(step));
+                }
             }
 
-            string added = (step.Proof > 0 ? ", +" + step.Proof + " Proof" : "") + (step.Weight > 0 ? ", +" + step.Weight + " Weight" : "");
-            return (what + added).PadRight(64) + step.ProofAfter + " x " + step.WeightAfter + " = " + step.TotalAfter;
+            Console.WriteLine("  " + _text.Describe(gameEvent));
         }
 
-        private static string Draw(int cell, CellView view) =>
-            cell + ":" + (view.Flap is { } flap ? flap.ToString() : "-") + (view.IsPinned ? " pin" : view.IsLocked ? " lock" : "");
+        private string Draw(int cell, CellView view) =>
+            cell + ":" + (view.Flap is { } flap ? _text.NameOf(flap) : "-") + (view.IsPinned ? " pin" : view.IsLocked ? " lock" : "");
 
         private static bool TryNumber(string text, out int number) =>
             int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number);
