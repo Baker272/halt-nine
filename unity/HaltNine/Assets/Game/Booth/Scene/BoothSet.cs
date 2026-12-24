@@ -125,7 +125,7 @@ namespace HaltNine.Booth
         public event Action<float>? Weighed;
 
         /// <summary>The whole booth felt something. From 0 to 1.</summary>
-        public event Action<float>? Shaken;
+        public event Action<float, float>? Shaken;
 
         /// <summary>The stamp has just come down.</summary>
         public event Action<Verdict>? Struck;
@@ -213,11 +213,14 @@ namespace HaltNine.Booth
             Pose(1f);
         }
 
+        public void Shake(float strength) => Shake(strength, 0f);
+
         /// <summary>
         /// One shock for everything in the booth. The lamp swings, papers jump and loose pieces wake up.
         /// What the rules placed comes back to the same spot.
         /// </summary>
-        public void Shake(float strength)
+        /// <param name="sideways">Which way the blow went, from -1 for left to 1 for right.</param>
+        public void Shake(float strength, float sideways)
         {
             if (Options.ReducedMotion)
             {
@@ -237,7 +240,7 @@ namespace HaltNine.Booth
                 }
             }
 
-            Shaken?.Invoke(strength);
+            Shaken?.Invoke(strength, sideways);
         }
 
         /// <summary>The stamp swings up, comes down on the papers and goes back. The rules have long decided.</summary>
@@ -274,6 +277,17 @@ namespace HaltNine.Booth
                 _isLeverHeld = false;
                 _lever.Target = LeverRest;
                 _lever.Kick(1f);
+            }
+        }
+
+        /// <summary>The day's Duty is made: the light on the Board swells and every flap slaps once.</summary>
+        public void DutyReached()
+        {
+            Board.Slap();
+            if (!Options.ReducedMotion && !Options.NoFlash)
+            {
+                _surge.JumpTo(0.4f);
+                _surge.Target = 0f;
             }
         }
 
@@ -696,7 +710,7 @@ namespace HaltNine.Booth
             if (strike.HasHit && !wasDown)
             {
                 Papers.Mark(InkOf(strike.Verdict));
-                Shake(strike.Verdict == Verdict.Settle ? 0.55f : 0.95f);
+                Shake(strike.Verdict == Verdict.Settle ? 0.55f : 0.95f, Mathf.Sign(strike.Place.x - strike.Home.x));
                 Struck?.Invoke(strike.Verdict);
             }
 

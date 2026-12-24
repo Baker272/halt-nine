@@ -31,6 +31,7 @@ namespace HaltNine.Booth
         private Pose _to;
         private float _time = 1f;
         private readonly Spring _shake = new Spring(9f, 0.22f, 0.00005f);
+        private readonly Spring _push = new Spring(7f, 0.35f, 0.00005f);
         private float _drift;
         private bool _placed;
 
@@ -65,8 +66,14 @@ namespace HaltNine.Booth
             Apply();
         }
 
-        /// <summary>A knock against the booth, from 0 to 1.</summary>
-        public void Shake(float strength) => _shake.Kick(-0.35f * strength);
+        /// <summary>A knock against the booth. The picture gives way downwards and to the side the blow went.</summary>
+        /// <param name="strength">From 0 to 1.</param>
+        /// <param name="sideways">From -1 for left to 1 for right.</param>
+        public void Shake(float strength, float sideways)
+        {
+            _shake.Kick(0.35f * strength);
+            _push.Kick(-0.22f * strength * sideways);
+        }
 
         public void Tick(float seconds)
         {
@@ -76,9 +83,10 @@ namespace HaltNine.Booth
                 Apply();
             }
 
-            if (!_shake.IsStill)
+            if (!_shake.IsStill || !_push.IsStill)
             {
                 _shake.Tick(seconds);
+                _push.Tick(seconds);
                 Apply();
             }
 
@@ -96,6 +104,7 @@ namespace HaltNine.Booth
         {
             _time = 1f;
             _shake.Finish();
+            _push.Finish();
             Apply();
         }
 
@@ -139,7 +148,7 @@ namespace HaltNine.Booth
         {
             float t = Mathf.SmoothStep(0f, 1f, _time);
             _camera.transform.SetPositionAndRotation(
-                Vector3.Lerp(_from.position, _to.position, t) + new Vector3(0f, _shake.Value, 0f) + Drifting(), Quaternion.Slerp(_from.rotation, _to.rotation, t));
+                Vector3.Lerp(_from.position, _to.position, t) + new Vector3(_push.Value, _shake.Value, 0f) + Drifting(), Quaternion.Slerp(_from.rotation, _to.rotation, t));
         }
     }
 }

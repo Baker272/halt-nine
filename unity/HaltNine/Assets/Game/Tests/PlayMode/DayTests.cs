@@ -392,6 +392,37 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator TheCountTellsHowTheDayEnds([Values(21ul, 22ul, 23ul, 24ul, 25ul, 26ul)] ulong seed)
+    {
+        yield return AtTheBoard(seed);
+        var told = new List<string>();
+        Day.Sounds.Due += id =>
+        {
+            if (id == "board.duty_met" || id == "board.duty_missed")
+            {
+                told.Add(id);
+            }
+        };
+        while (Day.Now.Board.Stage != BoardStage.Closed)
+        {
+            Must(Day.Do(new PullLever()));
+            Must(Day.Do(new ScoreBoard()));
+            Assert.That(told, Is.Empty, "nothing gives the end away before the count gets there");
+            for (float waited = 0f; waited < 12f && Day.IsShowing; waited += Time.deltaTime)
+            {
+                yield return null;
+            }
+
+            Assert.That(Day.IsShowing, Is.False);
+            float made = Mathf.Clamp01((float)Day.Now.Board.Total.Value / Day.Now.Board.Duty);
+            Assert.That(Day.Booth.Board.GaugeTarget, Is.EqualTo(made).Within(0.001f));
+        }
+
+        Assert.That(told, Is.EqualTo(new[] { Day.Now.Board.DutyMet ? "board.duty_met" : "board.duty_missed" }));
+        Debug.Log("MEASURED day at the Board, seed " + seed + ": " + told[0]);
+    }
+
+    [UnityTest]
     public IEnumerator TheWaveAndTheCountEndInTheTruePicture()
     {
         yield return AtTheBoard();
@@ -714,9 +745,9 @@ public sealed class DayTests
         yield return null;
     }
 
-    private IEnumerator AtTheBoard()
+    private IEnumerator AtTheBoard(ulong seed = 21)
     {
-        yield return _rehearsal.Open(21);
+        yield return _rehearsal.Open(seed);
         Must(Day.Do(new OpenPlatform()));
         while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
         {

@@ -139,12 +139,14 @@ namespace HaltNine.Booth
             View.Pieces = null;
             FlapsFlipped? flipped = null;
             PullScored? scored = null;
+            BoardClosed? closed = null;
             foreach (GameEvent happened in result.Events)
             {
                 Follow(happened);
                 _foley.Follow(happened);
                 flipped ??= happened as FlapsFlipped;
                 scored ??= happened as PullScored;
+                closed ??= happened as BoardClosed;
             }
 
             if (command is Stamp stamp)
@@ -159,7 +161,7 @@ namespace HaltNine.Booth
             }
             else if (scored != null)
             {
-                _shows.Count(scored);
+                _shows.Count(scored, closed);
                 FrameBooth(atOnce: false);
             }
             else
@@ -215,6 +217,9 @@ namespace HaltNine.Booth
             _fixedShape = shape;
             FitScreen();
         }
+
+        /// <summary>A stamp, a wave or a count-up is running.</summary>
+        internal bool IsShowing => _shows.IsRunning;
 
         internal void FinishMotion()
         {
