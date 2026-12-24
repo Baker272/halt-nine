@@ -57,6 +57,14 @@ namespace Halt.Core.Desk
                     throw new DataFormatException("The body " + person.BodyId + " no longer exists.");
                 }
 
+                foreach (FoldedCloth piece in person.Bag.Clothes)
+                {
+                    if (!piece.FitsInto(rules.EmptyBag(person.Bag.ModelId), rules))
+                    {
+                        throw new DataFormatException("The clothes in " + person.Bag.ModelId + " no longer fit.");
+                    }
+                }
+
                 foreach (PackedItem item in person.Bag.Items)
                 {
                     if (!rules.World.HasGoods(item.GoodsId))
@@ -177,7 +185,7 @@ namespace Halt.Core.Desk
                     var made = new BagCut(cut.Face, cut.U, cut.V, FindCut(state, rules, cut));
                     knowledge.Cuts.Add(made);
                     IReadOnlyList<Fact> behind = RevealGoods(knowledge, bag, made.Removed);
-                    events.Add(new BagWasCut(made, bag.PiecesOf(knowledge.Cuts, knowledge.Cuts.Count - 1), behind, Spend(state, rules, DeskTool.PryBar), desk.Pressure));
+                    events.Add(new BagWasCut(made, bag, knowledge, behind, Spend(state, rules, DeskTool.PryBar), desk.Pressure));
                     break;
                 case Ask ask:
                     knowledge.Questions.Add(new Citation(ask.First, ask.Second));
@@ -393,7 +401,7 @@ namespace Halt.Core.Desk
         }
 
         /// <summary>
-        /// The player knows the bag from the catalogue and sees what lies in it, so they know how it
+        /// The player knows the bag from the catalogue and sees what lies in it, so they can guess how it
         /// should stand on the scale. Empty until the bag was both weighed and opened.
         /// </summary>
         private static IReadOnlyList<Fact> RevealExpectedLean(Knowledge knowledge, BagOnDesk bag)
@@ -442,7 +450,7 @@ namespace Halt.Core.Desk
         {
             int day = state.Flow.Day;
             CaseResult result = Judge.Close(
-                person, verdict, state.Desk.TellsOf(person, rules), citations, rules.Desk, day, state.Rolls.For(RollPurpose.VerdictFlaps, day, person.Id));
+                person, verdict, state.Desk.TellsOf(person, rules), state.Desk.Context.Rulebook, citations, rules.Desk, day, state.Rolls.For(RollPurpose.VerdictFlaps, day, person.Id));
             foreach (Flap flap in result.Flaps)
             {
                 (flap.Suit == Suit.Soot ? state.Flaps.Pool : state.Flaps.Evidence).Add(flap);

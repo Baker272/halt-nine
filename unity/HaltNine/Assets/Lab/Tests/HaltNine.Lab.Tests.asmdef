@@ -1,0 +1,10 @@
+{
+  "name": "HaltNine.Lab.Tests",
+  "rootNamespace": "HaltNine.Lab.Tests",
+  "references": ["HaltNine.Lab", "HaltNine.Voxel", "UnityEngine.TestRunner"],
+  "includePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

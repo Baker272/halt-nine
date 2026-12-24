@@ -44,7 +44,7 @@ namespace Halt.Core.Desk.Cases
                 }
             }
 
-            return new Tell(_kind, _suit, (Verdict)line.Value.Number, fact, clashes, isEnoughAlone);
+            return new Tell(_kind, _suit, line, fact, clashes, isEnoughAlone);
         }
     }
 
@@ -57,7 +57,8 @@ namespace Halt.Core.Desk.Cases
             new PapersDisagree(FactField.Destination), new PapersDisagree(FactField.StayDays),
             new WeightMismatch(), new LeanMismatch(FactField.SideLean), new LeanMismatch(FactField.DepthLean), new SomethingHidden(), new ForbiddenGoods(),
             new StoryMismatch(TellKind.WrongStay, FactField.StayDays), new StoryMismatch(TellKind.WrongOrigin, FactField.BoardedAt),
-            new StoryMismatch(TellKind.WrongPurpose, FactField.Purpose), new WrongLandmark(),
+            new StoryMismatch(TellKind.WrongPurpose, FactField.Purpose), new StoryMismatch(TellKind.WrongDestination, FactField.Destination),
+            new WrongLandmark(),
         };
 
         /// <summary>Everything wrong with these facts, papers first, then goods, then words.</summary>

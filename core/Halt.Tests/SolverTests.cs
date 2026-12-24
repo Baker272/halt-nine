@@ -55,7 +55,7 @@ namespace Halt.Tests
         {
             for (ulong seed = 0; seed < 6; seed++)
             {
-                IReadOnlyList<SolvedCase> solved = new CaseSolver(Care.Thorough).PlayTrain(TestRules.AtTheDesk(seed, RealContent.Rules));
+                IReadOnlyList<SolvedCase> solved = new CaseSolver(new Catalogue(RealContent.Rules), Care.Thorough).PlayTrain(TestRules.AtTheDesk(seed, RealContent.Rules));
                 Simulation careless = TestRules.AtTheDesk(seed, RealContent.Rules);
                 foreach (SolvedCase right in solved)
                 {
@@ -66,6 +66,25 @@ namespace Halt.Tests
                     Assert.All(right.Findings, f => Assert.Contains(wrong.Tells, t => FairnessAudit.Proves(f, t)));
                 }
             }
+        }
+
+        /// <summary>
+        /// A gap of 20% means that the best limit on what the scale says sorts honest and careful people of one
+        /// bag model right in 60 of 100 tries, where a coin gets 50.
+        /// </summary>
+        [Fact]
+        public void A_careful_smugglers_bag_weighs_and_leans_like_an_honest_one()
+        {
+            IReadOnlyList<BagSpread> bags = BagSpread.Of(_audit.Thorough);
+            Assert.All(bags, b => Assert.NotEmpty(b.Rows));
+            Assert.All(bags.SelectMany(b => b.Rows.Select(r => (b.BagModelId, r.Name, r.Gap))), r => Assert.InRange(r.Gap, 0, 0.2));
+        }
+
+        [Fact]
+        public void A_careful_smuggler_picks_a_bag_like_anyone_else()
+        {
+            // With about 800 careful smugglers a share is good to about 5 points either way.
+            Assert.All(BagSpread.Of(_audit.Thorough), b => Assert.InRange(b.ShareOfCareful - b.ShareOfHonest, -0.08, 0.08));
         }
 
         [Fact]

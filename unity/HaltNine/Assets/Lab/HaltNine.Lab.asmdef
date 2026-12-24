@@ -1,0 +1,6 @@
+{
+  "name": "HaltNine.Lab",
+  "rootNamespace": "HaltNine.Lab",
+  "references": ["Halt.Core", "Halt.Content", "HaltNine.Stage", "HaltNine.Voxel", "HaltNine.Voxel.Meshing", "Unity.InputSystem"],
+  "autoReferenced": false
+}

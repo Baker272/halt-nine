@@ -22,6 +22,7 @@ namespace Halt.Core.Desk.Cases
         {
             DeskState desk = state.Desk;
             int day = state.Flow.Day;
+            var names = new NameList(state.Rolls, rules.World.People);
             int seats = rules.Desk.PassengersOnDay(day);
             for (int seat = 0; seat < seats; seat++)
             {
@@ -32,18 +33,18 @@ namespace Halt.Core.Desk.Cases
                     desk.Expected.RemoveAt(0);
                 }
 
-                desk.Train.Add(BuildFairly(desk.NextPersonId++, type, state, rules, costs));
+                desk.Train.Add(BuildFairly(desk.NextPersonId++, type, names, state, rules, costs));
             }
         }
 
         /// <summary>Builds the case again with the next stream when the check finds it unfair.</summary>
-        private static PersonRecord BuildFairly(int id, PassengerType type, RunState state, GameRules rules, DeskCosts costs)
+        private static PersonRecord BuildFairly(int id, PassengerType type, NameList names, RunState state, GameRules rules, DeskCosts costs)
         {
             DeskContext context = state.Desk.Context;
             for (int attempt = 0; attempt < MostTries; attempt++)
             {
                 RandomStream random = state.Rolls.For(RollPurpose.CaseSeed, state.Flow.Day, (id * StreamsPerPerson) + attempt);
-                PersonRecord person = CaseBuilder.Build(type, context.Rulebook, random, rules).ToRecord(id);
+                PersonRecord person = CaseBuilder.Build(type, names.Of(id), context.Rulebook, random, rules).ToRecord(id);
                 var bag = new BagContents(person.Bag, rules);
                 IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, context.Rulebook, rules));
                 if (Fairness.IsFair(type, tells, bag, context.Tools, costs))

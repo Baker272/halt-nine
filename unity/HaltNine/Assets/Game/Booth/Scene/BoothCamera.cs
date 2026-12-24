@@ -1,0 +1,106 @@
+#nullable enable
+using UnityEngine;
+
+namespace HaltNine.Booth
+{
+    /// <summary>What the camera looks at.</summary>
+    internal enum Shot
+    {
+        /// <summary>The passenger in the window and the bag in front of them.</summary>
+        Desk,
+        Bag,
+        Plate,
+        Board,
+    }
+
+    /// <summary>
+    /// Moves the one camera between shots. Each shot is a box that has to fit into the part of the
+    /// screen that no panel covers, so it works on every screen shape.
+    /// </summary>
+    internal sealed class BoothCamera
+    {
+        private const float MoveSeconds = 0.45f;
+
+        private readonly Camera _camera;
+        private Pose _from;
+        private Pose _to;
+        private float _time = 1f;
+        private bool _placed;
+
+        public BoothCamera(Camera camera)
+        {
+            _camera = camera;
+        }
+
+        public Camera Camera => _camera;
+
+        /// <param name="open">The free part of the screen, from 0 to 1 with the origin at the lower left.</param>
+        public void Aim(Bounds box, float pitch, Rect open, float aspect, bool atOnce)
+        {
+            Pose next = Fit(box, Quaternion.Euler(pitch, 0f, 0f), open, _camera.fieldOfView, aspect);
+            if (_placed && !atOnce && next == _to)
+            {
+                return;
+            }
+
+            _from = _placed && !atOnce ? new Pose(_camera.transform.position, _camera.transform.rotation) : next;
+            _to = next;
+            _time = _placed && !atOnce ? 0f : 1f;
+            _placed = true;
+            Apply();
+        }
+
+        public void Tick(float seconds)
+        {
+            if (_time < 1f)
+            {
+                _time = Mathf.Min(1f, _time + (seconds / MoveSeconds));
+                Apply();
+            }
+        }
+
+        public void Finish()
+        {
+            _time = 1f;
+            Apply();
+        }
+
+        /// <summary>
+        /// The nearest place from which the whole box is inside the open part. Every side of the open
+        /// part is a plane through the camera, so this is exact and needs no search.
+        /// </summary>
+        internal static Pose Fit(Bounds box, Quaternion rotation, Rect open, float fieldOfView, float aspect)
+        {
+            float tan = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float left = ((open.xMin * 2f) - 1f) * tan * aspect;
+            float right = ((open.xMax * 2f) - 1f) * tan * aspect;
+            float bottom = ((open.yMin * 2f) - 1f) * tan;
+            float top = ((open.yMax * 2f) - 1f) * tan;
+            Quaternion back = Quaternion.Inverse(rotation);
+            float lowX = float.MaxValue, highX = float.MinValue, lowY = float.MaxValue, highY = float.MinValue;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = back * (box.center + Vector3.Scale(
+                    box.extents, new Vector3((i & 1) * 2 - 1, ((i >> 1) & 1) * 2 - 1, ((i >> 2) & 1) * 2 - 1)));
+                lowX = Mathf.Min(lowX, corner.x - (left * corner.z));
+                highX = Mathf.Max(highX, corner.x - (right * corner.z));
+                lowY = Mathf.Min(lowY, corner.y - (bottom * corner.z));
+                highY = Mathf.Max(highY, corner.y - (top * corner.z));
+            }
+
+            float z = Mathf.Min((lowX - highX) / (right - left), (lowY - highY) / (top - bottom));
+            var place = new Vector3(
+                (lowX + (left * z) + highX + (right * z)) / 2f,
+                (lowY + (bottom * z) + highY + (top * z)) / 2f,
+                z);
+            return new Pose(rotation * place, rotation);
+        }
+
+        private void Apply()
+        {
+            float t = Mathf.SmoothStep(0f, 1f, _time);
+            _camera.transform.SetPositionAndRotation(
+                Vector3.Lerp(_from.position, _to.position, t), Quaternion.Slerp(_from.rotation, _to.rotation, t));
+        }
+    }
+}

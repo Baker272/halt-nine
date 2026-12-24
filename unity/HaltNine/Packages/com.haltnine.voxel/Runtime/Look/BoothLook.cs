@@ -12,6 +12,7 @@ namespace HaltNine.Voxel.Look
     public sealed class BoothLook : ScriptableObject
     {
         [SerializeField] private Material voxelMaterial = null!;
+        [SerializeField] private Material xrayMaterial = null!;
         [SerializeField] private VolumeProfile picture = null!;
         [SerializeField] private Cubemap room = null!;
 
@@ -36,6 +37,9 @@ namespace HaltNine.Voxel.Look
 
         /// <summary>The one material that draws every voxel mesh.</summary>
         public Material VoxelMaterial => voxelMaterial;
+
+        /// <summary>For XRayGlass.</summary>
+        public Material XRayMaterial => xrayMaterial;
 
         /// <summary>
         /// Sets the scene's room light and fog, and adds the lights under a new object. The origin is

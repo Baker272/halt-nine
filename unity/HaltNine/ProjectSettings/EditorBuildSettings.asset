@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Game/Booth/Day.unity
+    guid: d35b1ee7b3cf64399aa4e4cbdf39d462
+  - enabled: 1
     path: Assets/Game/Stage/SuitcaseStage.unity
     guid: 47908cfbc566846d1966391ba574ee44
   m_configObjects:

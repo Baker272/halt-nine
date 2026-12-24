@@ -1,5 +1,11 @@
 {
   "dependencies": {
+    "com.haltnine.audio": {
+      "version": "file:com.haltnine.audio",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.haltnine.core": {
       "version": "file:../../../core/src",
       "depth": 0,

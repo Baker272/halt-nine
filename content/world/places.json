@@ -8,10 +8,16 @@
     {"id": "place.wick_ferry", "name": "Wick Ferry", "on_line": true, "landmark": {"id": "landmark.iron_swan", "name": "the Iron Swan"}},
     {"id": "place.dunmarrow", "name": "Dunmarrow", "on_line": true, "landmark": {"id": "landmark.clock_without_hands", "name": "the Clock Without Hands"}},
     {"id": "place.candle_row", "name": "Candle Row", "on_line": true, "landmark": {"id": "landmark.wax_market", "name": "the Wax Market"}},
+    {"id": "place.hobbing", "name": "Hobbing", "on_line": true, "landmark": {"id": "landmark.crooked_mast", "name": "the Crooked Mast"}},
+    {"id": "place.saint_orla", "name": "Saint Orla", "on_line": true, "landmark": {"id": "landmark.hundred_steps", "name": "the Hundred Steps"}},
+    {"id": "place.coldharrow", "name": "Coldharrow", "on_line": true, "landmark": {"id": "landmark.tar_kiln", "name": "the Tar Kiln"}},
+    {"id": "place.little_vessen", "name": "Little Vessen", "on_line": true, "landmark": {"id": "landmark.painted_silo", "name": "the Painted Silo"}},
     {"id": "place.greywater", "name": "Greywater", "on_line": false, "landmark": {"id": "landmark.drowned_mill", "name": "the Drowned Mill"}},
     {"id": "place.upper_sallow", "name": "Upper Sallow", "on_line": false, "landmark": {"id": "landmark.willow_gate", "name": "the Willow Gate"}},
     {"id": "place.fennick", "name": "Fennick", "on_line": false, "landmark": {"id": "landmark.salt_tower", "name": "the Salt Tower"}},
     {"id": "place.port_merrow", "name": "Port Merrow", "on_line": false, "landmark": {"id": "landmark.long_crane", "name": "the Long Crane"}},
-    {"id": "place.harl", "name": "Harl", "on_line": false, "landmark": {"id": "landmark.stone_table", "name": "the Stone Table"}}
+    {"id": "place.harl", "name": "Harl", "on_line": false, "landmark": {"id": "landmark.stone_table", "name": "the Stone Table"}},
+    {"id": "place.brackmoor", "name": "Brackmoor", "on_line": false, "landmark": {"id": "landmark.sunken_bell", "name": "the Sunken Bell"}},
+    {"id": "place.east_tilling", "name": "East Tilling", "on_line": false, "landmark": {"id": "landmark.red_pump", "name": "the Red Pump"}}
   ]
 }

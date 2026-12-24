@@ -27,7 +27,7 @@ namespace Halt.Core.Desk.Cases
             {
                 if (CostToFind(tell, bag, owned, costs) is { } cost)
                 {
-                    independent.Add(CauseOf(tell.Kind));
+                    independent.Add(CauseOf(tell, bag));
                     cheapest = Math.Min(cheapest, cost);
                 }
             }
@@ -62,8 +62,16 @@ namespace Halt.Core.Desk.Cases
             }
         }
 
-        /// <summary>Weight and lean come from the same thing in the bag, so together they count once.</summary>
-        private static TellKind CauseOf(TellKind kind) => kind == TellKind.LeanMismatch ? TellKind.WeightMismatch : kind;
+        /// <summary>
+        /// Weight and lean come from the same thing in the bag, and so do a shadow and the goods that
+        /// come out from under it. Each of these pairs counts once.
+        /// </summary>
+        private static TellKind CauseOf(Tell tell, BagContents bag) => tell.Kind switch
+        {
+            TellKind.LeanMismatch => TellKind.WeightMismatch,
+            TellKind.ForbiddenGoods when ToolsFor(tell.Fact, bag) != DeskTools.Bag => TellKind.SomethingHidden,
+            _ => tell.Kind,
+        };
 
         private static DeskTools ToolsFor(Fact fact, BagContents bag)
         {

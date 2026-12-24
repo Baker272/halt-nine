@@ -3,6 +3,7 @@
   "rootNamespace": "HaltNine.Voxel",
   "references": [
     "Halt.Core",
+    "Halt.Content",
     "HaltNine.Voxel.Meshing",
     "Unity.Burst",
     "Unity.Collections",

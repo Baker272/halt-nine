@@ -1,5 +1,6 @@
 #nullable enable
 using System.IO;
+using HaltNine.Voxel.Bodies;
 using HaltNine.Voxel.Look;
 using UnityEditor;
 using UnityEditor.Build;
@@ -49,6 +50,7 @@ namespace HaltNine.Voxel.Editor
             }
 
             MakeQualityLevels();
+            NameLayers();
             AssetDatabase.SaveAssets();
         }
 
@@ -62,7 +64,8 @@ namespace HaltNine.Voxel.Editor
             }
 
             var fields = new SerializedObject(look);
-            fields.FindProperty("voxelMaterial").objectReferenceValue = VoxelMaterial();
+            fields.FindProperty("voxelMaterial").objectReferenceValue = MaterialOf("Halt Nine/Voxel Lit", "Voxel.mat");
+            fields.FindProperty("xrayMaterial").objectReferenceValue = MaterialOf("Halt Nine/X-ray Glass", "X-ray Glass.mat");
             fields.FindProperty("picture").objectReferenceValue = Picture();
             fields.FindProperty("room").objectReferenceValue = Room();
             fields.FindProperty("lampColour").colorValue = LampLight;
@@ -76,16 +79,21 @@ namespace HaltNine.Voxel.Editor
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static Material VoxelMaterial()
+        private static Material MaterialOf(string shaderName, string file)
         {
-            Shader shader = Shader.Find("Halt Nine/Voxel Lit");
+            Shader shader = Shader.Find(shaderName);
             if (shader == null)
             {
-                throw new BuildFailedException("The voxel shader did not import.");
+                throw new BuildFailedException(shaderName + " did not import.");
             }
 
-            var material = Load(Folder + "Voxel.mat", () => new Material(shader));
+            var material = Load(Folder + file, () => new Material(shader));
             material.shader = shader;
+
+            // An old asset keeps its old numbers. The ones in the shader are the ones that count.
+            var fresh = new Material(shader);
+            material.CopyPropertiesFromMaterial(fresh);
+            Object.DestroyImmediate(fresh);
             material.enableInstancing = true;
             return material;
         }
@@ -244,6 +252,18 @@ namespace HaltNine.Voxel.Editor
             }
 
             fields.FindProperty("m_CurrentQuality").intValue = (int)QualityPreset.Mac;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void NameLayers()
+        {
+            var fields = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            SerializedProperty layers = fields.FindProperty("layers");
+            for (int i = 0; i < StageLayers.Names.Length; i++)
+            {
+                layers.GetArrayElementAtIndex(StageLayers.First + i).stringValue = StageLayers.Names[i];
+            }
+
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 

@@ -11,7 +11,7 @@ namespace Halt.Core.Voxels
         /// One unit of density is 0.04 mg per cubic millimetre, so steel at 200 comes out near its
         /// real 8 grams per cubic centimetre. That makes 25,000 units to the gram.
         /// </summary>
-        internal const long DensityPerGram = 25_000;
+        public const long DensityPerGram = 25_000;
 
         public MassMoment(long mass, long momentX, long momentY, long momentZ)
         {
@@ -20,6 +20,10 @@ namespace Halt.Core.Voxels
             MomentY = momentY;
             MomentZ = momentZ;
         }
+
+        /// <summary>All of a weight in the middle of a box. That is how anyone would guess it without looking inside.</summary>
+        public static MassMoment InTheMiddleOf(VoxelBox box, long mass) => checked(new MassMoment(
+            mass, mass * (box.LowX + box.HighX), mass * (box.LowY + box.HighY), mass * (box.LowZ + box.HighZ)));
 
         /// <summary>The density of all voxels added up.</summary>
         public long Mass { get; }

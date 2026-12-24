@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Halt.Content;
 using Halt.Core;
 using Halt.Core.Commands;
 using Halt.Core.Desk;
@@ -11,8 +12,6 @@ using Halt.Core.Desk.Facts;
 using Halt.Core.Events;
 using Halt.Core.Flow;
 using Halt.Core.Voxels;
-using Halt.Core.World;
-using Calendar = Halt.Core.World.Calendar;
 
 namespace Halt.Cli
 {
@@ -24,13 +23,13 @@ namespace Halt.Cli
     {
         private const int LabelWidth = 5;
 
-        private readonly WorldDefinition _world;
+        private readonly GameText _text;
         private int _shownPerson;
         private int _shownFacts;
 
-        public DeskConsole(WorldDefinition world)
+        public DeskConsole(GameText text)
         {
-            _world = world;
+            _text = text;
         }
 
         /// <summary>How to type a desk command. Null for commands of other areas.</summary>
@@ -86,10 +85,20 @@ namespace Halt.Cli
 
         public void ShowRulebook(Observation now)
         {
-            // One line for each region, each town and each kind of rule.
-            foreach (IGrouping<string, Fact> group in now.Desk.Rulebook.GroupBy(TopicOf))
+            foreach (RulebookSection section in _text.Rulebook(now.Desk.Rulebook))
             {
-                Console.WriteLine("  " + group.Key + ": " + string.Join(", ", group.Select(line => Lower(DescribeLine(line)) + " (r" + line.Ref.Index + ")")));
+                Console.WriteLine();
+                Console.WriteLine("  " + section.Title);
+                if (section.Note != null)
+                {
+                    Console.WriteLine("  " + section.Note);
+                }
+
+                foreach (TextLine line in section.Lines)
+                {
+                    string labels = string.Join(" ", line.Parts.Where(p => p.Fact != null).Select(p => "r" + p.Fact!.Ref.Index));
+                    Console.WriteLine("    " + labels.PadRight(LabelWidth + 3) + line);
+                }
             }
         }
 
@@ -102,31 +111,54 @@ namespace Halt.Cli
             PassengerView? person = now.Desk.Passenger;
             if (person != null)
             {
-                ShowPassenger(person);
+                ShowPassenger(now, person);
+            }
+            else if (now.Phase == Phase.Dawn)
+            {
+                foreach (TextLine line in _text.Bulletin(now))
+                {
+                    Console.WriteLine("  " + line);
+                }
             }
             else if (now.Phase == Phase.DayOver)
             {
+                foreach (TextLine line in _text.DayEnd(now))
+                {
+                    Console.WriteLine("  " + line);
+                }
+
                 foreach (CaseResult result in now.Desk.Results)
                 {
-                    Console.WriteLine("  " + Describe(result));
+                    Console.WriteLine();
+                    ShowResult(result);
                 }
             }
         }
 
-        /// <summary>Null for events of other areas.</summary>
-        public string? Describe(GameEvent gameEvent) => gameEvent switch
+        /// <summary>Prints what a desk event has to say. False for events of other areas.</summary>
+        public bool Show(GameEvent gameEvent, Observation now)
         {
-            PassengerCalled called => "Passenger " + called.Number + " steps up. " + Paid(called),
-            BagWeighed weighed => "The bag is on the scale. " + Paid(weighed),
-            BagOpened opened => "The bag is open. In it: " + Names(opened.Found) + ". " + Paid(opened),
-            XRayTaken plate => "The plate is ready. " + string.Join(" ", plate.Shadows.Select(s => Describe(s) + ".")) + " " + Paid(plate),
-            BagWasCut cut => "The pry bar goes in. Behind it: " + Names(cut.Found) + ". " + Paid(cut),
-            QuestionAnswered answer => Value(answer.Answer.Value) + " " + Paid(answer),
-            CitationsChanged changed => changed.Citations.Count + " of 2 citations written down.",
-            PassengerStamped stamped => Describe(stamped.Result),
-            TrainLeft left => "The train leaves. " + left.Unprocessed.Count + " passengers were not checked.",
-            _ => null,
-        };
+            switch (gameEvent)
+            {
+                case QuestionAnswered answer:
+                    Console.WriteLine("  \"" + _text.Reply(now, now.Desk.Passenger!.PersonId, answer.Answer) + "\" " + Paid(answer));
+                    return true;
+                case PassengerStamped stamped:
+                    Console.WriteLine("  " + _text.NameOf(stamped.Result.Verdict!.Value) + ". \"" +
+                        _text.Reaction(now, stamped.Result.PersonId, stamped.Result.Verdict.Value) + "\"");
+                    ShowResult(stamped.Result);
+                    return true;
+                case DeskActionEvent action:
+                    Console.WriteLine("  " + _text.Describe(action) + " " + Paid(action));
+                    return true;
+                case CitationsChanged _:
+                case TrainLeft _:
+                    Console.WriteLine("  " + _text.Describe(gameEvent));
+                    return true;
+                default:
+                    return false;
+            }
+        }
 
         private static string Paid(DeskActionEvent action) => "(-" + action.PressureSpent + ", " + action.PressureLeft + " Pressure left)";
 
@@ -139,9 +171,10 @@ namespace Halt.Cli
             return label.Length > 1 && "rf".Contains(label[0]) && TryNumber(label.Substring(1), out int index) && index < facts.Count ? facts[index] : null;
         }
 
-        private void ShowPassenger(PassengerView person)
+        private void ShowPassenger(Observation now, PassengerView person)
         {
-            int first = person.PersonId == _shownPerson ? _shownFacts : 0;
+            bool isNew = person.PersonId != _shownPerson;
+            int first = isNew ? 0 : _shownFacts;
             _shownPerson = person.PersonId;
             _shownFacts = person.Facts.Count;
             FactRef? last = null;
@@ -150,21 +183,66 @@ namespace Halt.Cli
                 Fact fact = person.Facts[i];
                 if (last == null || last.Value.Source != fact.Ref.Source || (fact.Ref.Source == FactSource.Document && last.Value.Index != fact.Ref.Index))
                 {
-                    Console.WriteLine(" " + Heading(person, fact.Ref));
-                    if (fact.Ref.Source == FactSource.Plate)
-                    {
-                        ShowPlaces(person.Plate!);
-                    }
+                    ShowHeading(now, person, fact.Ref);
                 }
 
                 last = fact.Ref;
-                Console.WriteLine("  " + ("f" + i).PadRight(LabelWidth) + Describe(fact));
+                Console.WriteLine("  " + ("f" + i).PadRight(LabelWidth) + LineFor(now, person, fact));
             }
 
             for (int i = 0; i < person.Citations.Count; i++)
             {
                 Citation citation = person.Citations[i];
-                Console.WriteLine("  Citation " + i + ": " + citation.First + (citation.Second == null ? "" : " with " + citation.Second));
+                Console.WriteLine("  " + _text.NameOf(GameWord.Citation) + " " + i + ": " + Known(citation.First) +
+                    (citation.Second == null ? "" : " | " + Known(citation.Second.Value)));
+            }
+
+            TextLine Known(FactRef reference) =>
+                _text.Detail(reference.Source == FactSource.Rulebook ? now.Desk.Rulebook[reference.Index] : person.Find(reference)!);
+        }
+
+        private void ShowHeading(Observation now, PassengerView person, FactRef first)
+        {
+            Console.WriteLine(" " + first.Source switch
+            {
+                FactSource.Document => _text.NameOf(person.Documents[first.Index].Kind),
+                FactSource.Answer => first.Index == 0 ? "They say" : "Answers",
+                _ => first.Source.ToString(),
+            });
+            if (first.Source == FactSource.Plate)
+            {
+                ShowPlaces(person.Plate!);
+            }
+            else if (first.Source == FactSource.Answer && first.Index == 0)
+            {
+                Console.WriteLine("  " + "".PadRight(LabelWidth) + "\"" + _text.Greeting(now, person.PersonId) + "\"");
+            }
+        }
+
+        private string LineFor(Observation now, PassengerView person, Fact fact)
+        {
+            if (fact.Ref.Source == FactSource.Answer)
+            {
+                TextLine said = fact.Ref.Index == 0 ? _text.Statement(now, person.PersonId, new[] { fact })[0] : _text.Reply(now, person.PersonId, fact);
+                return "\"" + said + "\"";
+            }
+
+            return _text.Detail(fact) + (fact.Ref.Field == FactField.Serial ? " (digits add up to " + DigitSum(fact.Value.Number) + ")" : "");
+        }
+
+        private void ShowResult(CaseResult result)
+        {
+            CaseSummary summary = _text.Summary(result);
+            Console.WriteLine("  " + summary.Headline);
+            foreach (CaseFinding finding in summary.Findings)
+            {
+                Console.WriteLine("    " + finding.Label + ". " + finding.What);
+                Console.WriteLine("      " + finding.Rule);
+            }
+
+            foreach (TextLine earned in summary.Earned)
+            {
+                Console.WriteLine("    " + earned);
             }
         }
 
@@ -197,87 +275,6 @@ namespace Halt.Cli
             Console.WriteLine("        from x " + place.LowX + " in steps of " + StepX);
         }
 
-        private string TopicOf(Fact line) =>
-            line.Subject.Length > 0 ? _world.NameOf(line.Subject)
-            : line.Ref.Field == FactField.Stop ? Value(line.Value)
-            : line.Ref.Field >= FactField.StampForPapers ? "Stamps, the strictest one counts"
-            : line.Ref.Field is FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument ? Words(line.Ref.Field.ToString())
-            : "General";
-
-        private string DescribeLine(Fact line) => line.Ref.Field switch
-        {
-            FactField.Stop => "a stop on this line",
-            FactField.SerialMultiple => "serial digits add up to a multiple of " + Value(line.Value),
-            FactField.GraceDays => "passports stay good for " + Value(line.Value) + " after their date",
-            FactField.FreeToChange => "the " + Lower(Value(line.Value)) + " may differ from the photo",
-            FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument => Value(line.Value),
-            FactField.WeightAllowance or FactField.LeanAllowance or FactField.HeightAllowance => Words(line.Ref.Field.ToString()) + " up to " + Value(line.Value),
-            FactField.StampForPapers => "faulty papers " + Value(line.Value),
-            FactField.PapersToBackAStory => "a story is true when at least " + Value(line.Value) + " paper backs it",
-            FactField.StampForStory => "a false story " + Value(line.Value),
-            FactField.StampForIdentity => "a photo of somebody else " + Value(line.Value),
-            FactField.StampForHiding => "anything hidden, and weight nobody can explain " + Value(line.Value),
-            FactField.StampForClassA => "class A goods " + Value(line.Value),
-            FactField.StampForClassB => "class B goods " + Value(line.Value),
-            _ => Words(line.Ref.Field.ToString()) + " " + Value(line.Value),
-        };
-
-        private static string Lower(string text) => text.Length > 1 && char.IsLower(text[1]) && !text.StartsWith("Bottled", StringComparison.Ordinal)
-            ? char.ToLowerInvariant(text[0]) + text.Substring(1)
-            : text;
-
-        private static string Heading(PassengerView person, FactRef reference) => reference.Source switch
-        {
-            FactSource.Document => Words(person.Documents[reference.Index].Kind.ToString()),
-            FactSource.Answer => reference.Index == 0 ? "They say" : "Answers",
-            _ => reference.Source.ToString(),
-        };
-
-        private string Describe(CaseResult result) =>
-            result.Name + ", " + Words(result.Type.ToString()).ToLowerInvariant() + ": " + (result.Verdict?.ToString() ?? "not checked") + " was " +
-            (result.WasRight ? "right" : "wrong, " + result.RightVerdict + " was right") + ". Earned: " +
-            (result.Flaps.Count == 0 ? "nothing" : string.Join(", ", result.Flaps)) + "." +
-            string.Concat(result.Tells.GroupBy(t => t.Kind).Select(g => g.FirstOrDefault(t => t.WasFound) ?? g.First()).Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
-                Describe(t.Fact) + (t.Against.Count == 0 ? "" : " against " + Describe(t.Against[0]))));
-
-        private string Describe(Fact fact) =>
-            (fact.Ref.Source == FactSource.Scale && fact.Ref.Index == 1 ? "Expected " + Lower(Words(fact.Ref.Field.ToString())) : Words(fact.Ref.Field.ToString())) +
-            (fact.Subject.Length == 0 ? "" : " of " + SubjectOf(fact)) + ": " + Value(fact.Value) +
-            (fact.Ref.Field == FactField.Serial ? " (digits add up to " + DigitSum(fact.Value.Number) + ")" : "");
-
         private static int DigitSum(int number) => number.ToString(CultureInfo.InvariantCulture).Sum(c => c - '0');
-
-        private string SubjectOf(Fact fact) => fact.Ref.Source == FactSource.Rulebook ? _world.NameOf(fact.Subject) : fact.Subject.Replace('_', ' ');
-
-        private string Names(IReadOnlyList<Fact> facts) => facts.Count == 0 ? "nothing new" : string.Join(", ", facts.Select(f => Value(f.Value)));
-
-        private string Value(FactValue value) => value.Kind switch
-        {
-            FactKind.Date => Weekday(Calendar.WeekdayOf(value.Number)) + " " + Calendar.DayOfMonth(value.Number) + "." + Calendar.MonthOf(value.Number) + "." + Calendar.YearOf(value.Number),
-            FactKind.Weekday => Weekday(value.Number),
-            FactKind.Weight => value.Number + " g",
-            FactKind.Days => value.Number + " days",
-            FactKind.Height => value.Number + " cm",
-            FactKind.Number => value.Number.ToString(CultureInfo.InvariantCulture),
-            FactKind.Name => value.Text,
-            FactKind.SideLean => value.Number == 0 ? "level" : Math.Abs(value.Number) + " g to the " + (value.Number > 0 ? "right" : "left"),
-            FactKind.DepthLean => value.Number == 0 ? "level" : Math.Abs(value.Number) + " g to the " + (value.Number > 0 ? "back" : "front"),
-            FactKind.Field => Words(((FactField)value.Number).ToString()),
-            FactKind.Verdict => ((Verdict)value.Number).ToString(),
-            FactKind.Document => Words(((DocumentKind)value.Number).ToString()),
-            FactKind.Reply => (Reply)value.Number switch
-            {
-                Reply.NothingToExplain => "\"Those say the same.\"",
-                Reply.GoodReason => "\"There is a good reason for that.\"",
-                _ => "They look away and say nothing.",
-            },
-            _ => _world.NameOf(value.Text),
-        };
-
-        private static string Weekday(int weekday) => new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }[weekday];
-
-        /// <summary>Turns WorkOrder into "Work order".</summary>
-        private static string Words(string name) =>
-            string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) ? " " + char.ToLowerInvariant(c) : c.ToString()));
     }
 }

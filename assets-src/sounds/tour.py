@@ -1,6 +1,9 @@
 """Puts every group of sounds into one listening tour.
 
-    python3 assets-src/sounds/tour.py OUT.mp3    needs ffmpeg, prints the list of what plays when
+    python3 assets-src/sounds/tour.py OUT.mp3                   needs ffmpeg, prints the list of what plays when
+    python3 assets-src/sounds/tour.py OUT.mp3 --before FOLDER   plays old and new versions of sounds in pairs
+
+FOLDER is an older copy of the HaltSounds folder.
 
 It plays the built files at the volumes from sounds.json, so it is the mix of the game. The sounds
 that run on are far quieter than the rest there, and the tour lifts them so they can be judged.
@@ -9,20 +12,26 @@ that run on are far quieter than the rest there, and the tour lifts them so they
 import argparse
 import json
 import subprocess
+from pathlib import Path
 
 import numpy as np
 
 import build
 from haltsound import files, synth
 
-LIFT = 10 ** (11 / 20)
+LIFT = 10 ** (7 / 20)
+BED = 0.7
+PAIRS = [("board.flap_land", "A flap landing, four times"), ("lever.snap", "Lever snaps back"), ("lever.strain", "Lever strains"),
+         ("stamp.refuse", "REFUSE stamp"), ("stamp.seal", "SEAL stamp"), ("bag.open", "Bag opens"), ("pry.bar", "Pry bar"),
+         ("board.overload", "Overload"), ("board.duty_missed", "Duty missed"), ("train.arriving", "Train brakes"), ("music", "Music")]
 FALLS = ["leather", "cloth", "metal", "wood", "paper", "glass", "bread", "food", "wet", "snow", "stone", "wax"]
 
 
 class Tour:
-    def __init__(self, seconds):
+    def __init__(self, seconds, folder=build.CLIPS):
+        self.folder = folder
         self.out = np.zeros(synth.samples(seconds))
-        self.list = {entry["id"]: entry for entry in json.loads(build.LIST.read_text(encoding="utf-8"))["sounds"]}
+        self.list = {entry["id"]: entry for entry in json.loads((folder / "sounds.json").read_text(encoding="utf-8"))["sounds"]}
         self.chance = synth.chance("tour")
         self.notes = []
 
@@ -31,7 +40,7 @@ class Tour:
 
     def load(self, id, file):
         entry = self.list[id]
-        rate, whole = files.from_wav((build.CLIPS / f"{entry['files'][file % len(entry['files'])]}.wav").read_bytes())
+        rate, whole = files.from_wav((self.folder / f"{entry['files'][file % len(entry['files'])]}.wav").read_bytes())
         take, step = whole / 32768, synth.RATE // rate
         if step > 1:
             size = len(take)
@@ -58,6 +67,10 @@ class Tour:
 def record():
     tour = Tour(95)
     play, hold, note = tour.play, tour.hold, tour.note
+    # The booth itself, at the level it has in the game, so the sounds sit in a room.
+    hold("room.stove", 0, 58, 1.0, BED)
+    hold("music.harmonium", 26, 20, 2.0, BED)
+    hold("music.strings", 26, 20, 2.0, BED)
 
     note(0, "Board: the lever strains, passes its notch and snaps back")
     hold("lever.strain", 0, 1.3, 0.1)
@@ -114,11 +127,11 @@ def record():
     note(46.0, "Falling: " + ", ".join(FALLS))
     for i, name in enumerate(FALLS):
         for take in range(3):
-            play(f"fall.{name}", 46.0 + i * 0.7 + take * 0.16, file=take, gain=1.6)
-    note(54.6, "A whole bag spills: 40 of them at once")
-    for i in range(40):
+            play(f"fall.{name}", 46.0 + i * 0.7 + take * 0.16, file=take, gain=1.2)
+    note(54.6, "A whole bag spills: 20 of them at once")
+    for i in range(20):
         play(f"fall.{FALLS[tour.chance.randint(7)]}", 54.6 + 1.1 * tour.chance.random_sample() ** 1.5, tour.chance.randint(3),
-             0.5 + tour.chance.random_sample())
+             0.3 + 0.6 * tour.chance.random_sample())
 
     for at, id, long, text in ((56.4, "room.rail", 3.1, "Room: rail in the distance"), (59.2, "room.wind", 3.1, "Wind"),
                                (62.0, "room.stove", 2.9, "Stove"), (64.6, "room.lamp", 1.9, "Lamp")):
@@ -140,13 +153,44 @@ def record():
     return tour
 
 
+def compare(folder):
+    """Each pair: the old sound, a pause, the new one, both at the volume they have in their own mix."""
+    old, new = Tour(150, folder), Tour(150)
+    now = 0.0
+    for id, text in PAIRS:
+        for tour, word in ((old, "old"), (new, "new")):
+            new.note(now, f"{text}: {word}")
+            if id == "music":
+                for layer in ("strings", "harmonium", "wood"):
+                    tour.hold(f"music.{layer}", now, 7, 0.5, LIFT)
+                long = 7
+            elif id == "lever.strain":
+                tour.hold(id, now, 1.5, 0.1)
+                long = 1.5
+            elif id == "board.flap_land":
+                for i in range(4):
+                    tour.play(id, now + 0.35 * i, file=i)
+                long = 1.4
+            else:
+                # Only the braking and the stop of the long train.
+                skip = 3.6 if id == "train.arriving" else 0.0
+                take = tour.load(id, 0)[synth.samples(skip):]
+                tour._add(now, synth.fade(take, start=0.2) if skip else take)
+                long = len(take) / synth.RATE
+            now += long + (0.5 if word == "old" else 1.1)
+    new.out = (old.out + new.out)[: synth.samples(now)]
+    return new
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out")
-    out = parser.parse_args().out
-    tour = record()
-    # Louder for a phone, with the few highest peaks rounded off.
-    loud = np.tanh(tour.out * 2.4) * 0.89
+    parser.add_argument("--before", type=Path)
+    given = parser.parse_args()
+    out = given.out
+    tour = compare(given.before) if given.before else record()
+    # As loud as the highest peak allows, and nothing is squeezed.
+    loud = tour.out * 0.89 / np.max(np.abs(tour.out))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(synth.RATE), "-ac", "1", "-i", "-",
                     "-codec:a", "libmp3lame", "-b:a", "160k", out], input=loud.astype("<f4").tobytes(), check=True)
     for at, text in tour.notes:

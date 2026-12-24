@@ -24,31 +24,42 @@ namespace Halt.Core.Desk.Cases
         private const int LongestValidity = 720;
         private const int LongestSlipValidity = 60;
 
+        /// <summary>Everyone guilty has to give themselves away twice. Smugglers do it with the goods.</summary>
+        private const int FewestTells = 2;
+
+        /// <summary>One in this many has a third thing wrong, so that two finds never prove that this was all.</summary>
+        private const int OneInHasAThird = 4;
+
+        private const int MostTriesToPack = 50;
+
         /// <summary>Waybills are written in round numbers.</summary>
         private const int WaybillStep = 50;
 
-        public static CaseDraft Build(PassengerType type, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules)
+        public static CaseDraft Build(PassengerType type, string name, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules)
         {
             var bulletin = new Inspection(Array.Empty<DocumentKind>(), Array.Empty<Fact>(), rulebook);
             int today = bulletin.Line(FactField.Today)!.Value.Number;
             bool needsSlip = IsRequired(DocumentKind.MedicalSlip, bulletin);
-            CaseDraft draft = BuildHonest(type, today, needsSlip, random, rules);
+            CaseDraft draft = BuildHonest(type, name, today, needsSlip, random, rules);
             OddDetails.Add(draft, today, random, rules);
             switch (type)
             {
                 case PassengerType.PaperFault:
-                    PaperFaults.Plant(draft, today, needsSlip, random, rules);
+                    PaperFaults.Plant(draft, RollTells(random), today, needsSlip, random, rules);
                     break;
                 case PassengerType.Smuggler:
-                    Smuggling.Plant(draft, random, rules);
+                    Smuggling.Plant(draft, today, needsSlip, random, rules);
                     break;
                 case PassengerType.Liar:
-                    Lies.Plant(draft, random, rules);
+                    Lies.Plant(draft, RollTells(random), random, rules);
                     break;
             }
 
             return draft;
         }
+
+        /// <summary>True for one in four.</summary>
+        public static bool RollExtraTell(RandomStream random) => random.Range(0, OneInHasAThird) == 0;
 
         public static bool IsRequired(DocumentKind kind, Inspection bulletin) =>
             bulletin.LineWith(FactField.RequiredDocument, FactValue.Of(FactKind.Document, (int)kind)) != null;
@@ -83,14 +94,37 @@ namespace Halt.Core.Desk.Cases
         public static long Weigh(CaseDraft draft, GameRules rules)
         {
             BagInterior interior = rules.EmptyBag(draft.BagModelId);
-            return BagContents.MomentOf(interior, draft.Items, rules).Grams(interior.Model.VoxelMillimetres);
+            return BagContents.MomentOf(interior, Clothes.MomentOf(draft.Clothes, rules), draft.Items, rules).Grams(interior.Model.VoxelMillimetres);
         }
 
-        private static CaseDraft BuildHonest(PassengerType type, int today, bool needsSlip, RandomStream random, GameRules rules)
+        /// <summary>What an honest person takes along: clothes first, then the things on top.</summary>
+        private static void PackBelongings(CaseDraft draft, RandomStream random, GameRules rules)
+        {
+            // Rolled once, so that a second try never means fewer things.
+            BagInterior interior = rules.EmptyBag(draft.BagModelId);
+            int count = rules.Desk.Belongings.Roll(random);
+            for (int i = 0; i < MostTriesToPack; i++)
+            {
+                List<FoldedCloth> clothes = Clothes.Roll(interior, random, rules);
+                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, clothes, ShuffleBelongings(rules, random), count, rules, random);
+                if (packed != null)
+                {
+                    draft.Clothes = clothes;
+                    draft.Items = packed;
+                    return;
+                }
+            }
+
+            throw new InvalidOperationException("Nobody can pack " + draft.BagModelId + " without making it lean.");
+        }
+
+        private static int RollTells(RandomStream random) => RollExtraTell(random) ? FewestTells + 1 : FewestTells;
+
+        private static CaseDraft BuildHonest(PassengerType type, string fullName, int today, bool needsSlip, RandomStream random, GameRules rules)
         {
             WorldDefinition world = rules.World;
             PeopleDefinition people = world.People;
-            FactValue name = FactValue.Of(FactKind.Name, random.Pick(people.GivenNames) + " " + random.Pick(people.FamilyNames).Name);
+            FactValue name = FactValue.Of(FactKind.Name, fullName);
             Region region = random.Pick(world.Regions);
             List<Place> stops = PlacesOf(world, onLine: true);
             random.Shuffle(stops);
@@ -106,8 +140,7 @@ namespace Halt.Core.Desk.Cases
             {
                 ReasonPaper = purpose.IsWork ? DocumentKind.WorkOrder : DocumentKind.InvitationLetter,
             };
-            draft.Items = Packer.PackRooms(
-                rules.EmptyBag(draft.BagModelId).Rooms, ShuffleBelongings(rules, random), rules.Desk.Belongings.Roll(random), random);
+            PackBelongings(draft, random, rules);
 
             draft.Face[FactField.Hat] = FactValue.Of(FactKind.Hat, random.Pick(people.Hats).Id);
             draft.Face[FactField.Scar] = FactValue.Of(FactKind.Scar, random.Pick(people.Scars).Id);

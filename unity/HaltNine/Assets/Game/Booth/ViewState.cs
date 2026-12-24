@@ -1,0 +1,148 @@
+#nullable enable
+using System.Collections.Generic;
+using Halt.Core;
+using Halt.Core.Board;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
+using Halt.Core.Serialization;
+
+namespace HaltNine.Booth
+{
+    /// <summary>
+    /// What the player has open, picked up or chosen. The rules know nothing about it. It is saved
+    /// beside the run, so that opening the app goes back to the same spot. Losing it costs a tap or two.
+    /// </summary>
+    internal sealed class ViewState
+    {
+        private const byte Layout = 1;
+
+        /// <summary>Which page lies on top. See <see cref="Pages"/>.</summary>
+        public string Page { get; set; } = "";
+
+        public FactRef? First { get; set; }
+
+        public FactRef? Second { get; set; }
+
+        /// <summary>The stamp in the player's hand.</summary>
+        public Verdict? Stamp { get; set; }
+
+        /// <summary>The pry bar is in the player's hand.</summary>
+        public bool IsPrying { get; set; }
+
+        /// <summary>How many of today's results the player has put away.</summary>
+        public int ResultsSeen { get; set; }
+
+        /// <summary>The middle of the slices shown on the plate, in thousandths of the depth. -1 shows all.</summary>
+        public int Slice { get; set; } = -1;
+
+        /// <summary>The piece of Evidence in the player's hand.</summary>
+        public int? Evidence { get; set; }
+
+        public Suit Suit { get; set; } = Suit.Paper;
+
+        /// <summary>The chapters of the rulebook that lie open, by their place. Not saved.</summary>
+        public HashSet<int> Chapters { get; } = new HashSet<int> { 0 };
+
+        public bool IsSelected(FactRef fact) => First.Equals(fact) || Second.Equals(fact);
+
+        /// <summary>Picks a fact up or puts it back. A third one takes the place of the second.</summary>
+        public void Toggle(FactRef fact)
+        {
+            if (First.Equals(fact))
+            {
+                First = Second;
+                Second = null;
+            }
+            else if (Second.Equals(fact))
+            {
+                Second = null;
+            }
+            else if (First == null)
+            {
+                First = fact;
+            }
+            else
+            {
+                Second = fact;
+            }
+        }
+
+        public void LetGo()
+        {
+            First = null;
+            Second = null;
+            Stamp = null;
+            IsPrying = false;
+        }
+
+        public byte[] ToBytes()
+        {
+            var writer = new StateWriter();
+            writer.WriteByte(Layout);
+            writer.WriteString(Page);
+            Write(writer, First);
+            Write(writer, Second);
+            writer.WriteByte((byte)(Stamp ?? 0));
+            writer.WriteBool(IsPrying);
+            writer.WriteInt(ResultsSeen);
+            writer.WriteInt(Slice);
+            writer.WriteInt(Evidence ?? -1);
+            writer.WriteByte((byte)Suit);
+            return writer.ToArray();
+        }
+
+        /// <summary>The saved view, or a plain one that counts every result as seen.</summary>
+        public static ViewState From(byte[]? saved, Observation now)
+        {
+            var plain = new ViewState { ResultsSeen = now.Desk.Results.Count };
+            if (saved == null)
+            {
+                return plain;
+            }
+
+            try
+            {
+                var reader = new StateReader(saved);
+                if (reader.ReadByte() != Layout)
+                {
+                    return plain;
+                }
+
+                var view = new ViewState
+                {
+                    Page = reader.ReadString(),
+                    First = ReadFact(reader),
+                    Second = ReadFact(reader),
+                };
+                byte stamp = reader.ReadByte();
+                view.Stamp = stamp == 0 ? (Verdict?)null : (Verdict)stamp;
+                view.IsPrying = reader.ReadBool();
+                view.ResultsSeen = reader.ReadInt();
+                view.Slice = reader.ReadInt();
+                int evidence = reader.ReadInt();
+                view.Evidence = evidence < 0 || evidence >= now.Flaps.Evidence.Count ? (int?)null : evidence;
+                view.Suit = (Suit)reader.ReadByte();
+                return view;
+            }
+            catch (DataFormatException)
+            {
+                return plain;
+            }
+        }
+
+        private static void Write(StateWriter writer, FactRef? fact)
+        {
+            writer.WriteBool(fact != null);
+            if (fact is { } known)
+            {
+                writer.WriteByte((byte)known.Source);
+                writer.WriteInt(known.Index);
+                writer.WriteByte((byte)known.Field);
+            }
+        }
+
+        private static FactRef? ReadFact(StateReader reader) => reader.ReadBool()
+            ? new FactRef((FactSource)reader.ReadByte(), reader.ReadInt(), (FactField)reader.ReadByte())
+            : (FactRef?)null;
+    }
+}

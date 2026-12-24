@@ -7,6 +7,15 @@
   "height_allowance_cm": 2,
   "passenger_shares": {"clean": 45, "paper_fault": 25, "smuggler": 25, "liar": 5},
   "panel_material": "lining_linen",
+  "clothes": {
+    "calm": ["lining_linen", "wool_steel_blue", "velvet_plum"],
+    "warm": ["wool_rose", "cotton_ochre"],
+    "warm_one_in": 8,
+    "light": "velvet_plum",
+    "heavy": "oilcloth_teal",
+    "height_voxels": [6, 9],
+    "unseen_grams": [660, 1600]
+  },
   "belongings": [2, 5],
   "evidence_value": [4, 7],
   "coin_value": [4, 6],

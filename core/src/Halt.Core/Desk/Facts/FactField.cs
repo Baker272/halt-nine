@@ -75,5 +75,14 @@ namespace Halt.Core.Desk.Facts
         /// enough back it, a paper that says something else is at fault.
         /// </summary>
         PapersToBackAStory = 58,
+
+        /// <summary>
+        /// One line for each stamp that trouble can call for, the mildest first. When a case calls for
+        /// several, the one that comes last here is right.
+        /// </summary>
+        StampOrder = 59,
+
+        /// <summary>The darkest <see cref="Shadow"/> a hiding place may have.</summary>
+        ShadowAllowance = 60,
     }
 }

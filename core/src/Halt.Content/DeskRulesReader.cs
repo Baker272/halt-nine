@@ -21,12 +21,13 @@ namespace Halt.Content
                 reader.Number("height_allowance_cm", 0, 20));
             PassengerShares shares = ReadShares(reader.Object("passenger_shares"));
             string panel = reader.Text("panel_material");
+            ClothesRules clothes = ReadClothes(reader.Object("clothes"));
             NumberRange belongings = reader.Range("belongings", 0, 20);
             NumberRange evidence = reader.Range("evidence_value", 1, Highest);
             NumberRange coin = reader.Range("coin_value", 1, Highest);
             IReadOnlyList<int> bonus = reader.Numbers("value_bonus_by_circuit", RunLayout.Circuits, 0, Highest);
             reader.Finish();
-            return new DeskRules(pressure, passengers, costs, allowances, shares, panel, belongings, evidence, coin, bonus);
+            return new DeskRules(pressure, passengers, costs, allowances, shares, panel, clothes, belongings, evidence, coin, bonus);
         }
 
         private static PassengerShares ReadShares(ObjectReader reader)
@@ -39,6 +40,20 @@ namespace Halt.Content
                 reader.Number("liar", 0, Highest));
             reader.Finish();
             return shares;
+        }
+
+        private static ClothesRules ReadClothes(ObjectReader reader)
+        {
+            var clothes = new ClothesRules(
+                reader.Texts("calm"),
+                reader.Texts("warm"),
+                reader.Number("warm_one_in", 1, Highest),
+                reader.Text("light"),
+                reader.Text("heavy"),
+                reader.Range("height_voxels", 4, 100),
+                reader.Range("unseen_grams", 0, 100000));
+            reader.Finish();
+            return clothes;
         }
 
         private static DeskCosts ReadCosts(ObjectReader reader)

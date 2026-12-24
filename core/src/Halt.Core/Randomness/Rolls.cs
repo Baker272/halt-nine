@@ -20,6 +20,12 @@ namespace Halt.Core.Randomness
         /// <summary>What today's rulebook asks for on top. There is one bulletin a day, so the index is 0.</summary>
         Bulletin = 204,
 
+        /// <summary>The order of all names. It is the same for the whole run, so the day and the index are 0.</summary>
+        Names = 205,
+
+        /// <summary>Who talks in which manner. It changes only wording. It is the same for the whole run, so the day and the index are 0.</summary>
+        Voice = 206,
+
         /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
         BoardLever = 301,
 

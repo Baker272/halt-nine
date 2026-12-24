@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Halt.Core.Board;
 using Halt.Core.Desk;
@@ -20,7 +21,8 @@ namespace Halt.Content
         private const string DeskRulesPath = "rules/desk.json";
         private const string BoardRulesPath = "rules/board.json";
         private const string MaterialsPath = "materials/voxels.json";
-        private const string StringsPath = "strings/en.json";
+        private const string StringsFolder = "strings/en/";
+        private const string InterfaceTextPath = StringsFolder + "interface.json";
         private const string SealsFolder = "seals/";
         private const string ModelsFolder = "models/";
         private const string RigsFolder = "rigs/";
@@ -40,7 +42,7 @@ namespace Halt.Content
             DeskRules? desk = null;
             BoardRules? board = null;
             MaterialTable? materials = null;
-            Dictionary<string, string>? strings = null;
+            var strings = new Dictionary<string, string>();
             var seals = new List<SealDefinition>();
             var models = new List<ModelDefinition>();
             var world = new WorldReader();
@@ -72,9 +74,9 @@ namespace Halt.Content
                 {
                     materials = MaterialReader.Read(new ObjectReader(root, path, problems));
                 }
-                else if (path == StringsPath)
+                else if (path.StartsWith(StringsFolder, StringComparison.Ordinal))
                 {
-                    strings = ReadStrings(root, path, problems);
+                    ReadStrings(root, path, strings, problems);
                 }
                 else if (path.StartsWith(WorldReader.Folder, StringComparison.Ordinal))
                 {
@@ -106,19 +108,25 @@ namespace Halt.Content
             RequireFile(DeskRulesPath, files, problems);
             RequireFile(BoardRulesPath, files, problems);
             RequireFile(MaterialsPath, files, problems);
-            RequireFile(StringsPath, files, problems);
+            RequireFile(InterfaceTextPath, files, problems);
             foreach (string path in WorldReader.Paths)
             {
                 RequireFile(path, files, problems);
             }
 
             WorldDefinition? builtWorld = materials == null || problems.Count > 0 ? null : world.Build(models, rigs, materials);
-            if (desk != null && materials != null && !HasMaterial(materials, desk.PanelMaterial))
+            if (desk != null && materials != null)
             {
-                problems.Add(DeskRulesPath + ":1: There is no material \"" + desk.PanelMaterial + "\".");
+                foreach (string key in desk.Clothes.Calm.Concat(desk.Clothes.Warm).Append(desk.Clothes.Light).Append(desk.Clothes.Heavy).Append(desk.PanelMaterial))
+                {
+                    if (!HasMaterial(materials, key))
+                    {
+                        problems.Add(DeskRulesPath + ":1: There is no material \"" + key + "\".");
+                    }
+                }
             }
 
-            if (problems.Count > 0 || desk == null || builtWorld == null || board == null || materials == null || strings == null)
+            if (problems.Count > 0 || desk == null || builtWorld == null || board == null || materials == null)
             {
                 throw new ContentException(problems);
             }
@@ -165,16 +173,23 @@ namespace Halt.Content
             }
         }
 
-        private static Dictionary<string, string> ReadStrings(JsonValue root, string path, List<string> problems)
+        /// <summary>Every file holds one topic, and a key may only be in one of them.</summary>
+        private static void ReadStrings(JsonValue root, string path, Dictionary<string, string> strings, List<string> problems)
         {
             var reader = new ObjectReader(root, path, problems);
-            var result = new Dictionary<string, string>();
             foreach (KeyValuePair<string, JsonValue> member in root.Members)
             {
-                result[member.Key] = reader.Text(member.Key);
-            }
+                string text = reader.Text(member.Key);
+                if (Template.TryParse(text) == null)
+                {
+                    problems.Add(path + ":" + member.Value.Line + ": The braces in \"" + member.Key + "\" do not work out.");
+                }
 
-            return result;
+                if (!strings.TryAdd(member.Key, text))
+                {
+                    problems.Add(path + ":" + member.Value.Line + ": Another file has \"" + member.Key + "\" too.");
+                }
+            }
         }
 
         private static SealDefinition ReadSeal(ObjectReader reader, string path)
@@ -233,7 +248,7 @@ namespace Halt.Content
             var writer = new StateWriter();
             foreach (string path in sortedPaths)
             {
-                if (path == StringsPath || path.StartsWith(RigsFolder, StringComparison.Ordinal))
+                if (path.StartsWith(StringsFolder, StringComparison.Ordinal) || path.StartsWith(RigsFolder, StringComparison.Ordinal))
                 {
                     continue;
                 }

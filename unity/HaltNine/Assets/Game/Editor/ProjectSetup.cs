@@ -74,7 +74,7 @@ namespace HaltNine.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
-        private static Camera AddCamera(BoothLook look)
+        internal static Camera AddCamera(BoothLook look)
         {
             var holder = new GameObject("Camera") { tag = "MainCamera" };
             holder.transform.rotation = Quaternion.Euler(16f, 0f, 0f);

@@ -22,13 +22,13 @@ namespace Halt.Bots.Solver
             (FactField.StayDays, TellKind.WrongStay),
             (FactField.BoardedAt, TellKind.WrongOrigin),
             (FactField.Purpose, TellKind.WrongPurpose),
-            (FactField.Destination, TellKind.PapersDisagree),
+            (FactField.Destination, TellKind.WrongDestination),
         };
 
         private static readonly FactField[] Looks = { FactField.Hat, FactField.Scar, FactField.Height };
 
         /// <summary>Everything that is wrong as far as anyone can tell right now.</summary>
-        public static IReadOnlyList<Finding> Read(DeskView desk)
+        public static IReadOnlyList<Finding> Read(DeskView desk, Catalogue catalogue)
         {
             PassengerView passenger = desk.Passenger ?? throw new InvalidOperationException("Nobody stands at the desk.");
             var findings = new List<Finding>();
@@ -135,27 +135,21 @@ namespace Halt.Bots.Solver
 
             void ReadBag()
             {
-                Fact? declared = passenger.Documents.Where(d => d.Kind == DocumentKind.FreightWaybill)
-                    .Select(d => On(d, FactField.Weight)).FirstOrDefault(f => f != null);
-                CompareOnScale(TellKind.WeightMismatch, passenger.Weight, declared, FactField.WeightAllowance, desk.Costs.Weigh);
-                foreach (FactField lean in new[] { FactField.SideLean, FactField.DepthLean })
+                CompareOnScale(TellKind.WeightMismatch, passenger.Weight, DeclaredWeight(passenger), FactField.WeightAllowance, desk.Costs.Weigh);
+                if (ReadBagOnScale(passenger, catalogue) is { } lean)
                 {
-                    Fact? measured = passenger.Find(new FactRef(FactSource.Scale, 0, lean));
-                    Fact? expected = passenger.Find(new FactRef(FactSource.Scale, 1, lean));
-                    CompareOnScale(TellKind.LeanMismatch, measured, expected, FactField.LeanAllowance, desk.Costs.Weigh + desk.Costs.OpenBag);
+                    CompareLean(lean.Side, passenger.Lean!.Side, passenger.ExpectedLean!.Side);
+                    CompareLean(lean.Depth, passenger.Lean.Depth, passenger.ExpectedLean.Depth);
                 }
 
-                foreach (Fact shadow in passenger.Plate?.Shadows ?? Array.Empty<Fact>())
+                foreach (Fact shadow in ShadowsThatProve(desk))
                 {
-                    if (shadow.Value.Number > 0)
-                    {
-                        Add(TellKind.SomethingHidden, FactField.StampForHiding, shadow, null, desk.Costs.XRay);
-                    }
+                    Add(TellKind.SomethingHidden, FactField.StampForHiding, shadow, null, desk.Costs.XRay);
                 }
 
                 foreach (BagItemView item in passenger.Bag.Items)
                 {
-                    bool isHidden = passenger.Plate != null && passenger.Plate.Places.Any(p => p.Contains(item.Box));
+                    bool isHidden = Catalogue.IsHidden(passenger, item);
                     int cost = isHidden ? desk.Costs.XRay + desk.Costs.Cut : desk.Costs.OpenBag;
                     foreach (Fact banned in desk.Rulebook.Where(r => r.Value.Equals(item.Fact.Value)))
                     {
@@ -174,17 +168,24 @@ namespace Halt.Bots.Solver
                 }
             }
 
+            // Judged by the solver's own sum. The game's number is only what it cites.
+            void CompareLean(int off, Fact measured, Fact expected)
+            {
+                if (Math.Abs(off) > Needed(FactField.LeanAllowance).Value.Number)
+                {
+                    Add(TellKind.LeanMismatch, FactField.StampForHiding, measured, expected, desk.Costs.Weigh + desk.Costs.OpenBag);
+                }
+            }
+
             bool IsFreeToChange(FactField look) =>
                 desk.Rulebook.Any(r => r.Ref.Field == FactField.FreeToChange && r.Value.Number == (int)look);
 
             bool LooksAlike(FactValue drawn, FactValue face) => drawn.Equals(face) ||
                 (drawn.Kind == FactKind.Height && Math.Abs(drawn.Number - face.Number) <= Needed(FactField.HeightAllowance).Value.Number);
 
-            Fact? Rule(FactField field, string subject = "") =>
-                desk.Rulebook.FirstOrDefault(r => r.Ref.Field == field && r.Subject == subject);
+            Fact? Rule(FactField field, string subject = "") => RuleIn(desk, field, subject);
 
-            // Contract point 5. A player without the rule could only guess.
-            Fact Needed(FactField field) => Rule(field) ?? throw new InvalidOperationException("The rulebook has no line for " + field + ".");
+            Fact Needed(FactField field) => NeededIn(desk, field);
 
             Fact? Said(FactField field) => passenger.Statement.FirstOrDefault(f => f.Ref.Field == field);
 
@@ -196,6 +197,46 @@ namespace Halt.Bots.Solver
             void Add(TellKind kind, FactField stampRule, Fact wrong, Fact? against, int cost = 0, bool isHidden = false) =>
                 findings.Add(new Finding(kind, (Verdict)Needed(stampRule).Value.Number, wrong.Ref, against?.Ref, cost, isHidden));
         }
+
+        /// <summary>Null until the bag was both weighed and opened.</summary>
+        internal static BagReading? ReadBagOnScale(PassengerView passenger, Catalogue catalogue)
+        {
+            if (passenger.Lean == null || passenger.ExpectedLean == null)
+            {
+                return null;
+            }
+
+            (int side, int depth, int grams) = catalogue.LeanToExpect(passenger);
+            bool agrees = side == passenger.ExpectedLean.Side.Value.Number && depth == passenger.ExpectedLean.Depth.Value.Number;
+            int weight = passenger.Weight!.Value.Number;
+            return new BagReading(
+                passenger.Lean.Side.Value.Number - side,
+                passenger.Lean.Depth.Value.Number - depth,
+                weight,
+                weight - grams,
+                weight - (DeclaredWeight(passenger)?.Value.Number ?? weight),
+                agrees);
+        }
+
+        /// <summary>The hiding places on the plate that are darker than an empty one may be.</summary>
+        internal static IEnumerable<Fact> ShadowsThatProve(DeskView desk) => desk.Passenger?.Plate == null
+            ? Enumerable.Empty<Fact>()
+            : desk.Passenger.Plate.Shadows.Where(s => s.Value.Number > NeededIn(desk, FactField.ShadowAllowance).Value.Number);
+
+        /// <summary>The stamps that trouble can call for, in the order of the rulebook. The last one that is called for is right.</summary>
+        internal static List<Verdict> StampsInOrder(DeskView desk) =>
+            desk.Rulebook.Where(r => r.Ref.Field == FactField.StampOrder).Select(r => (Verdict)r.Value.Number).ToList();
+
+        /// <summary>Null when the waybill is missing.</summary>
+        private static Fact? DeclaredWeight(PassengerView passenger) => passenger.Documents
+            .Where(d => d.Kind == DocumentKind.FreightWaybill).Select(d => On(d, FactField.Weight)).FirstOrDefault(f => f != null);
+
+        private static Fact? RuleIn(DeskView desk, FactField field, string subject = "") =>
+            desk.Rulebook.FirstOrDefault(r => r.Ref.Field == field && r.Subject == subject);
+
+        // Contract point 5. A player without the rule could only guess.
+        private static Fact NeededIn(DeskView desk, FactField field) =>
+            RuleIn(desk, field) ?? throw new InvalidOperationException("The rulebook has no line for " + field + ".");
 
         private static Fact? On(DocumentView paper, FactField field) => paper.Facts.FirstOrDefault(f => f.Ref.Field == field);
 

@@ -26,6 +26,8 @@ RollPurpose.CaseSeed 201
 RollPurpose.VerdictFlaps 202
 RollPurpose.PassengerTypes 203
 RollPurpose.Bulletin 204
+RollPurpose.Names 205
+RollPurpose.Voice 206
 RollPurpose.BoardLever 301
 RollPurpose.BoardReflip 302
 RollPurpose.SealOffer 303
@@ -71,6 +73,7 @@ TellKind.WrongStay 40
 TellKind.WrongLandmark 41
 TellKind.WrongOrigin 42
 TellKind.WrongPurpose 43
+TellKind.WrongDestination 44
 DocumentKind.Passport 1
 DocumentKind.TransitCard 2
 DocumentKind.WorkOrder 3
@@ -126,6 +129,8 @@ FactField.StampForHiding 55
 FactField.StampForClassA 56
 FactField.StampForClassB 57
 FactField.PapersToBackAStory 58
+FactField.StampOrder 59
+FactField.ShadowAllowance 60
 FactKind.Date 1
 FactKind.Weekday 2
 FactKind.Weight 3

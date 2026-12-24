@@ -42,6 +42,10 @@ namespace Halt.Core.Desk.Bags
         /// <summary>The part in front of a room, which comes off when the bag is opened.</summary>
         public static VoxelBox LidOf(VoxelBox room) => new VoxelBox(room.LowX, room.LowY, 0, room.HighX, room.HighY, room.LowZ);
 
+        /// <summary>True when there is something solid under all of this box.</summary>
+        public bool HasFloorUnder(VoxelBox box) =>
+            Volume.CountSolid(new VoxelBox(box.LowX, box.LowY - 1, box.LowZ, box.HighX, box.LowY, box.HighZ)) == (box.HighX - box.LowX) * (box.HighZ - box.LowZ);
+
         public static BagInterior Of(ModelDefinition model, MaterialTable materials, byte panel)
         {
             VoxelVolume volume = model.Volume.Clone();

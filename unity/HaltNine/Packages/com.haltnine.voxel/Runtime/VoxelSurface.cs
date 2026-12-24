@@ -19,7 +19,7 @@ namespace HaltNine.Voxel
         private const MeshUpdateFlags Quietly = MeshUpdateFlags.DontRecalculateBounds
             | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
 
-        private readonly VoxelVolume _volume;
+        private VoxelVolume _volume;
         private readonly VoxelPalette _palette;
         private readonly float _voxelMetres;
         private readonly Vector3 _pivot;
@@ -52,9 +52,18 @@ namespace HaltNine.Voxel
 
         public Mesh Mesh => _mesh != null ? _mesh : throw new ObjectDisposedException(nameof(VoxelSurface));
 
-        /// <summary>Call this after the voxels in the box changed. The mesh is right when it returns.</summary>
-        public void Rebuild(VoxelBox changed)
+        /// <summary>Call this after voxels in the box changed. The mesh is right when it returns.</summary>
+        public void Rebuild(VoxelBox changed) => Rebuild(_volume, changed);
+
+        /// <summary>Goes on with another volume of the same size that differs from the last one only inside the box.</summary>
+        public void Rebuild(VoxelVolume volume, VoxelBox changed)
         {
+            if (!volume.Bounds.Equals(_volume.Bounds))
+            {
+                throw new ArgumentException("The other volume has another size.", nameof(volume));
+            }
+
+            _volume = volume;
             List<int> touched = _chunks.Touching(changed);
             if (touched.Count > 0)
             {
