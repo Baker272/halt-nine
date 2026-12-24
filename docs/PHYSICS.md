@@ -80,7 +80,7 @@ Unity's skill index has no guide for designing physics, only `fix-3d-physics-col
 - `Physics.simulationMode = SimulationMode.Script`, set once at start, and one place calls `Physics.Simulate`.
 - Fixed step of 1/60 s. At most 2 steps in a frame, then drop the rest.
 - **No step at all while every body sleeps and no landing is running.** The game is turn-based and sits still most of the time, so physics should cost nothing most of the time. This matters most for the 20 minute heat test.
-- To check on the Mac before relying on it: whether `Rigidbody.interpolation` still smooths motion under script stepping at 120 Hz. If not, step at the display rate up to 120 and keep the cap.
+- Checked on the Mac: `Rigidbody.interpolation` does not smooth motion evenly under script stepping at 120 Hz. So a step is as long as a frame, down to 1/120 s, and the cap stays.
 
 ### 3.3 Shapes and mass
 

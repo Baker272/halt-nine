@@ -64,7 +64,7 @@ namespace HaltNine.Voxel.Tests
         }
 
         [Test]
-        public void ATapFindsThePlaceOnEverySide()
+        public void ATapHitsTheRightVoxelOnEverySide()
         {
             VoxelVolume bag = _content.Rules.Models.Single(m => m.Id == "model.suitcase_oxblood").Volume;
             using var palette = new VoxelPalette(_content.Rules.Materials);
@@ -87,11 +87,13 @@ namespace HaltNine.Voxel.Tests
                             outside -= inward * 30f;
                             Vector3 from = prop.ToScene(outside);
                             var ray = new Ray(from, prop.ToScene(outside + inward) - from);
-                            bool found = VoxelTap.TryFind(prop, ray, out FaceDirection hitSide, out int hitU, out int hitV);
+                            bool found = VoxelTap.TryHit(prop, ray, out Vector3Int voxel, out FaceDirection hitSide);
                             Assert.That(found, Is.EqualTo(view.Material(u, v) != VoxelVolume.Air), $"{side} {u} {v}");
                             if (found)
                             {
-                                Assert.That((hitSide, hitU, hitV), Is.EqualTo((side, u, v)));
+                                int depth = view.Depth(u, v);
+                                VoxelBox hit = frame.Box(u, v, depth, u + 1, v + 1, depth + 1);
+                                Assert.That((hitSide, voxel), Is.EqualTo((side, new Vector3Int(hit.LowX, hit.LowY, hit.LowZ))));
                             }
                         }
                     }

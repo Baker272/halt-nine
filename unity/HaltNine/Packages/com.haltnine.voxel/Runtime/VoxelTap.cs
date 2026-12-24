@@ -5,42 +5,36 @@ using UnityEngine;
 namespace HaltNine.Voxel
 {
     /// <summary>
-    /// Turns a tap on a prop into a side and a place on it, in the U and V of <see cref="FaceFrame"/>.
-    /// The Cutter and the rules use the same numbers.
+    /// Finds the voxel under a finger and the side of it that was hit. What the tap means is up to the
+    /// rules: hand both to BagView.CutAt.
     /// </summary>
     public static class VoxelTap
     {
         /// <param name="ray">In the scene, for example from the camera through the finger.</param>
-        public static bool TryFind(VoxelProp prop, Ray ray, out FaceDirection side, out int u, out int v)
+        public static bool TryHit(VoxelProp prop, Ray ray, out Vector3Int voxel, out FaceDirection side)
         {
             Vector3 from = prop.ToVoxels(ray.origin);
             Vector3 along = (prop.ToVoxels(ray.origin + ray.direction) - from).normalized;
+            voxel = default;
             side = default;
-            u = 0;
-            v = 0;
-            if (!TryEnter(from, along, prop.Size, out float distance, out int enteredAxis))
+            if (!TryEnter(from, along, prop.Size, out float distance, out int hitAxis))
             {
                 return false;
             }
 
             VoxelVolume volume = prop.Volume;
             Vector3 at = from + (along * distance);
-            var voxel = new Vector3Int();
             for (int axis = 0; axis < 3; axis++)
             {
                 voxel[axis] = Mathf.Clamp(Mathf.FloorToInt(at[axis]), 0, (int)prop.Size[axis] - 1);
             }
 
-            int hitAxis = enteredAxis;
             while (volume.Contains(voxel.x, voxel.y, voxel.z))
             {
                 if (volume[voxel.x, voxel.y, voxel.z] != VoxelVolume.Air)
                 {
-                    // A tap on the wall inside a hole means the hole, not the far side of the bag.
-                    int axis = CanBeSeenStraight(volume, voxel, hitAxis, along) ? hitAxis : enteredAxis;
-                    side = SideFacing(axis, along);
-                    u = axis == 0 ? voxel.z : voxel.x;
-                    v = axis == 1 ? voxel.z : voxel.y;
+                    // The side that looks back along the ray.
+                    side = (FaceDirection)((hitAxis * 2) + (along[hitAxis] > 0f ? 1 : 0));
                     return true;
                 }
 
@@ -68,26 +62,6 @@ namespace HaltNine.Voxel
 
             return false;
         }
-
-        private static bool CanBeSeenStraight(VoxelVolume volume, Vector3Int voxel, int axis, Vector3 along)
-        {
-            int outward = along[axis] > 0f ? -1 : 1;
-            voxel[axis] += outward;
-            while (volume.Contains(voxel.x, voxel.y, voxel.z))
-            {
-                if (volume[voxel.x, voxel.y, voxel.z] != VoxelVolume.Air)
-                {
-                    return false;
-                }
-
-                voxel[axis] += outward;
-            }
-
-            return true;
-        }
-
-        /// <summary>The side whose front looks back along the ray.</summary>
-        private static FaceDirection SideFacing(int axis, Vector3 along) => (FaceDirection)((axis * 2) + (along[axis] > 0f ? 1 : 0));
 
         private static bool TryEnter(Vector3 from, Vector3 along, Vector3 size, out float distance, out int axis)
         {
