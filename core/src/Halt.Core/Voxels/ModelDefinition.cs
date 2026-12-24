@@ -3,13 +3,14 @@ using System.Collections.Generic;
 
 namespace Halt.Core.Voxels
 {
-    /// <summary>A voxel model and the facts that go with it. Clone the volume before changing it.</summary>
+    /// <summary>A voxel model and the facts that go with it. The volume is frozen, so clone it to change it.</summary>
     public sealed class ModelDefinition
     {
         public ModelDefinition(string id, int voxelMillimetres, VoxelVolume volume, IReadOnlyList<ModelSpace> spaces)
         {
             Id = id;
             VoxelMillimetres = voxelMillimetres;
+            volume.Freeze();
             Volume = volume;
             Spaces = spaces;
         }

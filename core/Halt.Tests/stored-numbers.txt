@@ -5,6 +5,9 @@ AreaId.Economy 4
 AreaId.Town 5
 AreaId.Night 6
 AreaId.Meta 7
+StatePart.Flow 101
+StatePart.Desk 201
+StatePart.Flaps 301
 Phase.Dawn 1
 Phase.Train 2
 Phase.Board 3
@@ -18,11 +21,7 @@ Suit.Body 3
 Suit.Word 4
 Suit.Coin 5
 Suit.Soot 6
-RollPurpose.Cases 1
-RollPurpose.Board 2
-RollPurpose.Shop 3
-RollPurpose.Events 4
-RollPurpose.Names 5
+RollPurpose.CaseSeed 201
 OpenPlatform 101
 EndDay 102
 CallNextPassenger 201
