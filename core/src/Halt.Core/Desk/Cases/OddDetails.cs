@@ -17,7 +17,7 @@ namespace Halt.Core.Desk.Cases
         private const int PercentOdd = 40;
         private const int Hundred = 100;
 
-        public static void Add(CaseDraft draft, int today, RandomStream random, GameRules rules)
+        public static void Add(CaseDraft draft, int today, RandomStream random, GameRules rules, bool mayHaveSlip)
         {
             if (random.Range(0, Hundred) >= PercentOdd)
             {
@@ -35,7 +35,7 @@ namespace Halt.Core.Desk.Cases
                 odd.Add(MisjudgeTheWeight);
             }
 
-            if (!draft.Has(DocumentKind.MedicalSlip))
+            if (mayHaveSlip && !draft.Has(DocumentKind.MedicalSlip))
             {
                 odd.Add(() => CaseBuilder.AddSlip(draft, today, random));
             }

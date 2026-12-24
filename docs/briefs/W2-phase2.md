@@ -53,6 +53,7 @@ W1 hands over `BoardLimits`: patterns that do not score, a filed suit that count
 - Bots that play whole runs of 6 circuits with shop, seals, presses and Auditors, at 55, 70, 80, 90 and 100 percent right stamps. At least 2,000 runs each.
 - A second kind of bot that plans around one seal it owns, because the first simulation called five seals weak partly for want of a plan (Master 6.5).
 - `docs/BALANCE.md`: win rates beside Master 6.5, the same for the three days a player gets, which seals the winners held, what each Auditor costs, how much Scrip is left over, and where a bot stops caring. Say what you changed and why.
+- Try the Fable ticket's idea: each pull has one free re-flip, and more cost 5 of the Pressure that the train left over. Saved Pressure has no use before the town exists. It changes the tested numbers, so report it beside today's rule and do not merge it on your own.
 - Try the suggestion from the research: one of the three seals on sale fits what the player already holds. Keep it only if it makes runs differ more.
 
 **Also check.** Day 1 without a seal has to be winnable for a new player who stamps 3 of 4 right. If it is not, the lever is one free seal at the first Dawn.
