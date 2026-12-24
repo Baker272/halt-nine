@@ -46,3 +46,5 @@ jobs:
         run: |
           pip install --quiet numpy==2.5.3
           python assets-src/sounds/build.py --check
+      - name: Baked light matches its recipe
+        run: python assets-src/light/build.py --check

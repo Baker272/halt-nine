@@ -12,6 +12,12 @@
       "source": "local",
       "dependencies": {}
     },
+    "com.haltnine.film": {
+      "version": "file:com.haltnine.film",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.haltnine.voxel": {
       "version": "file:com.haltnine.voxel",
       "depth": 0,
