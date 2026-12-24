@@ -7,6 +7,7 @@ using Halt.Core.Desk.Cases;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
 using Halt.Core.Rules;
+using Halt.Core.World;
 using Xunit;
 
 namespace Halt.Tests
@@ -34,11 +35,13 @@ namespace Halt.Tests
         [Fact]
         public void A_rule_that_fails_halfway_stops_the_run()
         {
-            // Rules without materials stand in for a bug that throws after the phase has changed.
+            // A world without purposes stands in for a bug that throws after the phase has changed.
             GameRules good = TestRules.Default();
-            var broken = new GameRules(good.Desk, good.World, good.Board, null!, good.Models, good.Seals, good.ContentHash);
+            WorldDefinition world = good.World;
+            var empty = new WorldDefinition(world.Regions, world.Places, new Purpose[0], world.People, world.Goods);
+            var broken = new GameRules(good.Desk, empty, good.Board, good.Materials, good.Models, good.Seals, good.ContentHash);
             Simulation run = Simulation.StartRun(1, broken);
-            Assert.Throws<NullReferenceException>(() => run.Execute(new OpenPlatform()));
+            Assert.Throws<ArgumentOutOfRangeException>(() => run.Execute(new OpenPlatform()));
             Assert.Throws<InvalidOperationException>(() => run.Execute(new OpenPlatform()));
             Assert.Throws<InvalidOperationException>(() => run.TakeSnapshot());
         }

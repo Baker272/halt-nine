@@ -47,7 +47,7 @@ namespace Halt.Core.Desk
         {
             foreach (PersonRecord person in state.Desk.Train)
             {
-                if (!rules.HasModel(person.Bag.ModelId))
+                if (!rules.HasBag(person.Bag.ModelId))
                 {
                     throw new DataFormatException("The bag " + person.Bag.ModelId + " no longer exists.");
                 }

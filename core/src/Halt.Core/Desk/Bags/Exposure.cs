@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using Halt.Core.Voxels;
 
 namespace Halt.Core.Desk.Bags
@@ -9,8 +10,12 @@ namespace Halt.Core.Desk.Bags
     /// </summary>
     internal sealed class Exposure
     {
+        private const byte Solid = 0;
+        private const byte Air = 1;
+        private const byte OpenAir = 2;
+
         private readonly VoxelVolume _volume;
-        private readonly bool[] _reached;
+        private readonly byte[] _cells;
         private readonly int _stepY;
         private readonly int _stepZ;
 
@@ -21,17 +26,25 @@ namespace Halt.Core.Desk.Bags
             // One layer of air all round, so that every side can be reached.
             _stepY = volume.SizeX + 2;
             _stepZ = _stepY * (volume.SizeY + 2);
-            _reached = new bool[_stepZ * (volume.SizeZ + 2)];
+            _cells = new byte[_stepZ * (volume.SizeZ + 2)];
+            _cells.AsSpan().Fill(Air);
+            for (int z = 0; z < volume.SizeZ; z++)
+            {
+                for (int y = 0; y < volume.SizeY; y++)
+                {
+                    ReadOnlySpan<byte> row = volume.Row(y, z);
+                    int start = IndexOf(0, y, z);
+                    for (int x = 0; x < row.Length; x++)
+                    {
+                        _cells[start + x] = row[x] == VoxelVolume.Air ? Air : Solid;
+                    }
+                }
+            }
+
             Flood();
         }
 
-        public bool IsExposed(int x, int y, int z)
-        {
-            int at = IndexOf(x, y, z);
-            return _volume[x, y, z] != VoxelVolume.Air &&
-                (_reached[at - 1] || _reached[at + 1] || _reached[at - _stepY] || _reached[at + _stepY] ||
-                _reached[at - _stepZ] || _reached[at + _stepZ]);
-        }
+        public bool IsExposed(int x, int y, int z) => IsExposed(IndexOf(x, y, z));
 
         public int CountExposed(VoxelBox box)
         {
@@ -61,9 +74,10 @@ namespace Halt.Core.Desk.Bags
             {
                 for (int y = 0; y < seen.SizeY; y++)
                 {
+                    int start = IndexOf(0, y, z);
                     for (int x = 0; x < seen.SizeX; x++)
                     {
-                        if (!_reached[IndexOf(x, y, z)] && !IsExposed(x, y, z))
+                        if (_cells[start + x] != OpenAir && !IsExposed(start + x))
                         {
                             seen[x, y, z] = filler;
                         }
@@ -74,36 +88,34 @@ namespace Halt.Core.Desk.Bags
             return seen;
         }
 
+        private bool IsExposed(int at) =>
+            _cells[at] == Solid &&
+            (_cells[at - 1] == OpenAir || _cells[at + 1] == OpenAir || _cells[at - _stepY] == OpenAir ||
+            _cells[at + _stepY] == OpenAir || _cells[at - _stepZ] == OpenAir || _cells[at + _stepZ] == OpenAir);
+
         private void Flood()
         {
-            var waiting = new int[_reached.Length];
+            var waiting = new int[_cells.Length];
             int count = 0;
-            Reach(-1, -1, -1);
+            Reach(0);
             while (count > 0)
             {
+                // A step over the edge of a row lands in the outer layer on the other side. That
+                // layer is all open air, so it does no harm.
                 int at = waiting[--count];
-                int z = (at / _stepZ) - 1;
-                int y = (at % _stepZ / _stepY) - 1;
-                int x = (at % _stepY) - 1;
-                Reach(x - 1, y, z);
-                Reach(x + 1, y, z);
-                Reach(x, y - 1, z);
-                Reach(x, y + 1, z);
-                Reach(x, y, z - 1);
-                Reach(x, y, z + 1);
+                Reach(at - 1);
+                Reach(at + 1);
+                Reach(at - _stepY);
+                Reach(at + _stepY);
+                Reach(at - _stepZ);
+                Reach(at + _stepZ);
             }
 
-            void Reach(int x, int y, int z)
+            void Reach(int at)
             {
-                if (x < -1 || y < -1 || z < -1 || x > _volume.SizeX || y > _volume.SizeY || z > _volume.SizeZ)
+                if ((uint)at < (uint)_cells.Length && _cells[at] == Air)
                 {
-                    return;
-                }
-
-                int at = IndexOf(x, y, z);
-                if (!_reached[at] && _volume[x, y, z] == VoxelVolume.Air)
-                {
-                    _reached[at] = true;
+                    _cells[at] = OpenAir;
                     waiting[count++] = at;
                 }
             }

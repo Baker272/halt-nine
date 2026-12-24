@@ -25,7 +25,7 @@ namespace Halt.Tests
         [MemberData(nameof(Bags))]
         public void Hiding_places_stay_out_of_sight_and_open_rooms_come_into_view(string bagId)
         {
-            BagInterior interior = BagInterior.Of(Rules.ModelById(bagId), Panel);
+            BagInterior interior = Rules.EmptyBag(bagId);
             Assert.True(interior.HidingRooms.Count >= 2);
 
             // Fill every room with a lump, so that reaching a room shows.
@@ -56,7 +56,7 @@ namespace Halt.Tests
             List<GoodsDefinition> forbidden = Rules.World.Goods.Where(g => g.Contraband != ContrabandClass.None).ToList();
             ILookup<string, string> fits = (
                 from bag in Rules.Bags
-                from room in BagInterior.Of(bag, Panel).HidingRooms
+                from room in Rules.EmptyBag(bag.Id).HidingRooms
                 from goods in forbidden
                 where Packer.PackHidden(room, goods, RandomStream.Create(1, 1)) != null
                 select (bag.Id, goods.Term.Id)).Distinct().ToLookup(p => p.Item1, p => p.Item2);

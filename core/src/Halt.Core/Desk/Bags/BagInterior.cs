@@ -56,6 +56,7 @@ namespace Halt.Core.Desk.Bags
                 }
             }
 
+            volume.Freeze();
             return new BagInterior(model, volume, FreeRooms(volume, openSpaces), hidingSpaces, FreeRooms(volume, hidingSpaces));
         }
 

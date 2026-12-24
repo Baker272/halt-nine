@@ -43,7 +43,7 @@ namespace Halt.Core.Desk.Cases
             }
 
             var bag = new BagRecord(random.Pick(rules.Bags).Id, new PackedItem[0]);
-            BagInterior interior = BagInterior.Of(rules.ModelById(bag.ModelId), rules.Materials.ByKey(rules.Desk.PanelMaterial).Id);
+            BagInterior interior = rules.EmptyBag(bag.ModelId);
             bag = new BagRecord(bag.ModelId, Packer.PackRooms(interior.Rooms, PickBelongings(rules, random), random));
             int declared = RoundToStep(new BagContents(bag, rules).Grams);
 

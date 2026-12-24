@@ -20,7 +20,7 @@ namespace Halt.Core.Desk.Bags
         public BagContents(BagRecord record, GameRules rules)
         {
             Record = record;
-            Interior = BagInterior.Of(rules.ModelById(record.ModelId), rules.Materials.ByKey(rules.Desk.PanelMaterial).Id);
+            Interior = rules.EmptyBag(record.ModelId);
             VoxelVolume volume = Interior.Volume.Clone();
             _itemBoxes = new VoxelBox[record.Items.Count];
             for (int i = 0; i < _itemBoxes.Length; i++)

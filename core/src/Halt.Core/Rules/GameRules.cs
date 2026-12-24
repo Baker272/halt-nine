@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Halt.Core.Board;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Bags;
 using Halt.Core.Voxels;
 using Halt.Core.World;
 
@@ -10,7 +11,7 @@ namespace Halt.Core.Rules
     /// <summary>Everything the simulation reads but never changes.</summary>
     public sealed class GameRules
     {
-        private readonly Dictionary<string, ModelDefinition> _modelsById = new Dictionary<string, ModelDefinition>();
+        private readonly Dictionary<string, BagInterior> _emptyBags = new Dictionary<string, BagInterior>();
 
         public GameRules(
             DeskRules desk,
@@ -29,12 +30,13 @@ namespace Halt.Core.Rules
             Seals = seals;
             ContentHash = contentHash;
             var bags = new List<ModelDefinition>();
+            byte panel = materials.ByKey(desk.PanelMaterial).Id;
             foreach (ModelDefinition model in models)
             {
-                _modelsById.Add(model.Id, model);
                 if (model.Spaces.Count > 0)
                 {
                     bags.Add(model);
+                    _emptyBags.Add(model.Id, BagInterior.Of(model, panel));
                 }
             }
 
@@ -61,9 +63,10 @@ namespace Halt.Core.Rules
         /// <summary>Identifies the content these rules came from, so a save can tell that the balance has changed.</summary>
         public ulong ContentHash { get; }
 
-        public bool HasModel(string id) => _modelsById.ContainsKey(id);
+        public bool HasBag(string id) => _emptyBags.ContainsKey(id);
 
-        public ModelDefinition ModelById(string id) =>
-            _modelsById.TryGetValue(id, out ModelDefinition? model) ? model : throw new KeyNotFoundException("No model is called " + id + ".");
+        /// <summary>A bag model with its compartments closed off and nothing in it. Built once, because it takes a while.</summary>
+        internal BagInterior EmptyBag(string id) =>
+            _emptyBags.TryGetValue(id, out BagInterior? bag) ? bag : throw new KeyNotFoundException("No bag is called " + id + ".");
     }
 }
