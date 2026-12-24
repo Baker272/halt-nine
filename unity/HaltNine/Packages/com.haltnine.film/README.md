@@ -2,7 +2,12 @@
 
 What Blender works out for the game ahead of time. Every file here is built from the recipes in `assets-src/light` (and later `assets-src/film`), so never edit them by hand.
 
-Now: the format of the baked light and a tiny example of it. The booth's own light and the film loops follow.
+| Folder | What it holds |
+|---|---|
+| `Resources/HaltLight` | `booth`, the baked light of the booth |
+| `Tests/Light` | A tiny example of the same format with the right answers in it |
+
+The film loops follow.
 
 ## Baked light
 
@@ -78,8 +83,28 @@ Both were baked small and laid over a path traced picture of the game's booth, w
 
 Light maps add almost nothing, cannot light moving things and would need a second lookup. Finer than 8 cm did not help here, though the 5 cm box was baked with fewer samples. At 8 cm the booth needs about 0.7 MB. Its speed on a phone has not been measured.
 
+### The booth
+
+`Resources/HaltLight/booth` has a point every 8 cm. Its header has two more fields:
+
+| Field | Meaning |
+|---|---|
+| `lamp` | Where the baked lamp hangs (`place`), where it points (`aim`), how wide it shines (`cone`, `core`, in degrees as in a URP spot light), and the `bulb` under the shade with its share of the lamp's strength |
+| `inputs` | A number made from every model, place and lamp that went into the bake |
+
+The game's lamp has to hang where `lamp` says, or the light and its bounce tell two stories. Start from cold colour `#8FB4CC` at strength 1.7. That is the share the window has in the approved picture.
+
+Laid over a path traced picture of the same booth, with a bag, the scale and the stamps in it, the baked part is 0.32 off for `lamp` and 0.21 off for `still`. One flat colour is 0.99 and 0.63 off.
+
+The models and places are in `assets-src/light/room.py`, which follows `BoothSet.cs`. After a change there, or in a model, or in the lamp:
+
+```
+python3 -m pip install bpy==5.3.1 numpy        (Python 3.13)
+python3 assets-src/light/build.py              (about three minutes, and only when something changed)
+```
+
 ### The example
 
 `Tests/Light/example` is a made-up box of 2 by 3 by 4 points. Its header has one more field, `answers`: spots and normals with the right number for each layer. A reader is right when it finds all of them to within 0.01.
 
-`python3 assets-src/light/build.py` writes the files and `--check` compares them. `sample()` in `assets-src/light/field.py` is the lookup above in Python.
+`build.py --check` compares the stored files with their recipes. It needs no Blender, and only says so when the booth's bake is older than its models. `sample()` in `assets-src/light/field.py` is the lookup above in Python.

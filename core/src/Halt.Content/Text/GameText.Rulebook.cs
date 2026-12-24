@@ -15,6 +15,7 @@ namespace Halt.Content
         {
             var sections = new List<RulebookSection>();
             Add("today", FactField.Today, FactField.RequiredDocument);
+            Add("dates", FactField.DaysPerMonth, FactField.MonthsPerYear);
             foreach (IGrouping<string, Fact> region in lines.Where(IsAboutRegion).GroupBy(line => line.Subject))
             {
                 string title = _table.Text("section.region", new Slot("region", _rules.World.NameOf(region.Key)));

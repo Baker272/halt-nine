@@ -20,7 +20,8 @@ namespace Halt.Content
         /// <summary>One line for each flap.</summary>
         public IReadOnlyList<TextLine> Earned { get; }
 
-        /// <summary>Everything that was wrong, the found ones first. Empty for clean people.</summary>
+        /// <summary>Everything that was wrong, the found ones first. Empty for clean people. A hiding place is left
+        /// out when the goods from it were claimed.</summary>
         public IReadOnlyList<CaseFinding> Findings { get; }
     }
 
@@ -42,7 +43,7 @@ namespace Halt.Content
 
         public bool WasFound { get; }
 
-        /// <summary>The word for found or missed.</summary>
+        /// <summary>Whether the player claimed it. It never says that they did not notice.</summary>
         public string Label { get; }
 
         /// <summary>What kind of trouble it is, in a few words.</summary>

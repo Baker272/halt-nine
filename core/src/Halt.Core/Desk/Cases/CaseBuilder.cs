@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Randomness;
@@ -35,20 +36,33 @@ namespace Halt.Core.Desk.Cases
         /// <summary>Waybills are written in round numbers.</summary>
         private const int WaybillStep = 50;
 
-        public static CaseDraft Build(PassengerType type, string name, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules)
+        /// <param name="lesson">Fits the type, see <see cref="FirstDay.TypeFor"/>.</param>
+        public static CaseDraft Build(
+            PassengerType type, string name, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules, Lesson lesson = Lesson.None)
         {
             var bulletin = new Inspection(Array.Empty<DocumentKind>(), Array.Empty<Fact>(), rulebook);
             int today = bulletin.Line(FactField.Today)!.Value.Number;
-            bool needsSlip = IsRequired(DocumentKind.MedicalSlip, bulletin);
-            CaseDraft draft = BuildHonest(type, name, today, needsSlip, random, rules);
-            OddDetails.Add(draft, today, random, rules);
+            IReadOnlyList<DocumentKind> required = RequiredPapers(rulebook);
+            CaseDraft draft = BuildHonest(type, name, today, required.Contains(DocumentKind.MedicalSlip), random, rules);
+            FirstDay.KeepFewPapers(draft, lesson);
+            if (lesson == Lesson.None || lesson == Lesson.Usual)
+            {
+                OddDetails.Add(draft, today, random, rules, mayHaveSlip: lesson == Lesson.None);
+            }
+
             switch (type)
             {
+                case PassengerType.PaperFault when lesson == Lesson.PlainFault:
+                    PaperFaults.PlantPlain(draft, FewestTells, today, required, random, rules);
+                    break;
+                case PassengerType.Smuggler when lesson == Lesson.HeavyBag:
+                    Smuggling.PlantHeavy(draft, random, rules);
+                    break;
                 case PassengerType.PaperFault:
-                    PaperFaults.Plant(draft, RollTells(random), today, needsSlip, random, rules);
+                    PaperFaults.Plant(draft, RollTells(random), today, required, random, rules);
                     break;
                 case PassengerType.Smuggler:
-                    Smuggling.Plant(draft, today, needsSlip, random, rules);
+                    Smuggling.Plant(draft, today, required, random, rules);
                     break;
                 case PassengerType.Liar:
                     Lies.Plant(draft, RollTells(random), random, rules);
@@ -61,8 +75,9 @@ namespace Halt.Core.Desk.Cases
         /// <summary>True for one in four.</summary>
         public static bool RollExtraTell(RandomStream random) => random.Range(0, OneInHasAThird) == 0;
 
-        public static bool IsRequired(DocumentKind kind, Inspection bulletin) =>
-            bulletin.LineWith(FactField.RequiredDocument, FactValue.Of(FactKind.Document, (int)kind)) != null;
+        /// <summary>The papers that everyone needs, in the order of the rulebook.</summary>
+        private static IReadOnlyList<DocumentKind> RequiredPapers(IReadOnlyList<Fact> rulebook) =>
+            rulebook.Where(line => line.Ref.Field == FactField.RequiredDocument).Select(line => (DocumentKind)line.Value.Number).ToArray();
 
         public static List<Place> PlacesOf(WorldDefinition world, bool onLine)
         {

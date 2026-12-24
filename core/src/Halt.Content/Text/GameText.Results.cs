@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Halt.Core;
 using Halt.Core.Board;
+using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 
@@ -18,6 +19,7 @@ namespace Halt.Content
         {
             // The same trouble can show in several papers. One line for it is enough, a found one if there is one.
             CaseFinding[] findings = result.Tells
+                .Where(tell => !IsCoveredByGoods(tell, result))
                 .GroupBy(tell => (tell.Kind, tell.Fact.Ref.Field, tell.Fact.Value, tell.Fact.Subject))
                 .Select(same => same.FirstOrDefault(tell => tell.WasFound) ?? same.First())
                 .OrderBy(tell => tell.WasFound ? 0 : 1)
@@ -40,6 +42,16 @@ namespace Halt.Content
                 {
                     lines.Add(_table.Line("bulletin.medical_slip", Filled("paper", line)));
                 }
+                else if (line.Ref.Field == FactField.RequiredDocument && line.Value.Number == (int)DocumentKind.FreightWaybill && now.Options.IsFirstRun && now.Day == 2)
+                {
+                    // The first day of a first run goes without it, so somebody has to say that it is new.
+                    lines.Add(_table.Line("bulletin.waybill", Filled("paper", line)));
+                }
+            }
+
+            if (now.Day == 1)
+            {
+                lines.Add(_table.Line("bulletin.claims", new Slot("most", Cite.MostForOneCase)));
             }
 
             lines.Add(_table.Line("bulletin.duty", new Slot("duty", now.Board.Duty)));
@@ -72,6 +84,11 @@ namespace Halt.Content
             return lines;
         }
 
+        /// <summary>Whoever claimed the goods also knew the hiding place they came from, so it is no second thing to point out.</summary>
+        private static bool IsCoveredByGoods(Tell tell, CaseResult result) =>
+            tell.Kind == TellKind.SomethingHidden && !tell.WasFound &&
+            result.Tells.Any(goods => goods.Kind == TellKind.ForbiddenGoods && goods.WasFound && goods.Fact.Subject == tell.Fact.Subject);
+
         private TextLine Headline(CaseResult result)
         {
             var name = new Slot("name", result.Name);
@@ -101,7 +118,7 @@ namespace Halt.Content
         private CaseFinding Describe(Tell tell, CaseResult result) => new CaseFinding(
             tell.Kind,
             tell.WasFound,
-            _table.Text(tell.WasFound ? "case.found" : "case.missed"),
+            _table.Text(tell.WasFound ? "case.found" : "case.not_filed"),
             NameOf(tell.Kind),
             WhatWasWrong(tell, result.Documents),
             Rule(tell.Rule),
