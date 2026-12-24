@@ -15,7 +15,7 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class BoardWall : MonoBehaviour
     {
-        private const string FlapBody = "vulcanite";
+        private const string FlapBody = "stone_dark";
         private const string Ink = "blank_stock";
         private const string Rim = "brass";
         private const string PinHead = "enamel_signal_red";

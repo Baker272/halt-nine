@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Content;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
@@ -31,24 +32,24 @@ namespace HaltNine.Booth
             return content;
         }
 
-        public static Page RulebookPage(IDesk desk) => new Page(Pages.Rules, desk.Words.Rulebook, () => Rulebook(desk), Signs.Get("tool_rulebook"));
+        public static Page RulebookPage(IDesk desk) => new Page(Pages.Rules, desk.Words.Ui("page.rules"), () => Rulebook(desk), Signs.Get("tool_rulebook"));
 
         private static void AddPlatform(IDesk desk, PhaseContent content)
         {
             DeskView now = desk.Now.Desk;
             int left = now.PassengersOnTrain - now.PassengersCalled;
             bool canCall = left > 0 && now.Pressure >= now.Costs.Call;
-            string text = now.PassengersCalled == 0 ? desk.Words.TrainIsIn(now.PassengersOnTrain)
-                : left > 0 && !canCall ? desk.Words.NoSteam : desk.Words.WaitingFor(left);
-            content.Pages.Add(new Page("platform", desk.Words.PhaseName(desk.Now.Phase), () =>
-                Make.Box("sheet").Holding(Make.Text(desk.Words.PhaseName(desk.Now.Phase), "sheet-title"), Make.Text(text, "body"))));
+            string text = now.PassengersCalled == 0 ? "platform.all"
+                : left > 0 && !canCall ? "platform.no_pressure" : left == 0 ? "platform.zero" : left == 1 ? "platform.one" : "platform.many";
+            content.Pages.Add(new Page("platform", desk.Words.Ui("page.platform"), () => Make.Box("sheet").Holding(
+                Make.Text(desk.Words.Ui("page.platform"), "sheet-title"), Make.Text(desk.Words.Ui(text, ("number", left)), "body"))));
             if (canCall)
             {
-                content.Controls.Add(Make.Button(desk.Words.Call(now.PassengersCalled), () => desk.Do(new CallNextPassenger()), "main"));
+                content.Controls.Add(Make.Button(desk.Words.Ui(now.PassengersCalled == 0 ? "call.first" : "call.next"), () => desk.Do(new CallNextPassenger()), "main"));
             }
 
             // Leaving someone unchecked is allowed, but it should not be the big button.
-            content.Controls.Add(Make.Button(desk.Words.SendTrain, () => desk.Do(new SendTrain()), canCall ? "quiet" : "main"));
+            content.Controls.Add(Make.Button(desk.Words.Ui("send_train"), () => desk.Do(new SendTrain()), canCall ? "quiet" : "main"));
         }
 
         private static void AddPassenger(IDesk desk, PassengerView person, PhaseContent content)
@@ -57,25 +58,25 @@ namespace HaltNine.Booth
             foreach (DocumentView paper in person.Documents)
             {
                 content.Pages.Add(new Page(
-                    Pages.OfPaper(paper.Index), words.PageTitle(paper.Kind), () => FactViews.Sheet(desk, words.PageTitle(paper.Kind), paper.Facts)));
+                    Pages.OfPaper(paper.Index), words.Game.NameOf(paper.Kind), () => FactViews.Sheet(desk, words.Game.NameOf(paper.Kind), paper.Facts)));
             }
 
-            content.Pages.Add(new Page(Pages.Said, words.Said, () => Said(desk, person)));
-            content.Pages.Add(new Page(Pages.Face, words.Face, () => FactViews.Sheet(desk, words.Face, person.Face)));
+            content.Pages.Add(new Page(Pages.Said, words.Ui("page.said"), () => Said(desk, person)));
+            content.Pages.Add(new Page(Pages.Face, words.Ui("page.face"), () => FactViews.Sheet(desk, words.Ui("page.face"), person.Face)));
             if (person.Weight != null)
             {
                 content.Pages.Add(new Page(
-                    Pages.Scale, words.Scale, () => FactViews.Sheet(desk, words.Scale, person.Facts.Where(f => f.Ref.Source == FactSource.Scale)), Signs.Get("tool_weigh")));
+                    Pages.Scale, words.Ui("page.scale"), () => Scale(desk, person), Signs.Get("tool_weigh")));
             }
 
             if (person.Bag.Opened != null || person.Bag.Items.Count > 0)
             {
-                content.Pages.Add(new Page(Pages.Bag, words.Bag, () => Bag(desk, person.Bag), Signs.Get("tool_open_bag")));
+                content.Pages.Add(new Page(Pages.Bag, words.Ui("page.bag"), () => Bag(desk, person.Bag), Signs.Get("tool_open_bag")));
             }
 
             if (person.Plate != null)
             {
-                content.Pages.Add(new Page(Pages.Plate, words.Plate, () => Plate(desk, person.Plate), Signs.Get("tool_xray")));
+                content.Pages.Add(new Page(Pages.Plate, words.Ui("page.plate"), () => Plate(desk, person.Plate), Signs.Get("tool_xray")));
             }
 
             content.Strip = Thread(desk, person);
@@ -85,10 +86,12 @@ namespace HaltNine.Booth
 
         private static VisualElement Said(IDesk desk, PassengerView person)
         {
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Said, "sheet-title"));
-            foreach (Fact fact in person.Statement)
+            GameText text = desk.Words.Game;
+            VisualElement sheet = Make.Box("sheet").Holding(
+                Make.Text(desk.Words.Ui("page.said"), "sheet-title"), Make.Text(text.Greeting(desk.Now, person.PersonId).ToString(), "quote"));
+            foreach (TextLine line in text.Statement(desk.Now, person.PersonId, person.Statement))
             {
-                sheet.Add(FactViews.Sentence(desk, fact, desk.Words.Say(fact)));
+                sheet.Add(FactViews.Sentence(desk, line, "speech"));
             }
 
             foreach (QuestionView question in person.Questions)
@@ -96,7 +99,18 @@ namespace HaltNine.Booth
                 sheet.Add(Make.Box("question").Holding(
                     Make.Text(Describe(desk, person, question.First), "small"),
                     Make.Text(Describe(desk, person, question.Second), "small"),
-                    Make.Text(desk.Words.Value(question.Answer), "body")));
+                    Make.Text(text.Reply(desk.Now, person.PersonId, question.Answer).ToString(), "quote")));
+            }
+
+            return sheet;
+        }
+
+        private static VisualElement Scale(IDesk desk, PassengerView person)
+        {
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.scale"), "sheet-title"));
+            foreach (Fact fact in person.Facts.Where(f => f.Ref.Source == FactSource.Scale))
+            {
+                sheet.Add(FactViews.Sentence(desk, desk.Words.Game.Detail(fact)));
             }
 
             return sheet;
@@ -104,10 +118,10 @@ namespace HaltNine.Booth
 
         private static VisualElement Bag(IDesk desk, BagView bag)
         {
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Bag, "sheet-title"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.bag"), "sheet-title"));
             if (bag.Items.Count == 0)
             {
-                sheet.Add(Make.Text(desk.Words.NothingInTheBag, "body"));
+                sheet.Add(Make.Text(desk.Words.Ui("bag.empty"), "body"));
             }
 
             VisualElement fields = Make.Box("fields");
@@ -124,26 +138,48 @@ namespace HaltNine.Booth
         {
             var slider = new SliceBar(desk.View.Slice, MostSlices, desk.LookThrough);
             VisualElement row = Make.Box("slices").Holding(
-                Make.Button(desk.Words.AllSlices, () => desk.Change(view => view.Slice = -1), "small-button").When(desk.View.Slice < 0, "armed"),
+                Make.Button(desk.Words.Ui("plate.all"), () => desk.Change(view => view.Slice = -1), "small-button").When(desk.View.Slice < 0, "armed"),
                 slider);
-            VisualElement fields = Make.Box("fields");
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.plate"), "sheet-title"), row);
             foreach (Fact shadow in plate.Shadows)
             {
-                fields.Add(FactViews.Field(desk, shadow));
+                sheet.Add(FactViews.Sentence(desk, desk.Words.Game.Detail(shadow)));
             }
 
-            return Make.Box("sheet").Holding(Make.Text(desk.Words.Plate, "sheet-title"), row, fields);
+            return sheet;
         }
 
         private static VisualElement Rulebook(IDesk desk)
         {
-            VisualElement sheet = Make.Box("sheet", "book").Holding(Make.Text(desk.Words.Rulebook, "sheet-title"));
-            foreach ((string title, IReadOnlyList<Fact> lines) in desk.Words.Chapters(desk.Now.Desk.Rulebook))
+            VisualElement sheet = Make.Box("sheet", "book").Holding(Make.Text(desk.Words.Ui("page.rules"), "sheet-title"));
+            IReadOnlyList<RulebookSection> sections = desk.Words.Game.Rulebook(desk.Now.Desk.Rulebook);
+            for (int i = 0; i < sections.Count; i++)
             {
-                sheet.Add(Make.Text(title, "chapter"));
-                foreach (Fact line in lines)
+                int chapter = i;
+                RulebookSection section = sections[i];
+                bool isOpen = desk.View.Chapters.Contains(i);
+                sheet.Add(Make.Tap(
+                    () => desk.Change(view =>
+                    {
+                        if (!view.Chapters.Remove(chapter))
+                        {
+                            view.Chapters.Add(chapter);
+                        }
+                    }),
+                    "chapter-row").When(isOpen, "chapter-open").Holding(Make.Text(section.Title, "chapter-title")));
+                if (!isOpen)
                 {
-                    sheet.Add(FactViews.Sentence(desk, line, desk.Words.Line(line)));
+                    continue;
+                }
+
+                if (section.Note != null)
+                {
+                    sheet.Add(Make.Text(section.Note, "small"));
+                }
+
+                foreach (TextLine line in section.Lines)
+                {
+                    sheet.Add(FactViews.Sentence(desk, line));
                 }
             }
 
@@ -166,19 +202,19 @@ namespace HaltNine.Booth
 
             if (view.IsPrying)
             {
-                strip.Add(Make.Text(desk.Words.PryHint, "hint"));
+                strip.Add(Make.Text(desk.Words.Ui("pry.hint"), "hint"));
                 return strip;
             }
 
             if (view.Stamp is { } stamp)
             {
-                strip.Add(Make.Text(desk.Words.StampAgain(stamp), "hint"));
+                strip.Add(Make.Text(desk.Words.Ui("stamp.again", ("about", desk.Words.Game.About(stamp))), "hint"));
                 return strip;
             }
 
             if (view.First == null)
             {
-                strip.Add(Make.Text(desk.Words.PickFirst, "hint"));
+                strip.Add(Make.Text(desk.Words.Ui("pick.first"), "hint"));
                 return strip;
             }
 
@@ -188,14 +224,14 @@ namespace HaltNine.Booth
             if (view.Second is { } against)
             {
                 FactRef first = view.First.Value;
-                actions.Add(Action(desk.Words.Ask, desk.Now.Desk.Costs.Ask, "tool_ask", () => desk.Do(new Ask(first, against))));
+                actions.Add(Action(desk.Words.Ui("ask"), desk.Now.Desk.Costs.Ask, "tool_ask", () => desk.Do(new Ask(first, against))));
             }
             else
             {
-                actions.Add(Make.Text(desk.Words.PickSecond, "small", "grow"));
+                actions.Add(Make.Text(desk.Words.Ui("pick.second"), "small", "grow"));
             }
 
-            actions.Add(Action(desk.Words.Prove, 0, "tool_cite", () => desk.Do(new Cite(view.First.Value, view.Second))));
+            actions.Add(Action(desk.Words.Ui("claim"), 0, "tool_cite", () => desk.Do(new Cite(view.First.Value, view.Second))));
             strip.Add(actions);
             return strip;
         }
@@ -230,18 +266,18 @@ namespace HaltNine.Booth
             // The Observation does not say how old a plate is, so after a cut a new one is always on offer.
             bool plateIsNew = person.Plate == null || person.Bag.Cuts.Count > 0;
             return Make.Box("row", "tools").Holding(
-                Tool(words.Weigh, costs.Weigh, "tool_weigh", person.Weight == null, false, () => desk.Do(new Weigh())),
-                Tool(words.Open, costs.OpenBag, "tool_open_bag", person.Bag.Opened == null, false, () => desk.Do(new OpenBag())),
-                Tool(words.XRay, costs.XRay, "tool_xray", plateIsNew, false, () => desk.Do(new TakeXRay())),
-                Tool(words.Pry, costs.Cut, "tool_pry", true, desk.View.IsPrying, () => PickUpPryBar(desk)));
+                Tool(words.Ui("tool.weigh"), costs.Weigh, "tool_weigh", DeskTool.Scale, person.Weight == null, false, () => desk.Do(new Weigh())),
+                Tool(words.Ui("tool.open"), costs.OpenBag, "tool_open_bag", DeskTool.Bag, person.Bag.Opened == null, false, () => desk.Do(new OpenBag())),
+                Tool(words.Ui("tool.xray"), costs.XRay, "tool_xray", DeskTool.XRay, plateIsNew, false, () => desk.Do(new TakeXRay())),
+                Tool(words.Ui("tool.pry"), costs.Cut, "tool_pry", DeskTool.PryBar, true, desk.View.IsPrying, () => PickUpPryBar(desk)));
 
-            VisualElement Tool(string text, int cost, string sign, bool isNew, bool isHeld, System.Action tapped)
+            VisualElement Tool(string text, int cost, string sign, string id, bool isNew, bool isHeld, System.Action tapped)
             {
                 bool isAffordable = desk.Now.Desk.Pressure >= cost;
                 return Make.Tap(tapped, "tool").When(!isNew || !isAffordable, "spent").When(isHeld, "armed").Holding(
                     Make.Sign(Signs.Get(sign), "tool-sign"),
                     Make.Text(text, "tool-text"),
-                    isNew ? Cost(cost) : Make.Box());
+                    isNew ? Cost(cost) : Make.Box()).Explained(desk, () => words.Game.AboutTool(id));
             }
         }
 
@@ -252,7 +288,7 @@ namespace HaltNine.Booth
             {
                 string name = verdict.ToString().ToLowerInvariant();
                 row.Add(Make.Tap(() => Press(desk, verdict), "stamp", "stamp-" + name).When(desk.View.Stamp == verdict, "raised").Holding(
-                    Make.Sign(Signs.Get("stamp_" + name), "stamp-sign"), Make.Text(desk.Words.StampName(verdict), "stamp-text")));
+                    Make.Sign(Signs.Get("stamp_" + name), "stamp-sign"), Make.Text(desk.Words.Game.NameOf(verdict), "stamp-text")).Explained(desk, () => desk.Words.Game.About(verdict)));
             }
 
             return row;

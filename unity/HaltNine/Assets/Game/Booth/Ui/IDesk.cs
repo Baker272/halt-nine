@@ -26,6 +26,9 @@ namespace HaltNine.Booth
         /// <summary>Looks through one slice of the plate, or all of them for -1. The panels stay as they are.</summary>
         void LookThrough(int slice);
 
+        /// <summary>Shows a short text for a moment.</summary>
+        void Explain(string text);
+
         void StartAgain();
     }
 }

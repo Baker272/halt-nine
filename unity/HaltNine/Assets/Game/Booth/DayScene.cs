@@ -42,6 +42,7 @@ namespace HaltNine.Booth
         private ScreenShape? _fixedShape;
         private Rect _framedFor;
         private Shot _framedShot;
+        private float _framedAspect;
         private Vector2? _pressedAt;
 
         /// <summary>Tests put their own storage here before the scene starts.</summary>
@@ -79,6 +80,8 @@ namespace HaltNine.Booth
             DrawBooth(atOnce: false);
         }
 
+        void IDesk.Explain(string text) => _screen.Say(text);
+
         void IDesk.StartAgain()
         {
             _run.StartAgain(NewSeed);
@@ -92,7 +95,7 @@ namespace HaltNine.Booth
             CommandResult result = _run.Do(command);
             if (!result.Accepted)
             {
-                _screen.Say(Words.WhyNot(result.Rejection));
+                _screen.Say(Words.Game.Refusal(result.Rejection));
                 return result;
             }
 
@@ -130,7 +133,7 @@ namespace HaltNine.Booth
         {
             Application.targetFrameRate = 60;
             _shelf = new Shelf(LoadedContent.Load(), look);
-            Words = new Words(Rules.World);
+            Words = new Words(_shelf.Content);
             gameObject.AddComponent<StepLoop>();
             _run = new RunKeeper(
                 Rules, StorageForTests ?? new DiskSaveStorage(Path.Combine(Application.persistentDataPath, "saves")), SeedForTests ?? NewSeed);
@@ -311,13 +314,14 @@ namespace HaltNine.Booth
         {
             Shot shot = ShotNow();
             Rect open = _screen.OpenPart();
-            if (open == _framedFor && shot == _framedShot && !atOnce)
+            if (open == _framedFor && shot == _framedShot && _shape.Aspect == _framedAspect && !atOnce)
             {
                 return;
             }
 
             // When the hole itself changes, the picture jumps along with the panels around it.
-            bool jump = atOnce || open != _framedFor;
+            bool jump = atOnce || open != _framedFor || _shape.Aspect != _framedAspect;
+            _framedAspect = _shape.Aspect;
             _framedFor = open;
             _framedShot = shot;
             bool isWide = _shape.Layout == ScreenLayout.Mac || _shape.Layout == ScreenLayout.HalfOpen;

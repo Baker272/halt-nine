@@ -4,4 +4,4 @@ Every sound, font, model or texture that we did not make ourselves needs a row h
 
 | File | What it is | Author | Source | Licence | Added |
 |---|---|---|---|---|---|
-| None yet | | | | | |
+| `unity/HaltNine/Assets/Game/Booth/Ui/Lato-Regular.ttf` | Font Lato, regular | Copyright (c) 2010-2011 by tyPoland Lukasz Dziedzic, with Reserved Font Name "Lato" | Taken unchanged from the samples of Unity's URP package 17.7.0. http://www.typoland.com | SIL Open Font License 1.1, http://scripts.sil.org/OFL | 2026-12-24 |

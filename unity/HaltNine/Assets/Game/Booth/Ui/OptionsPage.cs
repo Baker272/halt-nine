@@ -14,7 +14,7 @@ namespace HaltNine.Booth
             VisualElement sizes = Make.Box("row");
             foreach (int size in Options.TextSizes)
             {
-                sizes.Add(Make.Button(size + "%", () =>
+                sizes.Add(Make.Button(words.Ui("percent", ("number", size)), () =>
                 {
                     Options.TextSize = size;
                     changed();
@@ -22,16 +22,16 @@ namespace HaltNine.Booth
             }
 
             return Make.Box("sheet").Holding(
-                Make.Text(words.Options, "sheet-title"),
-                Make.Text(words.TextSize, "chapter"),
+                Make.Text(words.Ui("options"), "sheet-title"),
+                Make.Text(words.Ui("text_size"), "chapter"),
                 sizes,
-                Make.Text(words.Motion, "chapter"),
+                Make.Text(words.Ui("motion"), "chapter"),
                 Make.Box("row").Holding(
-                    Switch(words.ReducedMotion, Options.ReducedMotion, on => Options.ReducedMotion = on),
-                    Switch(words.NoFlash, Options.NoFlash, on => Options.NoFlash = on)),
-                Make.Text(words.Run, "chapter"),
-                Make.Button(isSure ? words.ReallyNewRun : words.NewRun, startOver, "small-button").When(isSure, "armed"),
-                Make.Button(words.Close, close, "main"));
+                    Switch(words.Ui("reduced_motion"), Options.ReducedMotion, on => Options.ReducedMotion = on),
+                    Switch(words.Ui("no_flash"), Options.NoFlash, on => Options.NoFlash = on)),
+                Make.Text(words.Ui("run"), "chapter"),
+                Make.Button(isSure ? words.Ui("new_run.sure") : words.Ui("new_run"), startOver, "small-button").When(isSure, "armed"),
+                Make.Button(words.Ui("close"), close, "main"));
 
             VisualElement Switch(string text, bool isOn, Action<bool> set) => Make.Button(text, () =>
             {

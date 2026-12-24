@@ -1,7 +1,5 @@
 #nullable enable
-using System.Collections.Generic;
-using System.Linq;
-using Halt.Core.Board;
+using Halt.Content;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Flow;
 using UnityEngine.UIElements;
@@ -14,46 +12,45 @@ namespace HaltNine.Booth
         public static PhaseContent Build(IDesk desk)
         {
             var content = new PhaseContent { Docked = BoardPhase.PatternPage(desk) };
-            content.Pages.Add(new Page(Pages.Results, desk.Words.Results, () => Results(desk)));
+            content.Pages.Add(new Page(Pages.Results, desk.Words.Ui("page.today"), () => Results(desk)));
             if (desk.Now.Board.Results.Count > 0)
             {
-                content.Pages.Add(new Page(Pages.Maths, desk.Words.Maths, () => BoardPhase.Maths(desk)));
+                content.Pages.Add(new Page(Pages.Maths, desk.Words.Ui("page.maths"), () => BoardPhase.Maths(desk)));
             }
 
             content.Controls.Add(desk.Now.Phase == Phase.RunOver
-                ? Make.Button(desk.Words.NewRun, desk.StartAgain, "main")
-                : Make.Button(desk.Words.NextDay, () => desk.Do(new EndDay()), "main"));
+                ? Make.Button(desk.Words.Ui("new_run"), desk.StartAgain, "main")
+                : Make.Button(desk.Words.Ui("next_day"), () => desk.Do(new EndDay()), "main"));
             return content;
         }
 
-        public static VisualElement CaseCard(IDesk desk, CaseResult result)
+        public static VisualElement CaseCard(IDesk desk, CaseResult result, bool withReaction)
         {
-            Words words = desk.Words;
-            VisualElement card = Make.Box("sheet", "case").When(result.WasRight, "case-right").Holding(
-                Make.Text(words.Verdicts(result), "case-title"),
-                Make.Text(words.Because(result), "body"));
-
-            // One fault can show in several places. Say it once, with the place the player found if there is one.
-            foreach (IGrouping<TellKind, Tell> group in result.Tells.GroupBy(t => t.Kind))
+            CaseSummary summary = desk.Words.Game.Summary(result);
+            VisualElement card = Make.Box("sheet", "case").When(result.WasRight, "case-right").Holding(Make.Text(summary.Headline.ToString(), "case-title"));
+            if (withReaction && result.Verdict is { } stamp)
             {
-                Tell tell = group.FirstOrDefault(t => t.WasFound) ?? group.First();
-                card.Add(Make.Box("tell").When(tell.WasFound, "tell-found").Holding(
-                    Make.Text(tell.WasFound ? words.Found : words.Missed, "tell-mark"),
-                    Make.Box("grow").Holding(Make.Text(words.TellName(tell.Kind), "body"), Make.Text(words.TellPlaces(tell), "small"))));
+                card.Add(Make.Text("\"" + desk.Words.Game.Reaction(desk.Now, result.PersonId, stamp) + "\"", "quote"));
             }
 
-            string rule = words.RuleBehind(result);
-            if (rule.Length > 0)
+            foreach (CaseFinding finding in summary.Findings)
             {
-                card.Add(Make.Text(rule, "small"));
+                VisualElement text = Make.Box("grow").Holding(Make.Text(finding.Name, "tell-name"), Make.Text(finding.What.ToString(), "body"));
+                if (finding.IsDecisive && !result.WasRight)
+                {
+                    text.Add(Make.Text(finding.Rule.ToString(), "small"));
+                }
+
+                card.Add(Make.Box("tell").When(finding.WasFound, "tell-found").Holding(Make.Text(finding.Label, "tell-mark"), text));
             }
 
             if (result.Flaps.Count > 0)
             {
-                VisualElement earned = Make.Box("row", "earned").Holding(Make.Text(words.Earned, "small"));
-                foreach (Flap flap in result.Flaps)
+                VisualElement earned = Make.Box("earned");
+                for (int i = 0; i < result.Flaps.Count; i++)
                 {
-                    earned.Add(BoardPhase.FlapTile(flap));
+                    earned.Add(Make.Box("earned-line").Holding(
+                        BoardPhase.FlapTile(result.Flaps[i]), Make.Text(summary.Earned[i].ToString(), "body", "grow")));
                 }
 
                 card.Add(earned);
@@ -64,13 +61,16 @@ namespace HaltNine.Booth
 
         private static VisualElement Results(IDesk desk)
         {
-            BoardView board = desk.Now.Board;
-            string title = desk.Now.Phase == Phase.RunOver ? desk.Words.RunOver : desk.Words.DayDone(desk.Now.Day);
-            VisualElement all = Make.Box().Holding(
-                Make.Box("sheet").Holding(Make.Text(title, "sheet-title"), Make.Text(desk.Words.DutyResult(board.Total.Value, board.Duty), "body")));
+            VisualElement day = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(desk.Now.Phase), "sheet-title"));
+            foreach (TextLine line in desk.Words.Game.DayEnd(desk.Now))
+            {
+                day.Add(Make.Text(line.ToString(), "body"));
+            }
+
+            VisualElement all = Make.Box().Holding(day);
             foreach (CaseResult result in desk.Now.Desk.Results)
             {
-                all.Add(CaseCard(desk, result));
+                all.Add(CaseCard(desk, result, withReaction: false));
             }
 
             return all;

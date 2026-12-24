@@ -27,6 +27,8 @@ namespace HaltNine.Booth
         private const float DeskFront = -0.42f;
         private const float FullTurnGrams = 25000f;
 
+        private static readonly Color Lamplight = new Color(1f, 0.8f, 0.6f);
+
         private static readonly Vector3 CabinetCorner = new Vector3(0.86f, 0f, -0.02f);
 
         private readonly Spring _needle = new Spring(1.4f, 0.22f, 0.05f);
@@ -67,7 +69,7 @@ namespace HaltNine.Booth
                 : (Between(new Vector3(0.47f, 0.57f, 0.2f), new Vector3(1.54f, 1.44f, 0.3f)), 2f),
             _ => isWide
                 ? (Between(new Vector3(-1.05f, -0.08f, -0.3f), new Vector3(1.55f, 1.1f, 0.3f)), 13f)
-                : (Between(new Vector3(-0.99f, -0.02f, -0.05f), new Vector3(0.6f, 0.86f, 0.3f)), 13f),
+                : (Between(new Vector3(-0.5f, -0.02f, -0.05f), new Vector3(0.58f, 0.8f, 0.3f)), 13f),
         };
 
         /// <param name="slice">The middle of the slices to look through in thousandths, or -1 for all.</param>
@@ -205,14 +207,14 @@ namespace HaltNine.Booth
             _shelf.PutRig("rig.booth_clock", transform, new Vector3(0.13f, 0.66f, 0.28f));
             _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
             _shelf.Stand("booth_tray", transform, new Vector3(0.93f, 0f, -0.26f));
-            _scale = _shelf.PutRig("rig.booth_scale", transform, new Vector3(-0.4f, 0f, 0.0f));
+            _scale = _shelf.PutRig("rig.booth_scale", transform, new Vector3(-0.98f, 0f, 0f));
             _cabinet = _shelf.PutRig("rig.booth_xray_cabinet", transform, CabinetCorner);
             MakeGlass(1f);
             ShowPlate(null, -1);
             _leverRig = _shelf.PutRig("rig.booth_lever", transform, new Vector3(1.68f, 0f, 0f));
             Board = BoardWall.Create(_shelf, transform, new Vector3(0.5f, 0.6f, 0.26f));
             Bag = BagStand.Create(_shelf, transform, BagPlace);
-            Person = PersonAtWindow.Create(_shelf, transform, new Vector3(-0.72f, 0f, 0.5f));
+            Person = PersonAtWindow.Create(_shelf, transform, new Vector3(-0.26f, 0f, 0.5f));
 
             var verdicts = new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };
             for (int i = 0; i < verdicts.Length; i++)
@@ -243,6 +245,16 @@ namespace HaltNine.Booth
                     part.GetComponent<MeshRenderer>().sharedMaterial = _shelf.Look.VoxelMaterial;
                 }
             }
+
+            // Boards below the desk, so that nobody sees through under it.
+            var boards = new VoxelVolume(200, 80, 2);
+            boards.Fill(boards.Bounds, _shelf.Material("leather_strap"));
+            for (int x = 0; x < boards.SizeX; x += 11)
+            {
+                boards.Fill(new VoxelBox(x, 0, 0, x + 1, boards.SizeY, 1), VoxelVolume.Air);
+            }
+
+            _shelf.Put("Boards", boards, 20, Vector3.zero, desk.transform, new Vector3(-1.6f, -1.62f, DeskFront + 0.06f));
 
             var shape = desk.AddComponent<BoxCollider>();
             shape.size = new Vector3(size.x * 3f, size.y, size.z * 3f);
@@ -277,7 +289,7 @@ namespace HaltNine.Booth
         private void BuildStation()
         {
             byte stone = _shelf.Material("stone_dark");
-            byte glow = _shelf.Material("bread_crumb");
+            byte glow = _shelf.Material("lamp_glass");
             byte snow = _shelf.Material("snow");
             var house = new VoxelVolume(120, 60, 4);
             house.Fill(new VoxelBox(0, 0, 1, 120, 52, 4), stone);
@@ -293,15 +305,17 @@ namespace HaltNine.Booth
             }
 
             house.Fill(new VoxelBox(0, 0, 0, 120, 6, 4), snow);
-            _shelf.Put("Platform", house, 40, Vector3.zero, transform, new Vector3(-3.2f, -0.9f, 2.6f));
+            _shelf.Put("Platform", house, 40, Vector3.zero, transform, new Vector3(-3.6f, -0.7f, 4.4f));
         }
 
         private void BuildLight()
         {
             // The look is made for a thing at the origin, and here that is the bag.
             _shelf.Look.Apply(transform).transform.localPosition = BagPlace;
-            AddLamp("Lamp Bulb", new Vector3(0.63f, 0.2f, 0.16f), new Color(1f, 0.72f, 0.38f), 0.9f, 1.1f);
-            AddLamp("Board Light", new Vector3(1f, 1.35f, -0.35f), new Color(1f, 0.82f, 0.6f), 0.7f, 1.6f);
+            AddLamp("Lamp Bulb", new Vector3(0.64f, 0.17f, 0.12f), Lamplight, 0.3f, 0.9f);
+            AddLamp("Board Light", new Vector3(1f, 1.5f, -1f), Lamplight, 1.5f, 4f);
+            AddLamp("Face Light", new Vector3(0.02f, 0.62f, 0f), Lamplight, 0.42f, 1.6f);
+            AddLamp("Left Light", new Vector3(-0.9f, 0.9f, -0.7f), Lamplight, 0.9f, 2.6f);
         }
 
         private void AddLamp(string name, Vector3 place, Color colour, float strength, float range)

@@ -86,7 +86,6 @@ internal sealed class Rehearsal
 
         Day.FinishMotion();
         yield return null;
-        yield return new WaitForEndOfFrame();
         Color32[] under = Read(room);
         Color32[] over = Read(flat);
         for (int i = 0; i < under.Length; i++)

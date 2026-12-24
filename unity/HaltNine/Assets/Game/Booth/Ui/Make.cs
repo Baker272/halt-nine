@@ -58,6 +58,13 @@ namespace HaltNine.Booth
             return parent;
         }
 
+        /// <summary>A long press says what the thing is. The tap that ends the press then does nothing.</summary>
+        public static VisualElement Explained(this VisualElement element, IDesk desk, Func<string> text)
+        {
+            element.AddManipulator(new LongPress(() => desk.Explain(text())));
+            return element;
+        }
+
         public static T When<T>(this T element, bool isOn, string name)
             where T : VisualElement
         {

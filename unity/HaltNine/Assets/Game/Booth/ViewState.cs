@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Desk.Cases;
@@ -38,6 +39,9 @@ namespace HaltNine.Booth
         public int? Evidence { get; set; }
 
         public Suit Suit { get; set; } = Suit.Paper;
+
+        /// <summary>The chapters of the rulebook that lie open, by their place. Not saved.</summary>
+        public HashSet<int> Chapters { get; } = new HashSet<int> { 0 };
 
         public bool IsSelected(FactRef fact) => First.Equals(fact) || Second.Equals(fact);
 

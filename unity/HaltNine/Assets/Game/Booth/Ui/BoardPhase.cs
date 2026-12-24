@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Content;
 using Halt.Core.Board;
 using UnityEngine.UIElements;
 
@@ -16,22 +17,22 @@ namespace HaltNine.Booth
         {
             BoardView board = desk.Now.Board;
             var content = new PhaseContent { Docked = PatternPage(desk) };
-            content.Pages.Add(new Page(Pages.Evidence, desk.Words.Evidence, () => Evidence(desk)));
+            content.Pages.Add(new Page(Pages.Evidence, desk.Words.Game.NameOf(GameWord.Evidence), () => Evidence(desk)));
             if (board.Preview != null || board.Results.Count > 0)
             {
-                content.Pages.Add(new Page(Pages.Maths, desk.Words.Maths, () => Maths(desk)));
+                content.Pages.Add(new Page(Pages.Maths, desk.Words.Ui("page.maths"), () => Maths(desk)));
             }
 
             if (board.Rack.Count > 0)
             {
-                content.Pages.Add(new Page(Pages.Seals, desk.Words.Seals, () => Rack(desk)));
+                content.Pages.Add(new Page(Pages.Seals, desk.Words.Game.NameOf(GameWord.Rack), () => Rack(desk)));
             }
 
             AddControls(desk, content.Controls);
             return content;
         }
 
-        public static Page PatternPage(IDesk desk) => new Page(Pages.Patterns, desk.Words.Patterns, () => Patterns(desk));
+        public static Page PatternPage(IDesk desk) => new Page(Pages.Patterns, desk.Words.Ui("page.patterns"), () => Patterns(desk));
 
         public static VisualElement SealCard(SealDefinition seal, Action? tapped)
         {
@@ -75,12 +76,12 @@ namespace HaltNine.Booth
             VisualElement all = Make.Box();
             if (board.Preview != null)
             {
-                all.Add(Sheet(desk, desk.Words.RightNow(board.Preview.Total), board.Preview));
+                all.Add(Sheet(desk, desk.Words.Ui("right_now", ("score", board.Preview.Total)), board.Preview));
             }
 
             for (int i = board.Results.Count - 1; i >= 0; i--)
             {
-                all.Add(Sheet(desk, desk.Words.PullTitle(i + 1, board.Results[i].Sheet.Total), board.Results[i].Sheet));
+                all.Add(Sheet(desk, desk.Words.Ui("pull.scored", ("number", i + 1), ("score", board.Results[i].Sheet.Total)), board.Results[i].Sheet));
             }
 
             return all;
@@ -92,9 +93,7 @@ namespace HaltNine.Booth
             foreach (ScoreStep step in sheet.Steps)
             {
                 result.Add(Make.Box("step").When(step.Kind == ScoreStepKind.Flap, "step-flap").Holding(
-                    Make.Text(desk.Words.StepName(step, id => desk.Rules.Seals.First(s => s.Id == id).Name), "step-name"),
-                    Make.Text(desk.Words.StepAdds(step), "step-adds"),
-                    Make.Text(desk.Words.StepTotal(step), "step-total")));
+                    Make.Text(desk.Words.Game.Describe(step).ToString(), "step-name"), Make.Text(desk.Words.Game.Maths(step), "step-total")));
             }
 
             return result;
@@ -107,11 +106,11 @@ namespace HaltNine.Booth
             bool canPin = board.Stage == BoardStage.Pinning;
             string hint = board.Stage switch
             {
-                BoardStage.Pinning => desk.Words.PinHint(board.PinsAllowed, evidence.Count),
-                BoardStage.Flipping => desk.Words.FlipHint,
-                _ => desk.Words.Closed(board.DutyMet),
+                BoardStage.Pinning => evidence.Count == 0 ? desk.Words.Ui("pins.none") : desk.Words.Ui("pins.some", ("number", board.PinsAllowed)),
+                BoardStage.Flipping => desk.Words.Ui("flipping"),
+                _ => desk.Words.Ui("closed"),
             };
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Evidence, "sheet-title"), Make.Text(hint, "body"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Evidence), "sheet-title"), Make.Text(hint, "body"));
             VisualElement tray = Make.Box("row", "tray");
             for (int i = 0; i < evidence.Count; i++)
             {
@@ -130,15 +129,15 @@ namespace HaltNine.Booth
             sheet.Add(tray);
             if (canPin && desk.View.Evidence is { } chosen && chosen < evidence.Count)
             {
-                sheet.Add(Make.Text(desk.Words.FileAs, "chapter"));
+                sheet.Add(Make.Text(desk.Words.Ui("file_as"), "chapter"));
                 VisualElement suits = Make.Box("row");
                 foreach (Suit suit in Suits)
                 {
                     bool isTrue = suit == evidence[chosen].Suit;
                     suits.Add(Make.Tap(() => desk.Change(view => view.Suit = suit), "suit").When(desk.View.Suit == suit, "armed").Holding(
                         Make.Sign(Signs.Of(suit), "suit-sign"),
-                        Make.Text(desk.Words.SuitName(suit), "tool-text"),
-                        Make.Text(isTrue ? desk.Words.TrueSuit(desk.Rules.Board.TrueSuitBonus) : "", "suit-bonus")));
+                        Make.Text(desk.Words.Game.NameOf(suit), "tool-text"),
+                        Make.Text(isTrue ? desk.Words.Ui("true_suit", ("bonus", desk.Rules.Board.TrueSuitBonus)) : "", "suit-bonus")).Explained(desk, () => desk.Words.Game.About(suit)));
                 }
 
                 sheet.Add(suits);
@@ -149,7 +148,7 @@ namespace HaltNine.Booth
 
         private static VisualElement Rack(IDesk desk)
         {
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Seals, "sheet-title"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Rack), "sheet-title"));
             foreach (SealDefinition seal in desk.Now.Board.Rack)
             {
                 sheet.Add(SealCard(seal, null));
@@ -161,12 +160,11 @@ namespace HaltNine.Booth
         private static VisualElement Patterns(IDesk desk)
         {
             VisualElement sheet = Make.Box("sheet", "book").Holding(
-                Make.Text(desk.Words.Patterns, "sheet-title"), Make.Text(desk.Words.Scoring, "body"));
+                Make.Text(desk.Words.Ui("page.patterns"), "sheet-title"), Make.Text(desk.Words.Game.About(GameWord.Score), "body"));
             foreach (PatternKind kind in (PatternKind[])Enum.GetValues(typeof(PatternKind)))
             {
                 sheet.Add(Make.Box("pattern").Holding(
-                    Make.Box("grow").Holding(Make.Text(desk.Words.PatternName(kind), "field-value"), Make.Text(desk.Words.PatternShape(kind), "small")),
-                    Make.Text(desk.Words.PatternWorth(desk.Rules.Board.ValueOf(kind)), "small", "pattern-worth")));
+                    Make.Box("grow").Holding(Make.Text(desk.Words.Game.NameOf(kind), "field-value"), Make.Text(desk.Words.Game.About(kind), "body"))));
             }
 
             return sheet;
@@ -178,26 +176,26 @@ namespace HaltNine.Booth
             switch (board.Stage)
             {
                 case BoardStage.Pinning:
-                    controls.Add(Make.Button(desk.Words.Pull(board.Results.Count + 1, board.PullsAllowed), () => desk.Do(new PullLever()), "main"));
+                    controls.Add(Make.Button(desk.Words.Ui("pull", ("number", board.Results.Count + 1), ("all", board.PullsAllowed)), () => desk.Do(new PullLever()), "main"));
                     break;
                 case BoardStage.Flipping:
                     VisualElement row = Make.Box("row");
                     if (board.ReflipsLeft > 0)
                     {
-                        row.Add(Make.Button(desk.Words.Flip(board.ReflipsLeft), () => desk.Do(new Reflip()), "main", "grow"));
+                        row.Add(Make.Button(desk.Words.Ui("reflip.many", ("number", board.ReflipsLeft)), () => desk.Do(new Reflip()), "main", "grow"));
                     }
 
                     row.Add(Make.Button(
-                        desk.Words.TakeScore(board.Preview!.Total), () => desk.Do(new ScoreBoard()), board.ReflipsLeft > 0 ? "quiet" : "main", "grow"));
+                        desk.Words.Ui("score", ("score", board.Preview!.Total)), () => desk.Do(new ScoreBoard()), board.ReflipsLeft > 0 ? "quiet" : "main", "grow"));
                     controls.Add(row);
                     break;
                 case BoardStage.Closed:
                     if (desk.View.Evidence is { } evidence)
                     {
-                        controls.Add(Make.Button(desk.Words.FileIt, () => desk.Do(new FileIntoPool(evidence)), "main"));
+                        controls.Add(Make.Button(desk.Words.Ui("into_pool"), () => desk.Do(new FileIntoPool(evidence)), "main"));
                     }
 
-                    controls.Add(Make.Button(desk.Words.LeaveBoard, () => desk.Do(new LeaveBoard()), desk.View.Evidence == null ? "main" : "quiet"));
+                    controls.Add(Make.Button(desk.Words.Ui("leave_board"), () => desk.Do(new LeaveBoard()), desk.View.Evidence == null ? "main" : "quiet"));
                     break;
             }
         }

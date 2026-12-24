@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Halt.Content;
 using Halt.Core;
 using Halt.Core.Flow;
 using UnityEngine;
@@ -92,7 +93,7 @@ namespace HaltNine.Booth
             bool hasNews = !_optionsOpen && _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
             if (hasNews)
             {
-                _bottom.Add(Make.Box("controls").Holding(Make.Button(_desk.Words.GoOn, () => _desk.Change(view => view.ResultsSeen++), "main")));
+                _bottom.Add(Make.Box("controls").Holding(Make.Button(_desk.Words.Ui("go_on"), () => _desk.Change(view => view.ResultsSeen++), "main")));
                 return;
             }
 
@@ -183,16 +184,16 @@ namespace HaltNine.Booth
             Words words = _desk.Words;
             _top.Clear();
             _top.Add(Make.Tap(() => ShowOptions(!_optionsOpen), "top-options").Holding(
-                Make.Text(words.Dawn(now.Day), "top-day"), Make.Text(words.Options, "counter-label")));
+                Make.Text(words.Ui("day", ("day", now.Day)), "top-day"), Make.Text(words.Ui("options"), "counter-label")));
             if (now.Phase == Phase.Train)
             {
-                _top.Add(Counter(words.Pressure, now.Desk.Pressure.ToString(CultureInfo.InvariantCulture)));
-                _top.Add(Counter(words.PhaseName(now.Phase), now.Desk.PassengersCalled + "/" + now.Desk.PassengersOnTrain));
+                _top.Add(Counter(words.Game.NameOf(GameWord.Pressure), now.Desk.Pressure.ToString(CultureInfo.InvariantCulture)));
+                _top.Add(Counter(words.Ui("train"), words.Ui("part", ("number", now.Desk.PassengersCalled), ("all", now.Desk.PassengersOnTrain))));
             }
             else
             {
-                _top.Add(Counter(words.ScoreSoFar, words.Number(now.Board.Total.Value)));
-                _top.Add(Counter(words.Duty, words.Number(now.Board.Duty)));
+                _top.Add(Counter(words.Ui("duty.made"), Words.Number(now.Board.Total.Value)));
+                _top.Add(Counter(words.Game.NameOf(GameWord.Duty), Words.Number(now.Board.Duty)));
             }
         }
 
@@ -213,7 +214,7 @@ namespace HaltNine.Booth
             if (_desk.View.ResultsSeen < _desk.Now.Desk.Results.Count)
             {
                 string news = "news" + _desk.View.ResultsSeen;
-                _case.Add(Scroll(news, EveningPhase.CaseCard(_desk, _desk.Now.Desk.Results[_desk.View.ResultsSeen])));
+                _case.Add(Scroll(news, EveningPhase.CaseCard(_desk, _desk.Now.Desk.Results[_desk.View.ResultsSeen], withReaction: true)));
                 DrawDock(content);
                 return;
             }
