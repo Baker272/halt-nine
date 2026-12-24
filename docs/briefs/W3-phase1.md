@@ -33,8 +33,13 @@ Read sections 1 to 5 of `docs/PHYSICS.md` and decisions 33 to 38 first. Nobody h
 10. **Showing a cut:** the hole appears in the frame after the tap. The removed boxes break into pieces in the right materials, which fall, scatter and come to rest on the desk. The pool holds 24, 48, 128 and 256 pieces for the four presets.
 11. **Showing the X-ray.** Turn `XRayPlate` into a texture on a glowing glass plate, with a colour ramp from pale to deep teal and hot amber for dense things. The slider picks the slices. The shader may colour, glow and grain, but never adds or hides a shape.
 12. **Showing rigs.** Build a rig from `GameContent.Rigs` as a tree of objects that turn around their pivots, with the limits at hand for whoever moves them. One test scene with a passenger and the lever is enough.
+13. **Pieces that last** (from the review of pull request 41).
+    - A saved piece keeps its own box of voxels next to its pose, not a number that depends on how `PieceSplitter` broke the cut that day. Poses are relative to the desk, because the screens lay it out differently. `PiecePool.Lay` gets a test that saves, loads and compares.
+    - Six cuts on one bag make 65 to 75 pieces, and the pool holds 48. Raise it to 80, and measure that. Clear the pool when the passenger leaves.
+    - Pieces wake up when the thing they lie on changes or moves: a hole opens, the front swings down, the bag leaves. The time after which a piece is stopped counts from the last time it woke up, and it never stops one in the air.
+    - There is only ever one `StepLoop`. Say so in `docs/PHYSICS.md` and complain in the log when a second one appears.
 
-Send 5 to 7 as the first pull request, 8 to 10 as the second, 11 and 12 as the third. Load `unity:using-unity` and follow `unity-cli` first. The guide `fix-3d-physics-collisions` lists the manual pages for physics. Close the Editor when you stop, because another thread needs the memory.
+Send 5 to 7 as the first pull request, 8 to 10 as the second, 11 to 13 as the third. Load `unity:using-unity` and follow `unity-cli` first. The guide `fix-3d-physics-collisions` lists the manual pages for physics. Close the Editor when you stop, because another thread needs the memory.
 
 **Acceptance**
 
