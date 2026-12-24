@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core.Rules;
 using Halt.Core.Voxels;
@@ -12,9 +13,6 @@ namespace Halt.Core.Desk.Bags
     /// </summary>
     internal sealed class BagContents
     {
-        /// <summary>A thing counts as found once this many of its voxels lie open.</summary>
-        private const int VoxelsToRecognise = 8;
-
         private readonly VoxelBox[] _itemBoxes;
 
         public BagContents(BagRecord record, GameRules rules)
@@ -30,6 +28,7 @@ namespace Halt.Core.Desk.Bags
                 volume.Place(turned, item.X, item.Y, item.Z);
                 _itemBoxes[i] = new VoxelBox(
                     item.X, item.Y, item.Z, item.X + turned.SizeX, item.Y + turned.SizeY, item.Z + turned.SizeZ);
+                RefuseOverlap(i);
             }
 
             Whole = volume;
@@ -88,18 +87,6 @@ namespace Halt.Core.Desk.Bags
             return false;
         }
 
-        /// <summary>The closed bag with holes in it.</summary>
-        public VoxelVolume After(IReadOnlyList<BagCut> cuts)
-        {
-            VoxelVolume volume = Whole.Clone();
-            foreach (BagCut cut in cuts)
-            {
-                volume.Fill(cut.Removed, VoxelVolume.Air);
-            }
-
-            return volume;
-        }
-
         /// <summary>The same bag without its front. What is hidden in the front goes with it unseen.</summary>
         public VoxelVolume Opened(VoxelVolume closed)
         {
@@ -113,11 +100,26 @@ namespace Halt.Core.Desk.Bags
         }
 
         /// <summary>True when enough of the item, by its place in the record, lies open.</summary>
-        public bool CanRecognise(int item, Exposure exposure) => exposure.CountExposed(_itemBoxes[item]) >= VoxelsToRecognise;
+        public bool CanRecognise(int item, Exposure exposure) => exposure.CountExposed(_itemBoxes[item]) >= GoodsDefinition.VoxelsToRecognise;
 
         /// <summary>True when a cut took a piece out of the item. The piece lies on the desk, so it is found.</summary>
         public bool IsTouchedBy(int item, VoxelBox removed, VoxelVolume before) =>
             before.CountSolid(_itemBoxes[item].ClippedTo(removed)) > 0;
+
+        /// <summary>
+        /// Being found goes by the box around a thing. If one thing lay inside the box of another,
+        /// finding one would find both. Goods hidden in goods need voxels that know their owner first.
+        /// </summary>
+        private void RefuseOverlap(int item)
+        {
+            for (int other = 0; other < item; other++)
+            {
+                if (!_itemBoxes[other].ClippedTo(_itemBoxes[item]).IsEmpty)
+                {
+                    throw new InvalidOperationException(Record.Items[item].GoodsId + " lies inside the box of " + Record.Items[other].GoodsId + ".");
+                }
+            }
+        }
 
         private IEnumerable<PackedItem> OpenItems()
         {

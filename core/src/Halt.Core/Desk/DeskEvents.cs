@@ -80,18 +80,30 @@ namespace Halt.Core.Desk
 
     public sealed class BagWasCut : DeskActionEvent
     {
-        internal BagWasCut(BagCut cut, VoxelVolume pieces, IReadOnlyList<Fact> found, int pressureSpent, int pressureLeft)
+        private readonly BagOnDesk _bag;
+        private readonly IReadOnlyList<BagCut> _cuts;
+        private readonly bool _isOpen;
+
+        internal BagWasCut(BagCut cut, BagOnDesk bag, Knowledge knowledge, IReadOnlyList<Fact> found, int pressureSpent, int pressureLeft)
             : base(pressureSpent, pressureLeft)
         {
             Cut = cut;
-            Pieces = pieces;
+            _bag = bag;
+            _cuts = knowledge.Cuts.ToArray();
+            _isOpen = knowledge.IsBagOpen;
             Found = found;
         }
 
         public BagCut Cut { get; }
 
         /// <summary>The real voxels that came out, in a volume as big as the box of the cut.</summary>
-        public VoxelVolume Pieces { get; }
+        public VoxelVolume Pieces => _bag.PiecesOf(_cuts, _cuts.Count - 1);
+
+        /// <summary>The box in which <see cref="BagView.Closed"/> looks different now. Mesh only this again.</summary>
+        public VoxelBox ChangedInClosed => _bag.ChangedByNewest(open: false, _cuts);
+
+        /// <summary>The box in which <see cref="BagView.Opened"/> looks different now. Null until the bag was opened.</summary>
+        public VoxelBox? ChangedInOpened => _isOpen ? _bag.ChangedByNewest(open: true, _cuts) : (VoxelBox?)null;
 
         /// <summary>The things that came into view.</summary>
         public IReadOnlyList<Fact> Found { get; }
