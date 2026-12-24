@@ -61,6 +61,7 @@ Cut anything that serves none of them.
 dotnet test core/HaltNine.sln
 dotnet run --project core/Halt.Cli -- check-content
 python3 assets-src/build.py --check
+python3 assets-src/sounds/build.py --check        (needs numpy)
 python3 tools/check_schemas.py        (needs jsonschema; add new content files to its list)
 ```
 

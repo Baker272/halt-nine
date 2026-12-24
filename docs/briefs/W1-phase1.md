@@ -66,7 +66,7 @@ A correct citation is one whose facts match a tell. Pay out by decision 25, valu
 1. **Public types and commands**, with clean passengers only: two documents, a packed bag, every command working. W4 waits for this one.
 2. **Paper faults, smugglers and liars** with their detectors, plus `play` in the terminal with readable papers, so a person can really judge a case there.
 3. **The solver** in `Halt.Bots/Solver` is written by W2 (decision 47). Answer its questions and fix what it finds. It sees only the Observation and pays like a player. The test runs 10,000 cases over many seeds and days and checks every point of the Fairness Contract, including that a tell costs 4 Pressure or less with the tools owned. Aim for under 60 seconds on 4 cores.
-4. **Variety.** More names, places, trades, reasons to travel, combinations. A report from the terminal: how often each tell appears, the average cost to solve, and how many cases look alike.
+4. **Variety.** Careful smugglers first (decision 52). Then more names, places, trades, reasons to travel, combinations. A report from the terminal: how often each tell appears, the average cost to solve, and how many cases look alike.
 
 Names, places and stories are invented and belong to Master 3. Type, looks, name and origin are rolled independently of each other, and a test proves that guilt does not follow from any of them.
 
