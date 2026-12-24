@@ -564,6 +564,8 @@ Suit colours, colour-blind friendly: Paper #56B4E9, Goods #E69F00, Body #CC79A7,
 
 ## 14. Voxel technology
 
+Physics across the whole game is planned in `docs/PHYSICS.md` (decisions 33 to 37).
+
 **Decision:** build a focused voxel layer inside Unity. Do not write a standalone engine. We need volumes, meshing, cutting and X-ray, and Unity already gives us rendering, input, audio and both platforms.
 
 ### 14.1 One material table drives everything

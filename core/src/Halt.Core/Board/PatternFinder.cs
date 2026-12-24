@@ -10,7 +10,12 @@ namespace Halt.Core.Board
     internal static class PatternFinder
     {
         private const int ShortestRun = 3;
-        private const int Suits = 5;
+
+        // One bit for each suit from Paper to Coin.
+        private const int EverySuit = 0b111110;
+
+        /// <summary>Every shape that is not a part of a row. Built once, because bots score millions of boards.</summary>
+        private static readonly (PatternKind Kind, int[] Cells)[] FixedShapes = BuildFixedShapes();
 
         public static List<Pattern> Find(IReadOnlyList<CellFlap> board)
         {
@@ -21,30 +26,9 @@ namespace Halt.Core.Board
                 AddCleanSheet(board, row, found);
             }
 
-            for (int column = 0; column < BoardGrid.Columns; column++)
+            foreach ((PatternKind kind, int[] cells) in FixedShapes)
             {
-                AddIfOneSuit(board, PatternKind.Stack, Line(column, 0), found);
-            }
-
-            for (int column = 0; column < BoardGrid.Columns; column++)
-            {
-                if (column + BoardGrid.Rows <= BoardGrid.Columns)
-                {
-                    AddIfOneSuit(board, PatternKind.Slant, Line(column, 1), found);
-                }
-
-                if (column - BoardGrid.Rows >= -1)
-                {
-                    AddIfOneSuit(board, PatternKind.Slant, Line(column, -1), found);
-                }
-            }
-
-            for (int row = 1; row < BoardGrid.Rows - 1; row++)
-            {
-                for (int column = 1; column < BoardGrid.Columns - 1; column++)
-                {
-                    AddIfOneSuit(board, PatternKind.Crossing, Plus(row, column), found);
-                }
+                AddIfOneSuit(board, kind, cells, found);
             }
 
             return found;
@@ -77,16 +61,16 @@ namespace Halt.Core.Board
 
         private static void AddCleanSheet(IReadOnlyList<CellFlap> board, int row, List<Pattern> found)
         {
-            var seen = new HashSet<Suit>();
+            int seen = 0;
             for (int column = 0; column < BoardGrid.Columns; column++)
             {
                 if (board[BoardGrid.CellAt(row, column)].MatchingSuit is { } suit)
                 {
-                    seen.Add(suit);
+                    seen |= 1 << (int)suit;
                 }
             }
 
-            if (seen.Count == Suits)
+            if (seen == EverySuit)
             {
                 found.Add(new Pattern(PatternKind.CleanSheet, RowPart(row, 0, BoardGrid.Columns)));
             }
@@ -109,6 +93,38 @@ namespace Halt.Core.Board
             }
 
             found.Add(new Pattern(kind, cells));
+        }
+
+        private static (PatternKind Kind, int[] Cells)[] BuildFixedShapes()
+        {
+            var shapes = new List<(PatternKind Kind, int[] Cells)>();
+            for (int column = 0; column < BoardGrid.Columns; column++)
+            {
+                shapes.Add((PatternKind.Stack, Line(column, 0)));
+            }
+
+            for (int column = 0; column < BoardGrid.Columns; column++)
+            {
+                if (column + BoardGrid.Rows <= BoardGrid.Columns)
+                {
+                    shapes.Add((PatternKind.Slant, Line(column, 1)));
+                }
+
+                if (column - BoardGrid.Rows >= -1)
+                {
+                    shapes.Add((PatternKind.Slant, Line(column, -1)));
+                }
+            }
+
+            for (int row = 1; row < BoardGrid.Rows - 1; row++)
+            {
+                for (int column = 1; column < BoardGrid.Columns - 1; column++)
+                {
+                    shapes.Add((PatternKind.Crossing, Plus(row, column)));
+                }
+            }
+
+            return shapes.ToArray();
         }
 
         private static int[] RowPart(int row, int start, int length)

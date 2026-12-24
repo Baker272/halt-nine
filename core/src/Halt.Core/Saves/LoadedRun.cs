@@ -4,12 +4,13 @@ namespace Halt.Core.Saves
     /// <summary>What came out of a save slot, and whether anything went wrong on the way.</summary>
     public sealed class LoadedRun
     {
-        internal LoadedRun(GameSession session, SaveData save, int backup, SaveException? problem)
+        internal LoadedRun(GameSession session, SaveData save, int backup, SaveException? problem, byte[]? viewData)
         {
             Session = session;
             Save = save;
             Backup = backup;
             Problem = problem;
+            ViewData = viewData;
         }
 
         public GameSession Session { get; }
@@ -22,5 +23,8 @@ namespace Halt.Core.Saves
 
         /// <summary>Why a newer save could not be used, or null.</summary>
         public SaveException? Problem { get; }
+
+        /// <summary>What the view stored for exactly this state, or null. See <see cref="SaveSlot.SaveViewData"/>.</summary>
+        public byte[]? ViewData { get; }
     }
 }
