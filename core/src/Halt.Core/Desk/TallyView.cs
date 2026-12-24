@@ -1,0 +1,50 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Halt.Core.Board;
+using Halt.Core.Desk.Cases;
+
+namespace Halt.Core.Desk
+{
+    /// <summary>
+    /// The conductor's tally: how many passengers of today's train have something wrong in their
+    /// papers, their bag and their story (decision 103). It is worked out from what the detectors
+    /// find, as the judge gets it, and never stored. It gives no total of guilty people and does not
+    /// say when two counts belong to one person.
+    /// </summary>
+    public sealed class TallyView
+    {
+        private static readonly Suit[] Suits = { Suit.Paper, Suit.Goods, Suit.Word };
+
+        /// <param name="closed">What was wrong with each person whose case is closed.</param>
+        /// <param name="open">The same for everyone at the desk or still on the train.</param>
+        internal TallyView(IReadOnlyList<IReadOnlyList<Tell>> closed, IReadOnlyList<IReadOnlyList<Tell>> open)
+        {
+            Rows = Suits.Select(suit => new TallyRow(suit, CountOf(suit, closed) + CountOf(suit, open), CountOf(suit, open))).ToArray();
+        }
+
+        /// <summary>Always papers, goods, words, also when a count is zero.</summary>
+        public IReadOnlyList<TallyRow> Rows { get; }
+
+        private static int CountOf(Suit suit, IReadOnlyList<IReadOnlyList<Tell>> people) => people.Count(tells => tells.Any(tell => tell.Suit == suit));
+    }
+
+    public sealed class TallyRow
+    {
+        internal TallyRow(Suit suit, int count, int left)
+        {
+            Suit = suit;
+            Count = count;
+            Left = left;
+        }
+
+        /// <summary>Paper for their papers, Goods for their bag, Word for their story.</summary>
+        public Suit Suit { get; }
+
+        /// <summary>How many passengers of the whole train have something of this kind wrong.</summary>
+        public int Count { get; }
+
+        /// <summary>The same for the people whose case is not closed. It changes only when a case closes.</summary>
+        public int Left { get; }
+    }
+}

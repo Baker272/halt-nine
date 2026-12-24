@@ -154,6 +154,11 @@ namespace Halt.Cli
             Console.WriteLine();
             Console.WriteLine("Day " + now.Day + ", " + text.NameOf(now.Phase) + ". " + now.Desk.PassengersCalled + " of " +
                 now.Desk.PassengersOnTrain + " passengers called, " + now.Desk.Pressure + " Pressure.");
+            if (now.Phase == Phase.Train)
+            {
+                Console.WriteLine(text.Tally(now.Desk.Tally!));
+            }
+
             desk.Show(now);
             if (now.Phase == Phase.Dawn)
             {
