@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+*.vox binary
+*.bytes binary
+*.hsav binary
+*.png binary
+*.glb binary
+*.wav binary
+*.ogg binary
+*.ttf binary
+*.otf binary

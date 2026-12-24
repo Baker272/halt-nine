@@ -1,0 +1,49 @@
+# .NET
+/artifacts/
+bin/
+obj/
+*.user
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Unity
+/unity/HaltNine/Library/
+/unity/HaltNine/Temp/
+/unity/HaltNine/Obj/
+/unity/HaltNine/Logs/
+/unity/HaltNine/UserSettings/
+/unity/HaltNine/MemoryCaptures/
+/unity/HaltNine/Recordings/
+/unity/HaltNine/*.csproj
+/unity/HaltNine/*.sln
+/unity/HaltNine/*.slnx
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
+
+# Unity writes .meta files next to the core sources. Nothing refers to them by
+# GUID (assembly definitions are referenced by name), so they stay local.
+/core/**/*.meta
+
+# Builds
+/builds/
+*.apk
+*.aab
+*.app/
+
+# Secrets. Never commit any of these.
+*.keystore
+*.jks
+*.p12
+*.ulf
+*.alf
+keystore.properties
+.env
+.env.*
+
+# Machine files
+.DS_Store
+.vscode/
+.idea/
