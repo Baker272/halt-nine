@@ -13,7 +13,7 @@ namespace HaltNine.Voxel
         /// <param name="pivot">The point of the volume, in voxels, that becomes the mesh origin.</param>
         public static Mesh Build(VoxelVolume volume, VoxelPalette palette, float voxelMetres, Vector3 pivot)
         {
-            using var surface = new VoxelSurface(volume, palette, voxelMetres, pivot);
+            using var surface = new VoxelSurface(volume, palette, voxelMetres, pivot, isCuttable: false);
             Mesh mesh = surface.TakeMesh();
             mesh.UploadMeshData(markNoLongerReadable: true);
             return mesh;
