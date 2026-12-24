@@ -37,7 +37,8 @@ namespace HaltNine.Editor
             }
         }
 
-        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, $"halt-nine-{PlayerSettings.bundleVersion}.app");
+        public static void BuildMac() => Build(
+            BuildTarget.StandaloneOSX, AskedFor("HALT_SELF_PLAY").Length > 0 ? "halt-nine-self-play.app" : $"halt-nine-{PlayerSettings.bundleVersion}.app");
 
         private static void Build(BuildTarget target, string fileName)
         {
@@ -49,7 +50,7 @@ namespace HaltNine.Editor
                 locationPathName = Path.Combine(folder, fileName),
                 target = target,
                 options = BuildOptions.StrictMode,
-                extraScriptingDefines = Environment.GetEnvironmentVariable("HALT_PLAY_LOG") == "1" ? new[] { "HALT_PLAY_LOG" } : Array.Empty<string>(),
+                extraScriptingDefines = AskedFor("HALT_PLAY_LOG", "HALT_SELF_PLAY"),
             });
             if (report.summary.result != BuildResult.Succeeded)
             {
@@ -58,6 +59,10 @@ namespace HaltNine.Editor
 
             Debug.Log($"Built {fileName}, {report.summary.totalSize / (1024 * 1024)} MB.");
         }
+
+        /// <summary>Extras that a build only has when somebody sets them to 1 for it.</summary>
+        private static string[] AskedFor(params string[] extras) =>
+            Array.FindAll(extras, extra => Environment.GetEnvironmentVariable(extra) == "1");
 
         private static string Need(string name) =>
             Environment.GetEnvironmentVariable(name) is { Length: > 0 } value

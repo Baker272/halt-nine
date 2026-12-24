@@ -79,6 +79,7 @@ namespace HaltNine.Booth
                 content.Pages.Add(new Page(Pages.Plate, words.Ui("page.plate"), () => Plate(desk, person.Plate), Signs.Get("tool_xray")));
             }
 
+            content.Claims = Claims(desk, person);
             content.Strip = Thread(desk, person);
             content.Controls.Add(Tools(desk, person));
             content.Controls.Add(StampRow(desk));
@@ -186,20 +187,26 @@ namespace HaltNine.Booth
             return sheet;
         }
 
-        /// <summary>What the player holds against each other, and the proof written down so far.</summary>
-        private static VisualElement Thread(IDesk desk, PassengerView person)
+        private static VisualElement? Claims(IDesk desk, PassengerView person)
         {
-            ViewState view = desk.View;
-            VisualElement strip = Make.Box("thread");
+            VisualElement claims = Make.Box("claims");
             for (int i = 0; i < person.Citations.Count; i++)
             {
                 int index = i;
                 Citation proof = person.Citations[i];
                 string text = Describe(desk, person, proof.First) + (proof.Second is { } second ? "  /  " + Describe(desk, person, second) : "");
-                strip.Add(Make.Tap(() => desk.Do(new Withdraw(index)), "proof").Holding(
+                claims.Add(Make.Tap(() => desk.Do(new Withdraw(index)), "proof").Holding(
                     Make.Sign(Signs.Get("tool_cite"), "proof-sign"), Make.Text(text, "small", "grow"), Make.Text("x", "proof-close")));
             }
 
+            return person.Citations.Count == 0 ? null : claims;
+        }
+
+        /// <summary>What the player holds against each other, or what to do with the thing in hand.</summary>
+        private static VisualElement Thread(IDesk desk, PassengerView person)
+        {
+            ViewState view = desk.View;
+            VisualElement strip = Make.Box("thread");
             if (view.IsPrying)
             {
                 strip.Add(Make.Text(desk.Words.Ui("pry.hint"), "hint"));

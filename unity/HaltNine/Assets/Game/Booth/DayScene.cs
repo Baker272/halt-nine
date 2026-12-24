@@ -29,6 +29,7 @@ namespace HaltNine.Booth
     public sealed partial class DayScene : MonoBehaviour, IDesk
     {
         private const float StampSteadyAfter = 0.35f;
+        private const float SaveSliceAfter = 0.15f;
 
         [SerializeField] private BoothLook look = null!;
         [SerializeField] private Camera boothCamera = null!;
@@ -49,6 +50,7 @@ namespace HaltNine.Booth
         private Foley _foley = null!;
         private StageTouch _touch = null!;
         private float _stampRaisedAt;
+        private float _saveViewAt = float.MaxValue;
         private bool _wasAtRest = true;
 
         /// <summary>Tests put their own storage here before the scene starts.</summary>
@@ -107,6 +109,7 @@ namespace HaltNine.Booth
         void IDesk.LookThrough(int slice)
         {
             View.Slice = slice;
+            _saveViewAt = Time.unscaledTime + SaveSliceAfter;
             DrawBooth(atOnce: false);
         }
 
@@ -279,6 +282,12 @@ namespace HaltNine.Booth
             ReadKeys();
             _shows.Tick(Time.deltaTime);
 
+            // The slider moves in every frame, so its place is saved once it rests.
+            if (Time.unscaledTime >= _saveViewAt)
+            {
+                SaveView();
+            }
+
             // Where loose things lie is only worth saving once they lie still.
             bool isAtRest = _booth.IsAtRest;
             if (isAtRest && !_wasAtRest)
@@ -372,6 +381,7 @@ namespace HaltNine.Booth
 
         private void SaveView()
         {
+            _saveViewAt = float.MaxValue;
             if (_run != null && View != null && _booth != null)
             {
                 if (_booth.IsAtRest && Now.Desk.Passenger != null)

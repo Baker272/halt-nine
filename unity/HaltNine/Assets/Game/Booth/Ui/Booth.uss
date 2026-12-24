@@ -77,7 +77,7 @@
     padding: 6px 12px;
     background-color: var(--night-soft);
 }
-.top-options { flex-grow: 1; min-height: 44px; justify-content: center; }
+.top-options { flex-grow: 1; min-height: 48px; justify-content: center; }
 .top-day { font-size: var(--text-value); -unity-font-style: bold; color: var(--lamp); }
 .counter { margin-left: 18px; align-items: flex-end; }
 .counter-label { font-size: var(--text-small); color: var(--fog); }
@@ -151,7 +151,7 @@
 .speech { min-height: 48px; justify-content: center; padding: 4px 8px; margin-left: -8px; margin-right: -8px; border-radius: 5px; border-width: 2px; border-color: rgba(0, 0, 0, 0); }
 .quote { font-size: var(--text-body); color: var(--ink-soft); margin-bottom: 4px; }
 .mixed { flex-direction: row; flex-wrap: wrap; align-items: center; min-height: 48px; }
-.chip { min-height: 44px; justify-content: center; padding: 0 6px; margin: 0 3px; border-radius: 5px; border-width: 2px; border-color: rgba(0, 0, 0, 0); border-bottom-color: var(--fog); }
+.chip { min-height: 48px; justify-content: center; padding: 0 6px; margin: 0 3px; border-radius: 5px; border-width: 2px; border-color: rgba(0, 0, 0, 0); border-bottom-color: var(--fog); }
 
 .chapter-row { min-height: 48px; justify-content: center; border-top-width: 1px; border-color: var(--paper-worn); }
 .chapter-title { font-size: var(--text-value); }
@@ -177,7 +177,7 @@
 .main { background-color: var(--lamp); border-color: var(--lamp); min-height: 56px; }
 .main > .button-text { color: var(--ink); font-size: var(--text-value); -unity-font-style: bold; }
 .quiet { background-color: rgba(0, 0, 0, 0); }
-.small-button { padding: 4px 10px; background-color: var(--steel); border-color: var(--steel); }
+.small-button { min-width: 48px; padding: 4px 10px; background-color: var(--steel); border-color: var(--steel); }
 .armed { border-width: 2px; border-color: var(--lamp); background-color: var(--wood); }
 .action { flex-direction: row; flex-grow: 1; }
 .action-sign { width: 20px; height: 20px; margin-right: 8px; }
@@ -234,6 +234,9 @@
 
 /* The thread between two facts */
 .thread { padding: 6px 12px 0 12px; }
+.claims { padding: 6px 12px 0 12px; }
+.claims .small { color: var(--fog); }
+.strip { background-color: var(--night-soft); flex-shrink: 0; padding-bottom: 6px; }
 .hint { font-size: var(--text-body); color: var(--fog); -unity-text-align: middle-center; min-height: 26px; }
 .held { font-size: var(--text-body); color: var(--lamp); -unity-font-style: bold; }
 .held-row { flex-direction: row; align-items: center; min-height: 40px; }
@@ -354,6 +357,15 @@
 .text-160 .tell, .text-200 .tell { flex-direction: column; }
 .text-160 .tell > .grow, .text-200 .tell > .grow { flex-basis: auto; }
 .text-160 .cost, .text-200 .cost { border-radius: 12px; min-width: 28px; }
-.text-160.layout-cover .case-panel, .text-200.layout-cover .case-panel { min-height: 250px; height: 30%; }
+.text-160 .tell > .tell-mark, .text-200 .tell > .tell-mark { width: auto; }
+.text-160 .held-row, .text-200 .held-row { flex-direction: column; align-items: stretch; }
+.text-160 .held-row > .held, .text-200 .held-row > .held { max-width: 100%; -unity-text-align: middle-left; }
+.text-160 .hanging-thread, .text-200 .hanging-thread { height: 22px; flex-grow: 0; }
+.text-160 .stage, .text-200 .stage { min-height: 60px; }
+.text-160 .action, .text-200 .action { flex-basis: 100%; }
+.text-160 .thread > .row > .small, .text-200 .thread > .row > .small { flex-basis: 100%; }
+.text-160 .claims, .text-200 .claims { padding: 0 0 6px 0; }
+.text-160.layout-cover .case-panel, .text-200.layout-cover .case-panel { min-height: 220px; height: 30%; }
 .text-160 .step-name, .text-200 .step-name { width: 58%; }
 .text-160 .step-total, .text-200 .step-total { width: 42%; }
+.text-160 .suit, .text-200 .suit { flex-basis: 30%; }

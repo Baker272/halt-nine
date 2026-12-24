@@ -165,7 +165,7 @@ namespace HaltNine.Booth
                 ? (Between(new Vector3(0.05f, -0.02f, 0f), new Vector3(1.95f, 1.44f, 0.3f)), 3f)
                 : (Between(new Vector3(0.47f, 0.57f, 0.2f), new Vector3(1.54f, 1.44f, 0.3f)), 2f),
             _ => isWide
-                ? (Between(new Vector3(-1.05f, -0.08f, -0.3f), new Vector3(1.55f, 1.1f, 0.3f)), 13f)
+                ? (Between(new Vector3(-1.29f, -0.08f, -0.3f), new Vector3(1.55f, 1.1f, 0.3f)), 13f)
                 : (Between(new Vector3(-0.5f, -0.02f, -0.05f), new Vector3(0.58f, 0.8f, 0.3f)), 19f),
         };
 
@@ -579,9 +579,9 @@ namespace HaltNine.Booth
 
         private void BuildWalls()
         {
-            AddWall(-1.9f, -0.3f, 94, 200);
-            AddWall(-0.04f, -0.3f, 224, 200);
-            AddWall(-0.96f, 0.82f, 92, 88);
+            AddWall(-1.9f, -0.3f, 94, 250);
+            AddWall(-0.04f, -0.3f, 224, 250);
+            AddWall(-0.96f, 0.82f, 92, 138);
             AddWall(-0.96f, -0.3f, 92, 39);
         }
 

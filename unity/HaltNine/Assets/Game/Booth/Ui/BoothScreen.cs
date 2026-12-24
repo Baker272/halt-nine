@@ -28,13 +28,13 @@ namespace HaltNine.Booth
         private readonly VisualElement _case = Make.Box("case-panel");
         private readonly VisualElement _dock = Make.Box("dock");
         private readonly VisualElement _bottom = Make.Box("bottom");
+        private readonly VisualElement _strip = Make.Box("strip");
         private readonly VisualElement _count = Make.Box("count");
         private readonly Label _countLine = Make.Text("", "count-line");
         private readonly Label _countTotal = Make.Text("", "count-total");
         private readonly Label _toast = Make.Text("", "toast");
         private readonly Dictionary<string, Vector2> _scrolled = new Dictionary<string, Vector2>();
         private ScreenShape _shape;
-        private Action? _tabsAt;
         private float _tabsOffset;
         private bool _optionsOpen;
         private bool _sureToStartOver;
@@ -83,7 +83,7 @@ namespace HaltNine.Booth
                 case ScreenLayout.HalfOpen:
                     _frame.Holding(
                         Make.Box("upper").Holding(_top, Stage),
-                        Make.Box("lower").Holding(Make.Box("column", "half").Holding(_case), Make.Box("column", "half", "right").Holding(_dock, _bottom)));
+                        Make.Box("lower").Holding(Make.Box("column", "half").Holding(_case, _strip), Make.Box("column", "half", "right").Holding(_dock, _bottom)));
                     break;
                 default:
                     _frame.Holding(Make.Box("column", "side").Holding(_case), Make.Box("column", "grow").Holding(_top, Stage, _bottom), Make.Box("column", "side").Holding(_dock));
@@ -99,6 +99,7 @@ namespace HaltNine.Booth
             DrawTop();
             DrawPages(content);
             _bottom.Clear();
+            _strip.Clear();
             bool hasNews = !_optionsOpen && _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
             if (hasNews)
             {
@@ -106,9 +107,16 @@ namespace HaltNine.Booth
                 return;
             }
 
+            // On a table the flat half is low, so what is in hand lies under the papers and not over the stamps.
+            VisualElement strip = _shape.Layout == ScreenLayout.HalfOpen ? _strip : _bottom;
+            if (content.Claims != null && !Options.HasBigText)
+            {
+                strip.Add(content.Claims);
+            }
+
             if (content.Strip != null)
             {
-                _bottom.Add(content.Strip);
+                strip.Add(content.Strip);
             }
 
             _bottom.Add(content.Controls);
@@ -152,7 +160,7 @@ namespace HaltNine.Booth
                 1f - ((stage.yMin - all.yMin) / all.height));
         }
 
-        private void ShowOptions(bool open)
+        internal void ShowOptions(bool open)
         {
             _optionsOpen = open;
             _sureToStartOver = false;
@@ -253,6 +261,7 @@ namespace HaltNine.Booth
                 };
                 sliding.AddToClassList("tabs-sliding");
                 VisualElement tabs = Make.Box("tabs").Holding(sliding);
+                VisualElement? openTab = null;
                 foreach (Page page in pages)
                 {
                     VisualElement tab = Make.Tap(() => _desk.Change(view => view.Page = page.Id), "tab").When(page == open, "tab-open");
@@ -266,22 +275,37 @@ namespace HaltNine.Booth
                     (page == content.Docked ? tabs : sliding).Add(tab);
                     if (page == open && page != content.Docked)
                     {
-                        _tabsAt = () => sliding.ScrollTo(tab);
+                        openTab = tab;
                     }
                 }
 
                 sliding.scrollOffset = new Vector2(_tabsOffset, 0f);
                 sliding.contentContainer.RegisterCallback<GeometryChangedEvent>(_ =>
                 {
+                    // A second drawing in the same frame has already thrown this row away.
+                    if (sliding.panel == null)
+                    {
+                        return;
+                    }
+
                     sliding.scrollOffset = new Vector2(_tabsOffset, 0f);
-                    _tabsAt?.Invoke();
-                    _tabsAt = null;
+                    if (openTab != null)
+                    {
+                        sliding.ScrollTo(openTab);
+                        openTab = null;
+                    }
                 });
                 sliding.horizontalScroller.valueChanged += offset => _tabsOffset = offset;
                 _case.Add(tabs);
             }
 
-            _case.Add(Scroll(open.Id, open.Build()));
+            VisualElement built = open.Build();
+            if (content.Claims != null && Options.HasBigText)
+            {
+                built = Make.Box().Holding(content.Claims, built);
+            }
+
+            _case.Add(Scroll(open.Id, built));
             DrawDock(content);
         }
 

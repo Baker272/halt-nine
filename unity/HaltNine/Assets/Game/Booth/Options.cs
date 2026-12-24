@@ -12,6 +12,8 @@ namespace HaltNine.Booth
 
         private static readonly Dictionary<string, int> Known = new Dictionary<string, int>();
 
+        private static bool _onlyInMemory;
+
         /// <summary>Things ease to their place without falling, and nothing swings or shakes. Sounds and knocks stay.</summary>
         public static bool ReducedMotion
         {
@@ -25,6 +27,9 @@ namespace HaltNine.Booth
             get => Get("no_flash", 0) == 1;
             set => Set("no_flash", value ? 1 : 0);
         }
+
+        /// <summary>From here on words need more rows, and the panels are arranged for that.</summary>
+        public static bool HasBigText => TextSize >= 160;
 
         /// <summary>In percent.</summary>
         public static int SoundVolume
@@ -54,12 +59,19 @@ namespace HaltNine.Booth
             set => Set("text_size", value);
         }
 
+        /// <summary>For tests: starts from the usual values, and nothing reaches the settings of a person.</summary>
+        internal static void KeepInMemory(bool only = true)
+        {
+            _onlyInMemory = only;
+            Known.Clear();
+        }
+
         // Springs ask in every frame, and the store of the phone is too slow for that.
         private static int Get(string key, int usual)
         {
             if (!Known.TryGetValue(key, out int value))
             {
-                value = PlayerPrefs.GetInt(key, usual);
+                value = _onlyInMemory ? usual : PlayerPrefs.GetInt(key, usual);
                 Known.Add(key, value);
             }
 
@@ -69,6 +81,11 @@ namespace HaltNine.Booth
         private static void Set(string key, int value)
         {
             Known[key] = value;
+            if (_onlyInMemory)
+            {
+                return;
+            }
+
             PlayerPrefs.SetInt(key, value);
             PlayerPrefs.Save();
         }

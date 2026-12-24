@@ -23,6 +23,12 @@ public sealed class DayTests
 
     private DayScene Day => _rehearsal.Day;
 
+    [SetUp]
+    public void StartFromTheUsualSettings() => Options.KeepInMemory();
+
+    [TearDown]
+    public void GoBackToTheRealSettings() => Options.KeepInMemory(false);
+
     [UnityTest]
     public IEnumerator OnePassengerFromArrivalToStamp()
     {
@@ -566,6 +572,104 @@ public sealed class DayTests
         finally
         {
             Options.TextSize = before;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator EveryPageFitsInEveryLayout([Values(100, 130, 160, 200)] int textSize)
+    {
+        int before = Options.TextSize;
+        var problems = new SortedSet<string>();
+        try
+        {
+            Options.TextSize = textSize;
+            yield return _rehearsal.Open(21);
+            Day.View.Chapters.UnionWith(Enumerable.Range(0, 30));
+            yield return LookAt("dawn", "", Pages.Rules);
+            Must(Day.Do(new TakeSeal(0)));
+            Must(Day.Do(new OpenPlatform()));
+            yield return LookAt("platform", "");
+            Must(Day.Do(new CallNextPassenger()));
+            Must(Day.Do(new Weigh()));
+            Must(Day.Do(new OpenBag()));
+            Must(Day.Do(new TakeXRay()));
+            PassengerView person = Day.Now.Desk.Passenger!;
+            string[] papers = person.Documents.Select(d => Pages.OfPaper(d.Index)).ToArray();
+            yield return LookAt("desk", papers.Concat(new[] { Pages.Said, Pages.Face, Pages.Scale, Pages.Bag, Pages.Plate, Pages.Rules }).ToArray());
+            Day.Change(view => view.IsPrying = true);
+            yield return LookAt("prying", Pages.Bag);
+            Day.Change(view => view.LetGo());
+            Day.Change(view => view.Toggle(person.Documents[0].Facts[0].Ref));
+            yield return LookAt("one fact", papers[0]);
+            Day.Change(view => view.Toggle(person.Documents[1].Facts[0].Ref));
+            yield return LookAt("two facts", papers[1]);
+            Must(Day.Do(new Cite(person.Documents[0].Facts[0].Ref, person.Documents[1].Facts[0].Ref)));
+            Must(Day.Do(new Cite(person.Documents[0].Facts[5].Ref)));
+            foreach (Verdict verdict in DeskPhase.Stamps)
+            {
+                Day.Change(view => view.Stamp = verdict);
+                yield return LookAt("stamp " + verdict, papers[0]);
+            }
+
+            Must(Day.Do(new Stamp(Verdict.Refuse)));
+            Day.FinishMotion();
+            yield return LookAt("result", "");
+            Day.Change(view => view.ResultsSeen = 1);
+            while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
+            {
+                Must(Day.Do(new CallNextPassenger()));
+                Must(Day.Do(new Stamp(Verdict.Pass)));
+                Day.FinishMotion();
+                Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+            }
+
+            Must(Day.Do(new SendTrain()));
+            Day.Change(view => view.Evidence = 0);
+            yield return LookAt("pinning", Pages.Evidence, Pages.Seals, Pages.Patterns);
+            Must(Day.Do(new PullLever()));
+            Day.FinishMotion();
+            yield return LookAt("flipping", Pages.Evidence, Pages.Maths);
+            while (Day.Now.Board.Stage != BoardStage.Closed)
+            {
+                Must(Day.Do(new ScoreBoard()));
+                if (Day.Now.Board.Stage == BoardStage.Pinning)
+                {
+                    Must(Day.Do(new PullLever()));
+                }
+            }
+
+            Day.FinishMotion();
+            Day.Change(view => view.Evidence = 0);
+            yield return LookAt("closed", Pages.Evidence, Pages.Maths);
+            Must(Day.Do(new LeaveBoard()));
+            yield return LookAt("evening", Pages.Results, Pages.Patterns);
+            Day.Screen.ShowOptions(true);
+            yield return LookAt("options");
+            Day.Screen.ShowOptions(false);
+        }
+        finally
+        {
+            Options.TextSize = before;
+            _rehearsal.EndFilm();
+        }
+
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+
+        IEnumerator LookAt(string where, params string[] pages)
+        {
+            foreach (string page in pages.Length == 0 ? new[] { "" } : pages)
+            {
+                Day.View.Page = page;
+                foreach (ScreenLayout layout in (ScreenLayout[])System.Enum.GetValues(typeof(ScreenLayout)))
+                {
+                    Day.Pretend(null);
+                    yield return _rehearsal.LayOut(layout);
+                    foreach (string problem in LayoutAudit.Of(Day.GetComponent<UIDocument>().rootVisualElement))
+                    {
+                        problems.Add(layout + ", " + where + (page.Length > 0 ? " " + page : "") + ": " + problem);
+                    }
+                }
+            }
         }
     }
 
