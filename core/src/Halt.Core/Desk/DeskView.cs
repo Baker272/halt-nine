@@ -22,6 +22,7 @@ namespace Halt.Core.Desk
                 ? null
                 : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules));
             Results = desk.Results.ToArray();
+            ClosedCases = desk.ClosedCases(rules);
         }
 
         public int PassengersOnTrain { get; }
@@ -41,5 +42,12 @@ namespace Halt.Core.Desk
 
         /// <summary>How today's cases ended, until the next Dawn.</summary>
         public IReadOnlyList<CaseResult> Results { get; }
+
+        /// <summary>
+        /// What was really in those cases, for the ones that may be shown. Look one up by the person of
+        /// its result, because not every result has to have one. Nobody still at the desk or on the
+        /// train is ever in here.
+        /// </summary>
+        public IReadOnlyList<ClosedCaseView> ClosedCases { get; }
     }
 }
