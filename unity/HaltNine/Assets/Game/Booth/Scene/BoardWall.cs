@@ -302,7 +302,7 @@ namespace HaltNine.Booth
             flap.localRotation = Quaternion.Euler(Mathf.Clamp(_turn[cell].Value, -89f, 89f), 0f, 0f);
         }
 
-        private Mesh MeshOf(Flap? flap, bool isPinned, bool isLocked)
+        internal Mesh MeshOf(Flap? flap, bool isPinned, bool isLocked)
         {
             if (!_meshes.TryGetValue((flap, isPinned, isLocked), out Mesh? mesh))
             {

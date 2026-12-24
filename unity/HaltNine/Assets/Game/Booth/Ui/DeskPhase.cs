@@ -218,8 +218,13 @@ namespace HaltNine.Booth
                 return strip;
             }
 
-            string held = Describe(desk, person, view.First.Value);
-            strip.Add(Make.Text(view.Second is { } other ? held + "  /  " + Describe(desk, person, other) : held, "held"));
+            VisualElement held = Make.Box("held-row").Holding(Make.Text(Describe(desk, person, view.First.Value), "held"));
+            if (view.Second is { } other)
+            {
+                held.Holding(new HangingThread(view.ThreadIsNew), Make.Text(Describe(desk, person, other), "held", "held-right"));
+            }
+
+            strip.Add(held);
             VisualElement actions = Make.Box("row");
             if (view.Second is { } against)
             {

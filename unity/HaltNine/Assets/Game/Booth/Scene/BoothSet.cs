@@ -126,6 +126,8 @@ namespace HaltNine.Booth
         /// <summary>The stamp has just come down.</summary>
         public event Action<Verdict>? Struck;
 
+        public EvidenceTray Tray { get; private set; } = null!;
+
         public Papers Papers { get; private set; } = null!;
 
         public PiecePool Pieces { get; private set; } = null!;
@@ -193,6 +195,7 @@ namespace HaltNine.Booth
             Person.Finish();
             Bag.Finish();
             Papers.Finish();
+            Tray.Finish();
             _lampX.Finish();
             _lampZ.Finish();
             _power.Finish();
@@ -533,6 +536,8 @@ namespace HaltNine.Booth
             Papers = Papers.Create(_shelf, transform);
             BuildLampLight();
             Person = PersonAtWindow.Create(_shelf, transform, new Vector3(-0.26f, 0f, 0.5f));
+
+            Tray = EvidenceTray.Create(_shelf, Board, transform, new Vector3(0.93f, 2f * Shelf.Voxel, -0.26f));
 
             var verdicts = new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };
             for (int i = 0; i < verdicts.Length; i++)

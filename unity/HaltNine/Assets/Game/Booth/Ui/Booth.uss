@@ -236,6 +236,10 @@
 .thread { padding: 6px 12px 0 12px; }
 .hint { font-size: var(--text-body); color: var(--fog); -unity-text-align: middle-center; min-height: 26px; }
 .held { font-size: var(--text-body); color: var(--lamp); -unity-font-style: bold; }
+.held-row { flex-direction: row; align-items: center; min-height: 40px; }
+.held-row > .held { flex-shrink: 1; max-width: 42%; }
+.held-right { -unity-text-align: middle-right; }
+.hanging-thread { flex-grow: 1; min-width: 44px; height: 36px; margin: 0 6px; color: var(--red); }
 .thread .small { color: var(--fog); }
 .proof {
     flex-direction: row;

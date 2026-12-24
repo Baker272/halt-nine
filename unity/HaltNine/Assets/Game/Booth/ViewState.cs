@@ -28,6 +28,9 @@ namespace HaltNine.Booth
 
         public FactRef? Second { get; set; }
 
+        /// <summary>The thread between the two facts was tied just now. Not saved.</summary>
+        public bool ThreadIsNew { get; set; }
+
         /// <summary>The stamp in the player's hand.</summary>
         public Verdict? Stamp { get; set; }
 
