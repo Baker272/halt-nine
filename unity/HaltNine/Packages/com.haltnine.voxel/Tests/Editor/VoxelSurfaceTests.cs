@@ -118,9 +118,9 @@ namespace HaltNine.Voxel.Tests
                 Far(WornSides.HighV, corners.Max(c => Along(c, axisV)) - Along(corner, axisV)));
 
             byte Far(WornSides side, int voxels) => (byte)(voxels + ((quad.Worn & side) != 0 ? 0 : VoxelVertex.FarFromWear));
-
-            static int Along(VoxelCorner c, int along) => along == 0 ? c.X : along == 1 ? c.Y : c.Z;
         }
+
+        private static int Along(VoxelCorner corner, int axis) => axis == 0 ? corner.X : axis == 1 ? corner.Y : corner.Z;
 
         private void AssertSame(Mesh mesh, VoxelVolume volume, Vector3 pivot, string what)
         {
@@ -131,16 +131,29 @@ namespace HaltNine.Voxel.Tests
                 quads.AddRange(GreedyMesher.Build(volume, grid.BoxOf(chunk)));
             }
 
-            Assert.That(mesh.GetIndexCount(0), Is.EqualTo(quads.Count * 6), what);
             using Mesh.MeshDataArray all = Mesh.AcquireReadOnlyMeshData(mesh);
             var vertices = all[0].GetVertexData<VoxelVertex>();
+            Assert.That(mesh.GetIndexCount(0), Is.LessThanOrEqualTo(vertices.Length / 4 * 6), what);
+            int drawn = (int)mesh.GetIndexCount(0) / 6 * 4;
+
+            // Chunks have room to spare. What is in it has no size and draws nothing.
+            var shown = new List<VoxelVertex>();
+            for (int first = 0; first < drawn; first += 4)
+            {
+                if (vertices[first].Position != vertices[first + 2].Position)
+                {
+                    shown.AddRange(new[] { vertices[first], vertices[first + 1], vertices[first + 2], vertices[first + 3] });
+                }
+            }
+
+            Assert.That(shown.Count, Is.EqualTo(quads.Count * 4), what);
             int at = 0;
             foreach (VoxelQuad quad in quads)
             {
                 VoxelMaterial material = _content.Rules.Materials[quad.Material];
                 foreach (VoxelCorner corner in new[] { quad.A, quad.B, quad.C, quad.D })
                 {
-                    VoxelVertex vertex = vertices[at++];
+                    VoxelVertex vertex = shown[at++];
                     Vector3 place = (vertex.Position / Metres) + pivot;
                     var expected = new Vector3(corner.X, corner.Y, corner.Z);
                     bool right = Vector3.Distance(place, expected) < 0.02f
