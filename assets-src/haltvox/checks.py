@@ -63,6 +63,11 @@ def problems_in(built):
                         problems.append(f"{name}: the spaces {one} and {two} overlap")
             continue
 
+        if getattr(recipe, "KIND", "item") == "prop":
+            if any(classes[voxel[3]] != "none" for voxel in filled):
+                problems.append(f"{name}: booth props must not use a contraband material")
+            continue
+
         for axis in range(3):
             used = [voxel[axis] for voxel in filled]
             if min(used) != 0 or max(used) != volume.size[axis] - 1:

@@ -57,3 +57,7 @@ class Volume:
         for x, y, z, material in filled:
             result._voxels[result._index(x - low[0], y - low[1], z - low[2])] = material
         return result
+
+    def set_id(self, x, y, z, material_id):
+        """Sets a voxel by its stored number, for copying from another volume."""
+        self._voxels[self._index(x, y, z)] = material_id
