@@ -1,0 +1,17 @@
+# Decision log
+
+One row per real decision. Newest at the bottom. "Owner" means the owner said so in the project. "Lead" means the Lead decided within the rules and the owner can flip it with one sentence.
+
+| # | Date | Decision | Reason | Approved by |
+|---|---|---|---|---|
+| 1 | 2026-12-24 | The repository is public. Overrides Master 0 and 25 | Private repositories have usage limits on GitHub | Owner |
+| 2 | 2026-12-24 | Phase 0 may start | Go given on the plan | Owner |
+| 3 | 2026-12-24 | During Phase 0 only, the Lead merges its own pull requests once tests are green | No other thread is building yet and every merge can be undone | Owner |
+| 4 | 2026-12-24 | Pull requests carry no "Requested by" line | Public repository, no real names | Owner |
+| 5 | 2026-12-24 | No licence file for now, which means no reuse rights are granted | Choosing a licence is the owner's call and nothing needs it yet | Lead |
+| 6 | 2026-12-24 | Unity package sources live in `/core/src`. `Halt.Cli` and `Halt.Tests` sit beside it in `/core` | Unity imports everything inside a package folder. This keeps tests and the terminal program out of the game | Lead |
+| 7 | 2026-12-24 | `.meta` files under `/core` are ignored by git | Cloud threads cannot create them, and nothing refers to core files by GUID | Lead |
+| 8 | 2026-12-24 | C# 9 on `netstandard2.1` for everything Unity compiles | Unity 6000.7 manual, C# compiler page. The cloud build then rejects what Unity would reject | Lead |
+| 9 | 2026-12-24 | Our own small JSON reader in `Halt.Content`, whole numbers only | No dependency, no reflection for the phone build to strip, and a float in content becomes an error with a line number | Lead |
+| 10 | 2026-12-24 | Voxel volumes and the material table live in `Halt.Core`. Meshing and drawing live in `com.haltnine.voxel` | Weighing, cutting and X-ray are rules, so they need the bytes without Unity | Lead |
+| 11 | 2026-12-24 | Content entries keep their English name and text inline, as in Master 17.4. Other interface text goes in `/content/strings`. A translation table is generated from both | Settles 17.4 against "all strings in tables" in section 25 | Lead |
