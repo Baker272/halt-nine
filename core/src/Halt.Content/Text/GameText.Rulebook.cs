@@ -14,7 +14,8 @@ namespace Halt.Content
         public IReadOnlyList<RulebookSection> Rulebook(IReadOnlyList<Fact> lines)
         {
             var sections = new List<RulebookSection>();
-            Add("today", FactField.Today, FactField.RequiredDocument);
+            TextLine[] today = LinesOf(FactField.Today, FactField.RequiredDocument);
+            sections.Add(Section("today", today.Append(_table.Line("tally.rule.counts")).Append(_table.Line("tally.rule.right")).ToArray()));
             Add("dates", FactField.DaysPerMonth, FactField.MonthsPerYear);
             foreach (IGrouping<string, Fact> region in lines.Where(IsAboutRegion).GroupBy(line => line.Subject))
             {
@@ -36,7 +37,10 @@ namespace Halt.Content
             return sections;
 
             void Add(string name, params FactField[] fields) =>
-                sections.Add(Section(name, fields.SelectMany(field => lines.Where(line => line.Ref.Field == field)).Select(Rule).ToArray()));
+                sections.Add(Section(name, LinesOf(fields)));
+
+            TextLine[] LinesOf(params FactField[] fields) =>
+                fields.SelectMany(field => lines.Where(line => line.Ref.Field == field)).Select(Rule).ToArray();
         }
 
         /// <summary>One line of the rulebook as a sentence that can stand alone.</summary>

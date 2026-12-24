@@ -96,6 +96,32 @@ namespace Halt.Core.Desk
             return cases;
         }
 
+        /// <summary>The conductor's tally of today's train. Null while no train stands at the platform.</summary>
+        public TallyView? Tally(GameRules rules)
+        {
+            if (Train.Count == 0)
+            {
+                return null;
+            }
+
+            var closed = new List<IReadOnlyList<Tell>>();
+            var open = new List<IReadOnlyList<Tell>>();
+            foreach (PersonRecord person in Train)
+            {
+                CaseResult? result = Results.Find(r => r.PersonId == person.Id);
+                if (result != null)
+                {
+                    closed.Add(result.Tells);
+                }
+                else
+                {
+                    open.Add(TellsOf(person, rules));
+                }
+            }
+
+            return new TallyView(closed, open);
+        }
+
         /// <summary>Keeps what the fairness check already found out.</summary>
         public void RememberTells(int personId, IReadOnlyList<Tell> tells) => _tells[personId] = tells;
 

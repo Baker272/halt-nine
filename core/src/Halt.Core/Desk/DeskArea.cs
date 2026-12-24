@@ -39,6 +39,7 @@ namespace Halt.Core.Desk
                     Arrival.Fill(state, rules, CostsNow(state, rules));
                     desk.Pressure = (int)Queries.Resolve(
                         new Query(QueryKind.TrainPressure), (long)desk.Train.Count * rules.Desk.PressurePerPassenger, state, rules).Value;
+                    events.Add(new TrainArrived(desk.Tally(rules)!));
                     break;
             }
         }

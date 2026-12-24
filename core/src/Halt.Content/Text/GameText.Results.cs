@@ -105,6 +105,11 @@ namespace Halt.Content
             }
 
             bool letGo = stamp == Verdict.Pass || stamp == Verdict.Settle;
+            if (result.WasRight && !isClean && !result.Tells.Any(tell => tell.WasFound))
+            {
+                return _table.Line("case.unproven." + TextTable.KeyOf(stamp), name);
+            }
+
             string group = result.WasRight ? "case.right." : isClean ? "case.innocent." : "case.missed.";
             return !result.WasRight && !isClean && !letGo
                 ? _table.Line("case.other_stamp", name, new Slot("stamp", NameOf(result.RightVerdict)))
@@ -118,7 +123,7 @@ namespace Halt.Content
         private CaseFinding Describe(Tell tell, CaseResult result) => new CaseFinding(
             tell.Kind,
             tell.WasFound,
-            _table.Text(tell.WasFound ? "case.found" : "case.not_filed"),
+            _table.Text(tell.WasFound ? "case.found" : "case.not_claimed"),
             NameOf(tell.Kind),
             WhatWasWrong(tell, result.Documents),
             Rule(tell.Rule),
