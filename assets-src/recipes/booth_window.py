@@ -1,10 +1,22 @@
-"""The booth window: a wooden frame, one mullion, a speaking slot and snow on the sill."""
+"""The booth window, slid open: the right half is clear to speak through, and its sash stands
+behind the left half. A wooden frame, one mullion, a pass-through slot and snow on the sill.
+"""
 
 from haltvox.volume import Volume
 
 VOXEL_MM = 5
 SPACES = ()
 KIND = "prop"
+
+
+def _sash(window):
+    """The right sash, pushed across behind the left pane, a little out of line with the fixed bars."""
+    for x in (14, 90):
+        window.box((x, 16, 12), (x + 4, 144, 14), "leather_strap")
+    for y in (20, 98, 138):
+        window.box((14, y, 12), (94, y + 4, 14), "leather_strap")
+    # A brass grip on its leading edge, to pull it shut again.
+    window.box((91, 62, 11), (93, 78, 12), "brass")
 
 
 def build():
@@ -23,4 +35,7 @@ def build():
     for x in range(12, 188):
         depth = 2 + (3 if (x // 17) % 3 == 0 else 1 if (x // 11) % 2 else 0)
         window.box((x, 16, 4), (x + 1, 16 + depth, 8), "snow")
+    _sash(window)
+    # The right half is open: no bar and no snow where faces show.
+    window.box((103, 17, 5), (188, 146, 12), None)
     return window.trimmed()
