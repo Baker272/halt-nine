@@ -15,6 +15,8 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class RunKeeper
     {
+        private const string SlotName = "run";
+
         private readonly GameRules _rules;
         private readonly SaveSlot _slot;
         private GameSession _session;
@@ -26,8 +28,8 @@ namespace HaltNine.Booth
         public RunKeeper(GameRules rules, ISaveStorage storage, ulong seedForNewRun)
         {
             _rules = rules;
-            _slot = new SaveSlot(storage, "run");
-            LoadedRun? loaded = Load();
+            _slot = new SaveSlot(storage, SlotName);
+            LoadedRun? loaded = Load(storage);
             if (loaded != null)
             {
                 _session = loaded.Session;
@@ -41,6 +43,9 @@ namespace HaltNine.Booth
 
             Now = _session.Observe();
         }
+
+        /// <summary>There was a run that nobody could read. Its files were put aside, and a new run began.</summary>
+        public bool LostOldRun { get; private set; }
 
         public Observation Now { get; private set; }
 
@@ -81,7 +86,7 @@ namespace HaltNine.Booth
 
         public void SaveView(byte[] viewData) => _slot.SaveViewData(_session, viewData);
 
-        private LoadedRun? Load()
+        private LoadedRun? Load(ISaveStorage storage)
         {
             try
             {
@@ -96,7 +101,29 @@ namespace HaltNine.Booth
             catch (SaveException e) when (e.Problem == SaveProblem.Damaged)
             {
                 Debug.LogWarning("No save could be read, so a new run starts: " + e.Message);
+                PutAside(storage);
+                LostOldRun = true;
                 return null;
+            }
+        }
+
+        /// <summary>Copies the files of the slot under names that no run uses, so that they can still be looked at.</summary>
+        private static void PutAside(ISaveStorage storage)
+        {
+            int number = 1;
+            while (storage.Read(SlotName + ".aside" + number + ".hsav") != null)
+            {
+                number++;
+            }
+
+            for (int backup = 0; backup <= SaveSlot.Backups; backup++)
+            {
+                string part = backup == 0 ? "" : ".backup" + backup;
+                byte[]? file = storage.Read(SlotName + part + ".hsav");
+                if (file != null)
+                {
+                    storage.Write(SlotName + ".aside" + number + part + ".hsav", file);
+                }
             }
         }
     }

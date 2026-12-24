@@ -147,8 +147,9 @@ namespace HaltNine.Booth
         }
 
         /// <summary>What the ray meets first: a voxel of the closed bag, and the found thing it belongs to, if any.</summary>
-        public bool TryTap(Ray ray, out Cut cut, out BagItemView? item)
+        public bool TryTap(Ray ray, out Cut cut, out BagItemView? item, out float distance)
         {
+            distance = float.MaxValue;
             cut = null!;
             item = null;
             if (_body == null || _bag == null)
@@ -190,6 +191,7 @@ namespace HaltNine.Booth
                 return false;
             }
 
+            distance = nearest;
             cut = _bag.CutAt(voxel.x, voxel.y, voxel.z, side);
             return true;
         }

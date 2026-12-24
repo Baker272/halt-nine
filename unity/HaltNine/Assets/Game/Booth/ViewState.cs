@@ -1,9 +1,11 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
+using Halt.Core.Flow;
 using Halt.Core.Serialization;
 using HaltNine.Voxel.Bodies;
 
@@ -119,7 +121,11 @@ namespace HaltNine.Booth
         /// <summary>The saved view, or a plain one that counts every result as seen.</summary>
         public static ViewState From(byte[]? saved, Observation now)
         {
-            var plain = new ViewState { ResultsSeen = now.Desk.Results.Count };
+            // A kill can come between the save of the run and that of the view, so the newest result is shown again.
+            int results = now.Desk.Results.Count;
+            bool mayBeNew = (now.Phase == Phase.Train && now.Desk.Passenger == null) ||
+                (now.Phase == Phase.Board && now.Board.Stage == BoardStage.Pinning && now.Board.Results.Count == 0);
+            var plain = new ViewState { ResultsSeen = mayBeNew ? Math.Max(0, results - 1) : results };
             if (saved == null)
             {
                 return plain;
@@ -142,7 +148,7 @@ namespace HaltNine.Booth
                 byte stamp = reader.ReadByte();
                 view.Stamp = stamp == 0 ? (Verdict?)null : (Verdict)stamp;
                 view.IsPrying = reader.ReadBool();
-                view.ResultsSeen = reader.ReadInt();
+                view.ResultsSeen = Math.Max(0, Math.Min(now.Desk.Results.Count, reader.ReadInt()));
                 view.Slice = reader.ReadInt();
                 int evidence = reader.ReadInt();
                 view.Evidence = evidence < 0 || evidence >= now.Flaps.Evidence.Count ? (int?)null : evidence;

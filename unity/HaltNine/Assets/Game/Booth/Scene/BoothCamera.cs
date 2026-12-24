@@ -11,6 +11,9 @@ namespace HaltNine.Booth
         Bag,
         Plate,
         Board,
+
+        /// <summary>The Board with its lever, before a pull.</summary>
+        Lever,
     }
 
     /// <summary>
@@ -20,6 +23,8 @@ namespace HaltNine.Booth
     internal sealed class BoothCamera
     {
         private const float MoveSeconds = 0.45f;
+        private const float FogBehind = 0.7f;
+        private const float FogDepth = 6.5f;
 
         private readonly Camera _camera;
         private Pose _from;
@@ -35,6 +40,9 @@ namespace HaltNine.Booth
 
         public Camera Camera => _camera;
 
+        /// <summary>On the way to another shot. What lies under a finger is about to change.</summary>
+        public bool IsMoving => _time < 0.9f;
+
         /// <param name="open">The free part of the screen, from 0 to 1 with the origin at the lower left.</param>
         public void Aim(Bounds box, float pitch, Rect open, float aspect, bool atOnce)
         {
@@ -48,6 +56,11 @@ namespace HaltNine.Booth
             _to = next;
             _time = _placed && !atOnce ? 0f : 1f;
             _placed = true;
+
+            // A small opening puts the camera far back. The fog moves with it, so the booth stays as clear as it is.
+            float distance = Vector3.Dot(box.center - next.position, next.rotation * Vector3.forward);
+            RenderSettings.fogStartDistance = distance + FogBehind;
+            RenderSettings.fogEndDistance = distance + FogBehind + FogDepth;
             Apply();
         }
 

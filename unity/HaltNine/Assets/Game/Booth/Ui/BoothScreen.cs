@@ -28,6 +28,9 @@ namespace HaltNine.Booth
         private readonly VisualElement _case = Make.Box("case-panel");
         private readonly VisualElement _dock = Make.Box("dock");
         private readonly VisualElement _bottom = Make.Box("bottom");
+        private readonly VisualElement _count = Make.Box("count");
+        private readonly Label _countLine = Make.Text("", "count-line");
+        private readonly Label _countTotal = Make.Text("", "count-total");
         private readonly Label _toast = Make.Text("", "toast");
         private readonly Dictionary<string, Vector2> _scrolled = new Dictionary<string, Vector2>();
         private ScreenShape _shape;
@@ -44,8 +47,12 @@ namespace HaltNine.Booth
             _root.pickingMode = PickingMode.Ignore;
             _frame.pickingMode = PickingMode.Ignore;
             _toast.pickingMode = PickingMode.Ignore;
-            _root.Holding(_frame, _toast);
+            _count.pickingMode = PickingMode.Ignore;
+            _root.Holding(_frame, _count.Holding(_countLine, _countTotal), _toast);
         }
+
+        /// <summary>A result or the options lie open, and the booth has to wait.</summary>
+        public bool IsCovered => _optionsOpen || _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
 
         /// <summary>The part of the screen that shows the booth. It takes the taps on the scene.</summary>
         public VisualElement Stage { get; } = Make.Box("stage");
@@ -105,6 +112,14 @@ namespace HaltNine.Booth
             }
 
             _bottom.Add(content.Controls);
+        }
+
+        /// <summary>One line of the count-up over the booth. Null takes it away.</summary>
+        public void ShowCount(string? line, string total)
+        {
+            _count.EnableInClassList("count-on", line != null);
+            _countLine.text = line ?? "";
+            _countTotal.text = total;
         }
 
         public void Say(string text)

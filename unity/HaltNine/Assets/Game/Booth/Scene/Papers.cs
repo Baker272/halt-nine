@@ -123,9 +123,10 @@ namespace HaltNine.Booth
             order)).ToList();
 
         /// <summary>The topmost paper under the ray, as its place in the passenger's documents.</summary>
-        public bool TryHit(Ray ray, out int document)
+        public bool TryHit(Ray ray, out int document, out float distance)
         {
             Sheet? sheet = Under(ray);
+            new Plane(transform.up, transform.position).Raycast(ray, out distance);
             document = sheet?.Document ?? -1;
             return sheet != null;
         }

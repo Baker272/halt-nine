@@ -30,7 +30,7 @@ namespace HaltNine.Booth
             VisualElement card = Make.Box("sheet", "case").When(result.WasRight, "case-right").Holding(Make.Text(summary.Headline.ToString(), "case-title"));
             if (withReaction && result.Verdict is { } stamp)
             {
-                card.Add(Make.Text("\"" + desk.Words.Game.Reaction(desk.Now, result.PersonId, stamp) + "\"", "quote"));
+                card.Add(Make.Text(desk.Words.Ui("quote", ("line", desk.Words.Game.Reaction(desk.Now, result.PersonId, stamp))), "quote"));
             }
 
             foreach (CaseFinding finding in summary.Findings)

@@ -14,6 +14,45 @@ using UnityEngine;
 
 namespace HaltNine.Booth
 {
+    internal enum TouchedKind
+    {
+        Nothing,
+        Bag,
+        Paper,
+        Stamp,
+        Scale,
+        Cabinet,
+        Face,
+    }
+
+    /// <summary>What a finger is on.</summary>
+    internal readonly struct Touched
+    {
+        public Touched(TouchedKind kind, float distance, Cut? cut = null, BagItemView? item = null, int document = -1, Verdict stamp = default)
+        {
+            Kind = kind;
+            Distance = distance;
+            Cut = cut;
+            Item = item;
+            Document = document;
+            Stamp = stamp;
+        }
+
+        public TouchedKind Kind { get; }
+
+        public float Distance { get; }
+
+        /// <summary>For the bag: the cut that prying here would make.</summary>
+        public Cut? Cut { get; }
+
+        /// <summary>For the bag: the thing in it that was hit, or null.</summary>
+        public BagItemView? Item { get; }
+
+        public int Document { get; }
+
+        public Verdict Stamp { get; }
+    }
+
     /// <summary>
     /// The room: walls, window, desk and everything that always stands there. The origin is on the
     /// desk top. X runs right, Z away from the player.
@@ -68,12 +107,18 @@ namespace HaltNine.Booth
         private readonly Spring _lampZ = new Spring(0.95f, 0.06f, 0.02f);
         private readonly Spring _power = new Spring(1.6f, 0.9f, 0.002f);
         private readonly Spring _slice = new Spring(3f, 0.6f, 0.05f);
+        private readonly Spring _surge = new Spring(0.7f, 0.9f, 0.005f);
+        private Light _boardLight = null!;
+        private bool _isLeverHeld;
         private StepLoop _steps = null!;
         private RigView _lamp = null!;
         private Transform _keyLight = null!;
         private Quaternion _keyAim;
         private System.Random _random = new System.Random(9);
         private Strike? _strike;
+
+        /// <summary>The bag came down on the scale, with its weight in kilograms.</summary>
+        public event Action<float>? Weighed;
 
         /// <summary>The whole booth felt something. From 0 to 1.</summary>
         public event Action<float>? Shaken;
@@ -110,6 +155,8 @@ namespace HaltNine.Booth
         /// <summary>The box each shot has to show. Wide screens show more of the room.</summary>
         public static (Bounds Box, float Pitch) FrameOf(Shot shot, bool isWide) => shot switch
         {
+            Shot.Lever when !isWide => (Between(new Vector3(0.47f, 0.02f, 0f), new Vector3(1.86f, 1.44f, 0.3f)), 3f),
+            Shot.Lever => FrameOf(Shot.Board, isWide),
             Shot.Bag => (Between(new Vector3(-0.02f, 0f, -0.33f), new Vector3(0.62f, 0.36f, 0.1f)), 30f),
             Shot.Plate => (Between(new Vector3(0.84f, 0f, -0.04f), new Vector3(1.58f, 0.56f, 0f)), 6f),
             Shot.Board => isWide
@@ -152,6 +199,7 @@ namespace HaltNine.Booth
             _slice.Finish();
             _needle.Finish();
             _lever.Finish();
+            _surge.Finish();
             Pose(1f);
         }
 
@@ -191,27 +239,95 @@ namespace HaltNine.Booth
         }
 
         /// <summary>Throws the lever over once.</summary>
-        public void ThrowLever() => _lever.Kick(-1400f);
+        public void ThrowLever()
+        {
+            _isLeverHeld = false;
+            _lever.Target = LeverRest;
+            _lever.Kick(-1500f);
+        }
+
+        /// <summary>The hand pulls the lever. It gives way less and less.</summary>
+        /// <param name="pull">How far the finger moved down, where 1 is as far as anyone would go.</param>
+        /// <returns>True once it is past the notch.</returns>
+        public bool PullLeverBy(float pull)
+        {
+            float give = 1f - Mathf.Exp(-1.9f * Mathf.Max(0f, pull));
+            _isLeverHeld = true;
+            _lever.JumpTo(Mathf.Lerp(LeverRest, LeverDown, give));
+            return _lever.Value <= LeverNotch;
+        }
+
+        public void LetLeverGo()
+        {
+            if (_isLeverHeld)
+            {
+                _isLeverHeld = false;
+                _lever.Target = LeverRest;
+                _lever.Kick(1f);
+            }
+        }
+
+        /// <summary>The Board makes far more than it had to: light, sparks in the lamp and a great shock.</summary>
+        public void Overload()
+        {
+            Shake(1f);
+            if (!Options.NoFlash)
+            {
+                _surge.JumpTo(1f);
+                _surge.Target = 0f;
+            }
+        }
 
         public bool IsLeverAt(Ray ray) => _leverRig.GetComponentsInChildren<MeshRenderer>().Any(part => part.bounds.IntersectRay(ray));
 
-        public bool IsScaleAt(Ray ray) => _scale.GetComponentsInChildren<MeshRenderer>().Any(part => part.bounds.IntersectRay(ray));
-
-        public bool IsCabinetAt(Ray ray) => _cabinet.Joint("base").GetComponent<MeshRenderer>().bounds.IntersectRay(ray);
-
-        public bool TryTapStamp(Ray ray, out Verdict verdict)
+        /// <summary>The nearest thing under a finger that means something.</summary>
+        public Touched WhatIsAt(Ray ray)
         {
+            var nearest = new Touched(TouchedKind.Nothing, float.MaxValue);
+            if (Bag.TryTap(ray, out Cut cut, out BagItemView? item, out float toBag))
+            {
+                nearest = new Touched(TouchedKind.Bag, toBag, cut: cut, item: item);
+            }
+
+            if (Papers.TryHit(ray, out int document, out float toPaper) && toPaper < nearest.Distance)
+            {
+                nearest = new Touched(TouchedKind.Paper, toPaper, document: document);
+            }
+
             foreach (KeyValuePair<Verdict, Transform> stamp in _stamps)
             {
-                if (stamp.Value.GetComponent<MeshRenderer>().bounds.IntersectRay(ray))
+                if (stamp.Value.GetComponent<MeshRenderer>().bounds.IntersectRay(ray, out float toStamp) && toStamp < nearest.Distance)
                 {
-                    verdict = stamp.Key;
-                    return true;
+                    nearest = new Touched(TouchedKind.Stamp, toStamp, stamp: stamp.Key);
                 }
             }
 
-            verdict = default;
-            return false;
+            // The scale is a foot and a dial on a post. The room between them belongs to the bag.
+            Vector3 corner = _scale.transform.position;
+            foreach (Bounds part in new[]
+            {
+                Between(corner, corner + (new Vector3(72f, 12f, 48f) * Shelf.Voxel)),
+                Between(corner + (new Vector3(14f, 78f, 34f) * Shelf.Voxel), corner + (new Vector3(58f, 114f, 48f) * Shelf.Voxel)),
+            })
+            {
+                Consider(part, TouchedKind.Scale);
+            }
+
+            Consider(_cabinet.Joint("base").GetComponent<MeshRenderer>().bounds, TouchedKind.Cabinet);
+            if (Person.Face is { } face)
+            {
+                Consider(face, TouchedKind.Face);
+            }
+
+            return nearest;
+
+            void Consider(Bounds box, TouchedKind kind)
+            {
+                if (box.IntersectRay(ray, out float distance) && distance < nearest.Distance)
+                {
+                    nearest = new Touched(kind, distance);
+                }
+            }
         }
 
         private void Update()
@@ -223,9 +339,12 @@ namespace HaltNine.Booth
             _lampZ.Tick(seconds);
             _power.Tick(seconds);
             _slice.Tick(seconds);
-            _needle.Tick(Time.deltaTime);
-            _lever.Tick(Time.deltaTime);
-            _lever.StopAt(-25f, isUpper: false, bounce: 0.1f);
+            _needle.Tick(seconds);
+            _lever.Tick(seconds);
+            _lever.StopAt(LeverDown, isUpper: false, bounce: 0.1f);
+            _lever.StopAt(25f, isUpper: true, bounce: 0.2f);
+            _surge.Tick(seconds);
+            _boardLight.intensity = BoardLightStrength * (1f + (_surge.Value * 1.6f));
             Pose(1f - Mathf.Exp(-14f * Time.deltaTime));
         }
 
@@ -297,6 +416,7 @@ namespace HaltNine.Booth
             if (!isQuiet)
             {
                 _sink.Kick(0.09f);
+                Weighed?.Invoke(_kilograms);
                 Shake(Mathf.Clamp(_kilograms / 26f, 0.2f, 0.75f));
             }
         }
@@ -319,6 +439,11 @@ namespace HaltNine.Booth
 
             static float Lean(float grams) => Mathf.Clamp(grams * DegreesPerGram, -MostLean, MostLean);
         }
+
+        private const float LeverRest = 16f;
+        private const float LeverDown = -25f;
+        private const float LeverNotch = -13f;
+        private const float BoardLightStrength = 1.5f;
 
         private const float PadTop = 5 * Shelf.Voxel;
 
@@ -392,6 +517,7 @@ namespace HaltNine.Booth
             MakeGlass(1f);
             ShowPlate(null, -1);
             _leverRig = _shelf.PutRig("rig.booth_lever", transform, new Vector3(1.68f, 0f, 0f));
+            _lever.JumpTo(LeverRest);
             Board = BoardWall.Create(_shelf, transform, new Vector3(0.5f, 0.6f, 0.26f));
             Pieces = PiecePool.Create(
                 QualityPresets.PiecesFor(QualityPresets.Current),
@@ -499,7 +625,7 @@ namespace HaltNine.Booth
             look.localPosition = BagPlace;
             _keyLight = look.Find("Lamp");
             _keyAim = _keyLight.localRotation;
-            AddLamp("Board Light", new Vector3(1f, 1.5f, -1f), Lamplight, 1.5f, 4f);
+            _boardLight = AddLamp("Board Light", new Vector3(1f, 1.5f, -1f), Lamplight, BoardLightStrength, 4f);
 
             // From inside through the open window, so that faces can be read, and narrow enough to miss the wall.
             Light face = AddLamp("Face Light", new Vector3(-0.1f, 0.62f, -0.55f), new Color(1f, 0.92f, 0.82f), 2.1f, 2.2f);

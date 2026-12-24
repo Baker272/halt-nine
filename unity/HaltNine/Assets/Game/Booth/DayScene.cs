@@ -28,7 +28,7 @@ namespace HaltNine.Booth
     /// </summary>
     public sealed class DayScene : MonoBehaviour, IDesk
     {
-        private const float TapSlack = 14f;
+        private const float StampSteadyAfter = 0.35f;
 
         [SerializeField] private BoothLook look = null!;
         [SerializeField] private Camera boothCamera = null!;
@@ -46,10 +46,11 @@ namespace HaltNine.Booth
         private float _framedAspect;
         private StepLoop _steps = null!;
         private PlayLog _log = null!;
-        private bool _panelsWait;
-        private bool _boothWaits;
+        private Shows _shows = null!;
+        private Foley _foley = null!;
+        private StageTouch _touch = null!;
+        private float _stampRaisedAt;
         private bool _wasAtRest = true;
-        private Vector2? _pressedAt;
 
         /// <summary>Tests put their own storage here before the scene starts.</summary>
         internal static ISaveStorage? StorageForTests { get; set; }
@@ -76,9 +77,31 @@ namespace HaltNine.Booth
 
         private static ulong NewSeed => BitConverter.ToUInt64(Guid.NewGuid().ToByteArray(), 0);
 
-        void IDesk.Do(Command command) => Do(command);
+        // A tap while something is still being shown only ends the show. What it was aimed at may be gone.
+        void IDesk.Do(Command command)
+        {
+            if (!EndShow())
+            {
+                Do(command);
+            }
+        }
 
-        void IDesk.Change(Action<ViewState> change) => Change(change);
+        void IDesk.Change(Action<ViewState> change)
+        {
+            if (!EndShow())
+            {
+                Change(change);
+            }
+        }
+
+        /// <summary>The second tap of a quick double tap is no decision.</summary>
+        bool IDesk.IsStampSteady => IsStampSteady;
+
+        internal bool IsStampSteady => Time.unscaledTime - _stampRaisedAt >= StampSteadyAfter;
+
+        internal StageTouch Touch => _touch;
+
+        internal BoothScreen Screen => _screen;
 
         void IDesk.LookThrough(int slice)
         {
@@ -98,7 +121,7 @@ namespace HaltNine.Booth
 
         internal CommandResult Do(Command command)
         {
-            FinishStrike();
+            _shows.Skip();
             var watch = System.Diagnostics.Stopwatch.StartNew();
             CommandResult result = _run.Do(command);
             if (!result.Accepted)
@@ -109,25 +132,39 @@ namespace HaltNine.Booth
 
             View.Papers = null;
             View.Pieces = null;
+            FlapsFlipped? flipped = null;
+            PullScored? scored = null;
             foreach (GameEvent happened in result.Events)
             {
                 Follow(happened);
+                _foley.Follow(happened);
+                flipped ??= happened as FlapsFlipped;
+                scored ??= happened as PullScored;
             }
 
-            if (command is Stamp stamp && !Options.ReducedMotion)
+            if (Options.ReducedMotion)
+            {
+                Draw(atOnce: true);
+                SettlePieces();
+            }
+            else if (command is Stamp stamp)
             {
                 // The old picture stays until the stamp has come down on it.
-                _panelsWait = true;
-                _boothWaits = true;
-                _booth.StrikeWith(stamp.Verdict);
+                _shows.Stamp(stamp.Verdict);
+            }
+            else if (flipped != null)
+            {
+                _shows.Wave(flipped, Now.Board);
+                FrameBooth(atOnce: false);
+            }
+            else if (scored != null)
+            {
+                _shows.Count(scored);
+                FrameBooth(atOnce: false);
             }
             else
             {
-                Draw(atOnce: Options.ReducedMotion);
-                if (Options.ReducedMotion)
-                {
-                    SettlePieces();
-                }
+                Draw(atOnce: false);
             }
 
             _log.Note(command.GetType().Name + " to new picture", watch);
@@ -137,8 +174,21 @@ namespace HaltNine.Booth
 
         internal void Change(Action<ViewState> change)
         {
-            FinishStrike();
+            _shows.Skip();
+            Verdict? stampBefore = View.Stamp;
+            bool wasLinked = View.Second != null;
             change(View);
+            if (View.Stamp != stampBefore && View.Stamp != null)
+            {
+                _stampRaisedAt = Time.unscaledTime;
+                _foley.StampRaised();
+            }
+
+            if (View.Second != null && !wasLinked)
+            {
+                _foley.ThreadPulled();
+            }
+
             Draw(atOnce: Options.ReducedMotion);
             SaveView();
         }
@@ -152,7 +202,7 @@ namespace HaltNine.Booth
 
         internal void FinishMotion()
         {
-            FinishStrike();
+            _shows.Skip();
             _booth.Finish();
             SettlePieces();
             _camera.Finish();
@@ -181,7 +231,6 @@ namespace HaltNine.Booth
             View = ViewState.From(_run.ViewData, Now);
             _log = new PlayLog(Application.persistentDataPath);
             _booth = BoothSet.Create(_shelf, steps, transform);
-            _booth.Struck += _ => ShowAfterStrike();
             _camera = new BoothCamera(boothCamera);
             _booth.Shaken += _camera.Shake;
             _steps = steps;
@@ -195,29 +244,23 @@ namespace HaltNine.Booth
             }
 
             _screen = new BoothScreen(document.rootVisualElement, this);
-            _screen.Stage.RegisterCallback<PointerDownEvent>(e =>
+            _foley = new Foley(Sounds.Create(transform), _booth, Rules.Materials);
+            _shows = new Shows(_booth, _screen, _foley, Words, () => _screen.Draw(), () => Draw(atOnce: false));
+            _touch = new StageTouch(_screen.Stage, _booth, RayThrough)
             {
-                _pressedAt = e.position;
-                if (Now.Phase == Phase.Train && !View.IsPrying && !_boothWaits && _booth.Papers.Grab(RayThrough(e.position)))
-                {
-                    _screen.Stage.CapturePointer(e.pointerId);
-                }
-            });
-            _screen.Stage.RegisterCallback<PointerMoveEvent>(e => _booth.Papers.Drag(RayThrough(e.position)));
-            _screen.Stage.RegisterCallback<PointerCancelEvent>(_ => _booth.Papers.Release());
-            _screen.Stage.RegisterCallback<PointerUpEvent>(e =>
-            {
-                _booth.Papers.Release();
-                _screen.Stage.ReleasePointer(e.pointerId);
-                if (_pressedAt is { } from && Vector2.Distance(from, e.position) < TapSlack)
-                {
-                    TapStage(RayThrough(e.position));
-                }
-
-                _pressedAt = null;
-            });
+                IsBlocked = () => _screen.IsCovered || (_camera.IsMoving && !_shows.IsRunning),
+                CanGrabPapers = () => Now.Phase == Phase.Train && !View.IsPrying && !_shows.IsRunning,
+                CanPullLever = () => Now.Phase == Phase.Board && Now.Board.Stage == BoardStage.Pinning && !_shows.IsRunning,
+                Tapped = TapStage,
+                LeverMoved = _foley.LeverStrains,
+                LeverPulled = () => Do(new PullLever()),
+            };
             FitScreen();
             Draw(atOnce: true);
+            if (_run.LostOldRun)
+            {
+                _screen.Say(Words.Ui("save.unreadable"));
+            }
         }
 
         private void Update()
@@ -227,10 +270,7 @@ namespace HaltNine.Booth
             _camera.Tick(Time.deltaTime);
             FrameBooth(atOnce: false);
             ReadKeys();
-            if (_boothWaits && !_booth.IsStriking)
-            {
-                FinishStrike();
-            }
+            _shows.Tick(Time.deltaTime);
 
             // Where loose things lie is only worth saving once they lie still.
             bool isAtRest = _booth.IsAtRest;
@@ -312,6 +352,7 @@ namespace HaltNine.Booth
                 case FlapsFlipped flipped when flipped.Reflip == 0:
                     View.Evidence = null;
                     _booth.ThrowLever();
+                    _foley.LeverPassedNotch();
                     break;
                 case PullScored _:
                     View.Page = Pages.Maths;
@@ -336,24 +377,11 @@ namespace HaltNine.Booth
             }
         }
 
-        /// <summary>The stamp has hit: the panels say how the case was, while paper and stamp are still moving.</summary>
-        private void ShowAfterStrike()
+        private bool EndShow()
         {
-            if (_panelsWait)
-            {
-                _panelsWait = false;
-                _screen.Draw();
-            }
-        }
-
-        private void FinishStrike()
-        {
-            if (_boothWaits)
-            {
-                _boothWaits = false;
-                ShowAfterStrike();
-                DrawBooth(atOnce: false);
-            }
+            bool wasRunning = _shows.IsRunning;
+            _shows.Skip();
+            return wasRunning;
         }
 
         private void SettlePieces()
@@ -384,6 +412,7 @@ namespace HaltNine.Booth
         private void Draw(bool atOnce)
         {
             _screen.Draw();
+            _foley.SetRoom(Now, View);
             DrawBooth(atOnce);
         }
 
@@ -415,7 +444,8 @@ namespace HaltNine.Booth
 
         private Shot ShotNow() => Now.Phase switch
         {
-            Phase.Board => Shot.Board,
+            _ when _shows.IsAtTheBoard => Shot.Board,
+            Phase.Board => Now.Board.Stage == BoardStage.Pinning ? Shot.Lever : Shot.Board,
             Phase.Train when Now.Desk.Passenger == null => Shot.Desk,
             Phase.Train when View.IsPrying => Shot.Bag,
             Phase.Train when View.Page == Pages.Plate => Shot.Plate,
@@ -450,9 +480,8 @@ namespace HaltNine.Booth
 
         internal void TapStage(Ray ray)
         {
-            if (_boothWaits)
+            if (EndShow())
             {
-                FinishStrike();
                 return;
             }
 
@@ -475,44 +504,44 @@ namespace HaltNine.Booth
                 return;
             }
 
-            if (_booth.Bag.TryTap(ray, out Cut cut, out BagItemView? item))
+            Touched touched = _booth.WhatIsAt(ray);
+            if (View.IsPrying)
             {
-                if (View.IsPrying)
+                if (touched.Kind == TouchedKind.Bag)
                 {
-                    Do(cut);
+                    Do(touched.Cut!);
                 }
-                else if (item != null)
-                {
+
+                return;
+            }
+
+            switch (touched.Kind)
+            {
+                case TouchedKind.Bag when touched.Item is { } item:
                     Change(view =>
                     {
                         view.Page = Pages.Bag;
                         view.Toggle(item.Fact.Ref);
                     });
-                }
-                else
-                {
+                    break;
+                case TouchedKind.Bag:
                     Turn(Pages.Bag);
-                }
-            }
-            else if (_booth.Papers.TryHit(ray, out int document))
-            {
-                Turn(Pages.OfPaper(document));
-            }
-            else if (_booth.TryTapStamp(ray, out Verdict verdict))
-            {
-                DeskPhase.Press(this, verdict);
-            }
-            else if (_booth.IsScaleAt(ray))
-            {
-                Turn(Pages.Scale);
-            }
-            else if (Now.Desk.Passenger.Plate != null && _booth.IsCabinetAt(ray))
-            {
-                Turn(Pages.Plate);
-            }
-            else if (_booth.Person.IsFaceAt(ray))
-            {
-                Turn(Pages.Face);
+                    break;
+                case TouchedKind.Paper:
+                    Turn(Pages.OfPaper(touched.Document));
+                    break;
+                case TouchedKind.Stamp:
+                    DeskPhase.Press(this, touched.Stamp);
+                    break;
+                case TouchedKind.Scale:
+                    Turn(Pages.Scale);
+                    break;
+                case TouchedKind.Cabinet when Now.Desk.Passenger.Plate != null:
+                    Turn(Pages.Plate);
+                    break;
+                case TouchedKind.Face:
+                    Turn(Pages.Face);
+                    break;
             }
         }
 
@@ -521,7 +550,7 @@ namespace HaltNine.Booth
         private void ReadKeys()
         {
             Keyboard? keys = Keyboard.current;
-            if (keys == null || !keys.anyKey.wasPressedThisFrame || View.ResultsSeen < Now.Desk.Results.Count)
+            if (keys == null || !keys.anyKey.wasPressedThisFrame || _screen.IsCovered || EndShow())
             {
                 return;
             }

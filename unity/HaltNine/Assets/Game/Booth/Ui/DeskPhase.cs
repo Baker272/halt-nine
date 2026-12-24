@@ -305,7 +305,11 @@ namespace HaltNine.Booth
         {
             if (desk.View.Stamp == verdict)
             {
-                desk.Do(new Stamp(verdict));
+                if (desk.IsStampSteady)
+                {
+                    desk.Do(new Stamp(verdict));
+                }
+
                 return;
             }
 

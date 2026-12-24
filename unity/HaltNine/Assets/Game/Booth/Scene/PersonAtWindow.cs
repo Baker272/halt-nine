@@ -99,17 +99,8 @@ namespace HaltNine.Booth
             _leaverSeconds = 0f;
         }
 
-        /// <summary>True when the ray meets the head.</summary>
-        public bool IsFaceAt(Ray ray)
-        {
-            if (_rig == null)
-            {
-                return false;
-            }
-
-            Bounds head = _rig.Joint("head").GetComponent<MeshRenderer>().bounds;
-            return head.IntersectRay(ray);
-        }
+        /// <summary>The box around the head, or null when nobody is there.</summary>
+        public Bounds? Face => _rig == null ? (Bounds?)null : _rig.Joint("head").GetComponent<MeshRenderer>().bounds;
 
         private void Update()
         {

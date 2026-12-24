@@ -143,7 +143,7 @@ public sealed class DayTests
                 : axis == 1 ? new Vector3(u + 0.5f, closed.SizeY / 2f, v + 0.5f)
                 : new Vector3(u + 0.5f, v + 0.5f, closed.SizeZ / 2f);
             var ray = new Ray(bag.ToScene(at) - inward, inward);
-            Assert.That(Day.Booth.Bag.TryTap(ray, out Cut cut, out _), Is.True, side.ToString());
+            Assert.That(Day.Booth.Bag.TryTap(ray, out Cut cut, out _, out _), Is.True, side.ToString());
             Assert.That((cut.Face, cut.U, cut.V), Is.EqualTo((side, u, v)));
         }
 
@@ -153,7 +153,7 @@ public sealed class DayTests
         VoxelProp front = Prop("Front");
         VoxelBox box = Day.Now.Desk.Passenger!.Bag.Front[0];
         var middle = new Vector3(front.Volume.SizeX / 2 + 0.5f, front.Volume.SizeY / 2 + 0.5f, front.Volume.SizeZ);
-        Assert.That(Day.Booth.Bag.TryTap(new Ray(front.ToScene(middle) + Vector3.up, Vector3.down), out Cut onFront, out _), Is.True);
+        Assert.That(Day.Booth.Bag.TryTap(new Ray(front.ToScene(middle) + Vector3.up, Vector3.down), out Cut onFront, out _, out _), Is.True);
         Assert.That(
             (onFront.Face, onFront.U, onFront.V),
             Is.EqualTo((FaceDirection.Toward, box.LowX + (front.Volume.SizeX / 2), box.LowY + (front.Volume.SizeY / 2))));
@@ -234,6 +234,7 @@ public sealed class DayTests
             while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
             {
                 Must(Day.Do(new CallNextPassenger()));
+                Day.FinishMotion();
                 var body = GameObject.Find("Bag").GetComponent<Rigidbody>();
                 string model = Day.Now.Desk.Passenger!.Bag.ModelId;
                 if (weights.TryGetValue(model, out var known))
@@ -263,6 +264,231 @@ public sealed class DayTests
         yield return _rehearsal.Reopen();
         Assert.That(Day.enabled, Is.False);
         Assert.That(_rehearsal.Storage.Read("run.hsav"), Is.EqualTo(newer));
+    }
+
+    [UnityTest]
+    public IEnumerator ARunNobodyCanReadIsPutAside()
+    {
+        yield return _rehearsal.Open(21);
+        byte[] broken = { 1, 2, 3, 4 };
+        foreach (string name in new[] { "run", "run.backup1", "run.backup2", "run.backup3" })
+        {
+            _rehearsal.Storage.Write(name + ".hsav", broken);
+        }
+
+        LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("No save could be read"));
+        yield return _rehearsal.Reopen();
+        Assert.That(Day.Run.LostOldRun);
+        Assert.That(_rehearsal.Storage.Read("run.aside1.hsav"), Is.EqualTo(broken));
+        Assert.That(_rehearsal.Storage.Read("run.aside1.backup3.hsav"), Is.EqualTo(broken));
+        Assert.That(Day.Now.Day, Is.EqualTo(1));
+    }
+
+    [UnityTest]
+    public IEnumerator AQuickDoubleTapDoesNotStamp()
+    {
+        yield return AtTheDesk();
+        DeskPhase.Press(Day, Verdict.Pass);
+        DeskPhase.Press(Day, Verdict.Pass);
+        Assert.That(Day.Now.Desk.Passenger, Is.Not.Null);
+        Assert.That(Day.View.Stamp, Is.EqualTo(Verdict.Pass), "it stays in the hand");
+        yield return new WaitForSecondsRealtime(0.4f);
+        DeskPhase.Press(Day, Verdict.Pass);
+        Assert.That(Day.Now.Desk.Passenger, Is.Null);
+    }
+
+    [UnityTest]
+    public IEnumerator OnlyACleanTapCuts()
+    {
+        yield return AtTheDesk();
+        DeskPhase.PickUpPryBar(Day);
+        int Cuts() => Day.Now.Desk.Passenger!.Bag.Cuts.Count;
+
+        // The camera has just started to move.
+        yield return null;
+        TapBag();
+        Assert.That(Cuts(), Is.Zero, "no cut while the camera moves");
+        Day.FinishMotion();
+        yield return null;
+
+        Vector2 bag = OnPanel(GameObject.Find("Bag").transform.position + (Vector3.up * 0.12f));
+        Day.Touch.Down(1, bag);
+        Day.Touch.Down(2, bag);
+        Day.Touch.Up(2, bag);
+        Day.Touch.Up(1, bag);
+        Assert.That(Cuts(), Is.Zero, "two fingers are no tap");
+
+        Day.Touch.Down(1, bag);
+        yield return new WaitForSecondsRealtime(0.7f);
+        Day.Touch.Up(1, bag);
+        Assert.That(Cuts(), Is.Zero, "a long hold is no tap");
+
+        TapBag();
+        Assert.That(Cuts(), Is.EqualTo(1));
+    }
+
+    [UnityTest]
+    public IEnumerator AResultCardKeepsTapsFromTheBooth()
+    {
+        yield return AtTheDesk();
+        Must(Day.Do(new Stamp(Verdict.Pass)));
+        Day.FinishMotion();
+        Assert.That(Day.Screen.IsCovered);
+        Day.View.ResultsSeen = 0;
+        Must(Day.Do(new CallNextPassenger()));
+        Day.FinishMotion();
+        yield return null;
+        Assert.That(Day.Screen.IsCovered, "the card is still open");
+        Day.View.IsPrying = true;
+        TapBag();
+        Assert.That(Day.Now.Desk.Passenger!.Bag.Cuts, Is.Empty);
+    }
+
+    [UnityTest]
+    public IEnumerator TheNearestThingIsTouched()
+    {
+        yield return AtTheDesk();
+        Vector3 bag = GameObject.Find("Bag").transform.position + (Vector3.up * 0.1f);
+        Vector3 stamp = GameObject.Find("booth_stamp_seal").GetComponent<MeshRenderer>().bounds.center;
+        var throughBoth = new Ray(stamp - ((bag - stamp).normalized * 0.4f), (bag - stamp).normalized);
+        Assert.That(Day.Booth.WhatIsAt(throughBoth).Kind, Is.EqualTo(TouchedKind.Stamp));
+        var past = new Ray(bag + (Vector3.back * 1f), Vector3.forward);
+        Assert.That(Day.Booth.WhatIsAt(past).Kind, Is.EqualTo(TouchedKind.Bag));
+        Must(Day.Do(new Weigh()));
+        Day.FinishMotion();
+        bag = GameObject.Find("Bag").transform.position + (Vector3.up * 0.1f);
+        Assert.That(Day.Booth.WhatIsAt(new Ray(bag + Vector3.back, Vector3.forward)).Kind, Is.EqualTo(TouchedKind.Bag), "also on the scale");
+    }
+
+    [UnityTest]
+    public IEnumerator TheWaveAndTheCountEndInTheTruePicture()
+    {
+        yield return AtTheBoard();
+        Must(Day.Do(new PullLever()));
+        Assert.That(Day.Booth.Board.IsWaving);
+        IDesk desk = Day;
+        desk.Do(new ScoreBoard());
+        Assert.That(Day.Now.Board.Stage, Is.EqualTo(BoardStage.Flipping), "the first tap only ends the wave");
+        Assert.That(Day.Booth.Board.IsWaving, Is.False);
+        int[] skipped = Flaps().Select(m => m.vertexCount).ToArray();
+        yield return _rehearsal.Reopen();
+        Assert.That(Flaps().Select(m => m.vertexCount), Is.EqualTo(skipped));
+
+        Must(Day.Do(new Reflip()));
+        for (float waited = 0f; waited < 6f && Day.Booth.Board.IsWaving; waited += Time.deltaTime)
+        {
+            yield return null;
+        }
+
+        Assert.That(Day.Booth.Board.IsWaving, Is.False);
+        int[] after = Flaps().Select(m => m.vertexCount).ToArray();
+        yield return _rehearsal.Reopen();
+        Assert.That(Flaps().Select(m => m.vertexCount), Is.EqualTo(after));
+    }
+
+    [Test]
+    public void ACellHangsOnlyWhenItCouldFinishSomethingBig()
+    {
+        var suits = new Suit?[BoardGrid.Cells];
+        suits[0] = suits[1] = suits[2] = Suit.Paper;
+        Assert.That(BigChance.IsAt(3, suits), "a fourth in a row");
+        Assert.That(BigChance.IsAt(4, suits), Is.False);
+        suits[1] = Suit.Goods;
+        Assert.That(BigChance.IsAt(3, suits), Is.False);
+        suits[3] = Suit.Word;
+        Assert.That(BigChance.IsAt(4, suits), Is.False, "Paper is there twice");
+        suits[2] = Suit.Coin;
+        Assert.That(BigChance.IsAt(4, suits), "the fifth suit of a row");
+        suits = new Suit?[BoardGrid.Cells];
+        suits[2] = suits[6] = suits[7] = suits[12] = Suit.Body;
+        Assert.That(BigChance.IsAt(8, suits), "the last arm of a plus");
+    }
+
+    [UnityTest]
+    public IEnumerator BigTextStillFits()
+    {
+        int before = Options.TextSize;
+        try
+        {
+            Options.TextSize = 200;
+            yield return AtTheDesk();
+            yield return _rehearsal.Frames("20-big-passport", ScreenLayout.Cover, ScreenLayout.Inner);
+            Day.Change(view => view.Stamp = Verdict.Detain);
+            yield return _rehearsal.Frames("21-big-stamp", ScreenLayout.Cover);
+            Must(Day.Do(new Stamp(Verdict.Detain)));
+            yield return _rehearsal.Frames("22-big-result", ScreenLayout.Cover);
+            yield return AtTheBoard();
+            yield return _rehearsal.Frames("23-big-board", ScreenLayout.Cover);
+        }
+        finally
+        {
+            Options.TextSize = before;
+        }
+    }
+
+    private IEnumerator AtTheDesk()
+    {
+        yield return _rehearsal.Open(21);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        Day.FinishMotion();
+        yield return null;
+        yield return null;
+    }
+
+    private IEnumerator AtTheBoard()
+    {
+        yield return _rehearsal.Open(21);
+        Must(Day.Do(new OpenPlatform()));
+        while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
+        {
+            Must(Day.Do(new CallNextPassenger()));
+            Must(Day.Do(new Stamp(Verdict.Refuse)));
+        }
+
+        Must(Day.Do(new SendTrain()));
+        Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+        Day.FinishMotion();
+        yield return null;
+        yield return null;
+    }
+
+    private Mesh[] Flaps() => Enumerable.Range(0, BoardGrid.Cells).Select(i => GameObject.Find("Flap " + i).GetComponent<MeshFilter>().sharedMesh).ToArray();
+
+    private void TapBag()
+    {
+        Vector2 at = OnPanel(GameObject.Find("Bag").transform.position + (Vector3.up * 0.12f));
+        Day.Touch.Down(1, at);
+        Day.Touch.Up(1, at);
+    }
+
+    private Vector2 OnPanel(Vector3 place)
+    {
+        Vector3 view = Day.Camera.WorldToViewportPoint(place);
+        Rect all = Day.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement.worldBound;
+        return new Vector2(view.x * all.width, (1f - view.y) * all.height);
+    }
+
+    [UnityTest]
+    public IEnumerator FilmTheBoard()
+    {
+        if (Rehearsal.FrameFolder == null)
+        {
+            yield break;
+        }
+
+        yield return AtTheBoard();
+        _rehearsal.StartFilm("board");
+        yield return _rehearsal.Film(8);
+        Must(Day.Do(new PullLever()));
+        yield return _rehearsal.Film(32);
+        BoardPhase.TapCell(Day, 0);
+        yield return _rehearsal.Film(4);
+        Must(Day.Do(new Reflip()));
+        yield return _rehearsal.Film(32);
+        Must(Day.Do(new ScoreBoard()));
+        yield return _rehearsal.Film(50);
+        _rehearsal.EndFilm();
     }
 
     /// <summary>One picture every few frames of the moments that move, when frames are asked for.</summary>
