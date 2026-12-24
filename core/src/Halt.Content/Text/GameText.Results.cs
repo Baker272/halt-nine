@@ -21,7 +21,7 @@ namespace Halt.Content
                 .GroupBy(tell => (tell.Kind, tell.Fact.Ref.Field, tell.Fact.Value, tell.Fact.Subject))
                 .Select(same => same.FirstOrDefault(tell => tell.WasFound) ?? same.First())
                 .OrderBy(tell => tell.WasFound ? 0 : 1)
-                .Select(tell => Describe(tell, result.RightVerdict))
+                .Select(tell => Describe(tell, result))
                 .ToArray();
             return new CaseSummary(Headline(result), result.Flaps.Select(Earned).ToArray(), findings);
         }
@@ -98,16 +98,16 @@ namespace Halt.Content
             ? _table.Line("case.earned.soot")
             : _table.Line("case.earned.flap", new Slot("suit", NameOf(flap.Suit)), new Slot("number", flap.Value));
 
-        private CaseFinding Describe(Tell tell, Verdict right) => new CaseFinding(
+        private CaseFinding Describe(Tell tell, CaseResult result) => new CaseFinding(
             tell.Kind,
             tell.WasFound,
             _table.Text(tell.WasFound ? "case.found" : "case.missed"),
             NameOf(tell.Kind),
-            WhatWasWrong(tell),
+            WhatWasWrong(tell, result.Documents),
             Rule(tell.Rule),
-            tell.Demands == right);
+            tell.Demands == result.RightVerdict);
 
-        private TextLine WhatWasWrong(Tell tell)
+        private TextLine WhatWasWrong(Tell tell, IReadOnlyList<DocumentKind> papers)
         {
             string key = "tell." + TextTable.KeyOf(tell.Kind);
             switch (tell.Kind)
@@ -129,9 +129,19 @@ namespace Halt.Content
                 slots.Add(SpaceOf(tell.Fact));
             }
 
+            if (tell.Fact.Ref.Source == FactSource.Document)
+            {
+                slots.Add(PaperOf("paper", tell.Fact, papers));
+            }
+
             if (tell.Against.Count > 0)
             {
-                slots.Add(Filled("against", tell.Against[0]));
+                Fact against = tell.Against[0];
+                slots.Add(Filled("against", against));
+                if (against.Ref.Source == FactSource.Document)
+                {
+                    slots.Add(PaperOf("other_paper", against, papers));
+                }
             }
 
             foreach (Fact other in tell.Against.Skip(1))
@@ -148,5 +158,9 @@ namespace Halt.Content
 
             return _table.Line(key, slots.ToArray());
         }
+
+        /// <summary>The name of a paper as it stands inside a sentence, without a capital.</summary>
+        private Slot PaperOf(string place, Fact detail, IReadOnlyList<DocumentKind> papers) =>
+            new Slot(place, _table.Text("paper." + TextTable.KeyOf(papers[detail.Ref.Index])));
     }
 }

@@ -192,6 +192,23 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void A_summary_names_the_papers_that_disagree()
+        {
+            TellKind[] kinds = { TellKind.Expired, TellKind.NameSpelledTwoWays, TellKind.PapersDisagree };
+            foreach (TellKind kind in kinds)
+            {
+                CaseResult result = _played.Results.First(r => r.Tells.Count(t => t.Kind == kind) == 1);
+                Tell tell = result.Tells.Single(t => t.Kind == kind);
+                string what = Text.Summary(result).Findings.Single(f => f.Kind == kind).What.ToString();
+                Assert.StartsWith("The " + Text.NameOf(result.Documents[tell.Fact.Ref.Index]).ToLowerInvariant() + " ", what);
+                if (kind != TellKind.Expired)
+                {
+                    Assert.Contains(". The " + Text.NameOf(result.Documents[tell.Against[0].Ref.Index]).ToLowerInvariant() + " says ", what);
+                }
+            }
+        }
+
+        [Fact]
         public void Numbers_have_their_own_forms()
         {
             Assert.Equal("1 day", Text.ValueOf(Said(FactField.StayDays, FactValue.Of(FactKind.Days, 1))));
