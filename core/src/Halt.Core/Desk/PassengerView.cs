@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Core.Commands;
 using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
@@ -205,8 +206,24 @@ namespace Halt.Core.Desk
         /// <summary>The real voxels each cut took out, in a volume as big as its box. The same order as <see cref="Cuts"/>.</summary>
         public IReadOnlyList<VoxelVolume> Pieces => _cuts.Select((_, cut) => _bag.PiecesOf(_cuts, cut)).ToArray();
 
+        /// <summary>
+        /// The box in which <see cref="Closed"/> looks different since the newest cut. A hole into a
+        /// room shows the whole room, so this can be far bigger than the cut. Empty when nothing was cut.
+        /// </summary>
+        public VoxelBox ChangedInClosed => _bag.ChangedByNewest(open: false, _cuts);
+
+        /// <summary>The same for <see cref="Opened"/>. Null until the bag was opened.</summary>
+        public VoxelBox? ChangedInOpened => _isOpen ? _bag.ChangedByNewest(open: true, _cuts) : (VoxelBox?)null;
+
         /// <summary>The things found so far.</summary>
         public IReadOnlyList<BagItemView> Items { get; }
+
+        /// <summary>
+        /// The cut that a tap on the bag means, by the voxel that was hit and the side of it. Places are
+        /// always places in the closed bag, also on the front when it lies on the desk. A tap on an
+        /// inner wall or on something in the bag means the outer wall behind it, at the same place.
+        /// </summary>
+        public Cut CutAt(int x, int y, int z, FaceDirection side) => Tap.ToCut(Closed, x, y, z, side);
     }
 
     public sealed class BagItemView

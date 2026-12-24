@@ -109,6 +109,10 @@ namespace Halt.Content
                 {
                     entry.Report("The model \"" + modelId + "\" is a bag.");
                 }
+                else if (model.Volume.CountSolid() < GoodsDefinition.VoxelsToRecognise)
+                {
+                    entry.Report("The model \"" + modelId + "\" is too small to be recognised in a bag.");
+                }
                 else
                 {
                     goods.Add(GoodsDefinition.Of(term, model, materials));

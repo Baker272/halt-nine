@@ -21,14 +21,14 @@ namespace Halt.Cli
             "halt play [--seed <number>]     play in the terminal\n" +
             "halt replay-check               prove that this machine plays the fixed run correctly\n" +
             "halt board-report [<days>]      let bots play the first three Duties and print how often they win\n" +
-            "halt case-report [<cases>]      let the solver judge passengers and list every case that is not fair\n" +
             "halt variety-report [<runs>]    print how often each tell appears and how many cases look alike\n" +
+            "halt case-report [<cases>]      let the solver judge passengers and list every case that is not fair\n" +
             "halt check-content              load all content and list every mistake\n" +
             "halt pack-content <file>        write all content into one file for the Unity build\n";
 
         private const int DefaultReportDays = 400;
-        private const int DefaultReportCases = 10_000;
         private const int DefaultReportRuns = 200;
+        private const int DefaultReportCases = 10_000;
 
         private static int Main(string[] args)
         {
@@ -46,16 +46,16 @@ namespace Halt.Cli
                     case "board-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int days) && days > 0:
                         BoardReport.Print(LoadContent().Rules, days);
                         return 0;
-                    case "case-report" when args.Length == 1:
-                        return CaseReport.Print(LoadContent().Rules, DefaultReportCases) ? 0 : 1;
-                    case "case-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cases) && cases > 0:
-                        return CaseReport.Print(LoadContent().Rules, cases) ? 0 : 1;
                     case "variety-report" when args.Length == 1:
                         VarietyReport.Print(LoadContent().Rules, DefaultReportRuns);
                         return 0;
                     case "variety-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int runs) && runs > 0:
                         VarietyReport.Print(LoadContent().Rules, runs);
                         return 0;
+                    case "case-report" when args.Length == 1:
+                        return CaseReport.Print(LoadContent().Rules, DefaultReportCases) ? 0 : 1;
+                    case "case-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cases) && cases > 0:
+                        return CaseReport.Print(LoadContent().Rules, cases) ? 0 : 1;
                     case "check-content":
                         return CheckContent();
                     case "pack-content" when args.Length == 2:
