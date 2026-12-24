@@ -27,7 +27,7 @@ namespace Halt.Tests
         {
             var known = new Dictionary<int, ulong>
             {
-                [9] = 0x13daa9da5fd8e034UL,
+                [9] = 0xda3884fbf74d6f08UL,
             };
             Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
         }

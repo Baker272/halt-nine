@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.Collections.Generic;
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Voxels;
@@ -102,8 +101,7 @@ namespace Halt.Core.Rules
                 new[] { Name("scar.none"), Name("scar.chin") },
                 150,
                 195,
-                new[] { "rig.short", "rig.tall" },
-                new Dictionary<string, string> { ["hat.cap"] = "model.cap" }),
+                new[] { "rig.short", "rig.tall" }),
             goods);
 
         private static Term Name(string id) => new Term(id, id.Substring(id.IndexOf('.') + 1));

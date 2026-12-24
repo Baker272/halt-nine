@@ -6,20 +6,19 @@ using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Voxels;
-using Halt.Core.World;
 
 namespace Halt.Core.Desk
 {
     /// <summary>The passenger at the desk, as far as the player knows them.</summary>
     public sealed class PassengerView
     {
-        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag, PeopleDefinition people)
+        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag)
         {
             PersonId = person.Id;
             Number = number;
             BodyId = person.BodyId;
-            HatModelId = people.ModelOf(person.FaceValue(FactField.Hat));
-            MarkModelId = people.ModelOf(person.FaceValue(FactField.Scar));
+            HatId = person.FaceValue(FactField.Hat);
+            ScarId = person.FaceValue(FactField.Scar);
             Facts = CaseFacts.Known(person, knowledge);
             var documents = new List<DocumentView>();
             for (int i = 0; i < person.Documents.Count; i++)
@@ -56,11 +55,11 @@ namespace Halt.Core.Desk
         /// <summary>The rig of their body, such as rig.porter.</summary>
         public string BodyId { get; }
 
-        /// <summary>The model of the hat on their head. Null when they wear none, or when it has no model yet.</summary>
-        public string? HatModelId { get; }
+        /// <summary>The hat they wear, such as hat.flat_cap, or hat.none. The same as in <see cref="Face"/>.</summary>
+        public string HatId { get; }
 
-        /// <summary>The model of the mark on their face. Null when they have none, or when it has no model yet.</summary>
-        public string? MarkModelId { get; }
+        /// <summary>The scar on their face, such as scar.chin, or scar.none. The same as in <see cref="Face"/>.</summary>
+        public string ScarId { get; }
 
         /// <summary>Everything known about them. The lists below hold the same facts, sorted by where they are.</summary>
         public IReadOnlyList<Fact> Facts { get; }

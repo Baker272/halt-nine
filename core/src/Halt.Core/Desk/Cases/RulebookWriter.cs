@@ -14,6 +14,8 @@ namespace Halt.Core.Desk.Cases
         /// <summary>One day in this many asks for a medical slip on top.</summary>
         private const int DaysPerSlipCheck = 3;
 
+        private const int PapersToBackAStory = 1;
+
         public static IReadOnlyList<Fact> Write(int day, Rolls rolls, GameRules rules)
         {
             var lines = new List<Fact>();
@@ -51,6 +53,7 @@ namespace Halt.Core.Desk.Cases
             Add(FactField.LeanAllowance, FactValue.Of(FactKind.Weight, rules.Desk.Allowances.Lean));
             AddStamp(FactField.StampForPapers, Verdict.Refuse);
             AddStamp(FactField.StampForStory, Verdict.Detain);
+            Add(FactField.PapersToBackAStory, FactValue.Of(FactKind.Number, PapersToBackAStory));
             AddStamp(FactField.StampForIdentity, Verdict.Detain);
             AddStamp(FactField.StampForHiding, Verdict.Refuse);
             AddStamp(FactField.StampForClassA, Verdict.Detain);

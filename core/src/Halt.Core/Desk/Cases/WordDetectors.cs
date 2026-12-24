@@ -5,7 +5,7 @@ using Halt.Core.Desk.Facts;
 
 namespace Halt.Core.Desk.Cases
 {
-    /// <summary>They say something else than all of their papers.</summary>
+    /// <summary>They say something that too few of their papers back.</summary>
     internal sealed class StoryMismatch : Detector
     {
         private readonly FactField _field;
@@ -20,9 +20,15 @@ namespace Halt.Core.Desk.Cases
         {
             Fact? said = at.Said(_field);
             List<Fact> papers = at.OnPapers(_field);
-            if (said != null && papers.Count > 0 && papers.TrueForAll(p => p.Value.Equals(papers[0].Value) && !p.Value.Equals(said.Value)))
+            if (said == null || papers.Count == 0)
             {
-                found.Add(Report(at, FactField.StampForStory, said, papers.ToArray()));
+                return;
+            }
+
+            List<Fact> others = papers.FindAll(p => !p.Value.Equals(said.Value));
+            if (papers.Count - others.Count < NumberOf(at.Line(FactField.PapersToBackAStory)))
+            {
+                found.Add(Report(at, FactField.StampForStory, said, others.ToArray()));
             }
         }
     }

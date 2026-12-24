@@ -24,7 +24,6 @@ namespace Halt.Content
         private readonly List<Place> _places = new List<Place>();
         private readonly List<Purpose> _purposes = new List<Purpose>();
         private readonly List<(ObjectReader Entry, Term Term, string ModelId)> _goods = new List<(ObjectReader, Term, string)>();
-        private readonly List<(ObjectReader Entry, string ModelId)> _looks = new List<(ObjectReader, string)>();
         private PeopleDefinition? _people;
         private ObjectReader? _peopleReader;
 
@@ -116,14 +115,6 @@ namespace Halt.Content
                 }
             }
 
-            foreach ((ObjectReader entry, string modelId) in _looks)
-            {
-                if (!byId.ContainsKey(modelId))
-                {
-                    entry.Report("There is no model \"" + modelId + "\".");
-                }
-            }
-
             var rigIds = new HashSet<string>();
             foreach (RigDefinition rig in rigs)
             {
@@ -159,33 +150,22 @@ namespace Halt.Content
             }
 
             NumberRange height = reader.Range("height_cm", 50, 250);
-            var modelIds = new Dictionary<string, string>();
-            List<Term> hats = ReadLooks("hats", "hat.");
-            List<Term> scars = ReadLooks("scars", "scar.");
-            IReadOnlyList<string> bodies = reader.Texts("bodies");
-            _people = new PeopleDefinition(given, family, hats, scars, height.Low, height.High, bodies, modelIds);
+            List<Term> hats = ReadTerms(reader, "hats", "hat.");
+            List<Term> scars = ReadTerms(reader, "scars", "scar.");
+            _people = new PeopleDefinition(given, family, hats, scars, height.Low, height.High, reader.Texts("bodies"));
             _peopleReader = reader;
+        }
 
-            List<Term> ReadLooks(string list, string prefix)
+        private List<Term> ReadTerms(ObjectReader reader, string list, string prefix)
+        {
+            var terms = new List<Term>();
+            foreach (ObjectReader entry in reader.Objects(list))
             {
-                var terms = new List<Term>();
-                foreach (ObjectReader entry in reader.Objects(list))
-                {
-                    Term term = ReadTerm(entry, prefix);
-                    if (entry.Has("model"))
-                    {
-                        string modelId = entry.Text("model");
-                        modelIds[term.Id] = modelId;
-                        _looks.Add((entry, modelId));
-                    }
-
-                    terms.Add(term);
-                    entry.Finish();
-                }
-
-                ReportIfOnlyOne(reader, terms.Count, list);
-                return terms;
+                terms.Add(ReadWholeTerm(entry, prefix));
             }
+
+            ReportIfOnlyOne(reader, terms.Count, list);
+            return terms;
         }
 
         private static void ReportIfOnlyOne(ObjectReader reader, int count, string list)
