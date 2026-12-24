@@ -14,17 +14,18 @@ Checked on 2026-12-24 at the start of Phase 0. Repeat it when something stops wo
 
 ## Mac
 
-Seen by folder name only on 2026-12-24. Nothing was launched. W10 fills in the rest from the Mac.
+Checked by the Mac thread on 2026-12-24.
 
 | Fact | Result |
 |---|---|
-| Unity 6000.7.1f1 | Installed. It is the only Editor in the Hub folder |
-| Android Build Support | Installed, with SDK, NDK, OpenJDK and IL2CPP folders |
-| Mac Build Support | Installed, Mono players only. No IL2CPP player seen |
-| Unity licence | Not checked |
-| Unity command line tool | Not checked |
-| Blender version | Not checked |
-| Free disk | Not checked |
+| Machine | M2, 8 GB memory, 34 GB free disk. Room for one Unity Editor at a time |
+| Unity 6000.7.1f1 | Project compiles with no errors and both tests pass. The Mac app runs at 60 fps |
+| Android Build Support | Works, with NDK r27c and OpenJDK 17 |
+| Mac Build Support | Works. Mono players only, no IL2CPP player seen |
+| Unity licence | Works, with one "access token unavailable" warning in the logs |
+| Unity command line tool | 1.4.0 |
+| Blender | 5.3.1 |
+| Phone over adb | None answered |
 
 ## Unity 6000.7 facts from the manual
 
