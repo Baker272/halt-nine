@@ -33,7 +33,7 @@ namespace Halt.Core.Desk
                 case Phase.Dawn:
                     // Yesterday's train is gone, and today's rulebook is on the desk.
                     desk.Clear();
-                    desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(state.Flow.Day, state.Rolls, rules));
+                    desk.Context = new DeskContext(DeskTools.All, RulebookWriter.Write(state.Flow.Day, state.Rolls, rules, FirstDay.IsToday(state)));
                     break;
                 case Phase.Train:
                     Arrival.Fill(state, rules, CostsNow(state, rules));
