@@ -28,9 +28,14 @@ namespace HaltNine.Booth
         private readonly VisualElement _case = Make.Box("case-panel");
         private readonly VisualElement _dock = Make.Box("dock");
         private readonly VisualElement _bottom = Make.Box("bottom");
+        private readonly VisualElement _count = Make.Box("count");
+        private readonly Label _countLine = Make.Text("", "count-line");
+        private readonly Label _countTotal = Make.Text("", "count-total");
         private readonly Label _toast = Make.Text("", "toast");
         private readonly Dictionary<string, Vector2> _scrolled = new Dictionary<string, Vector2>();
         private ScreenShape _shape;
+        private Action? _tabsAt;
+        private float _tabsOffset;
         private bool _optionsOpen;
         private bool _sureToStartOver;
 
@@ -42,8 +47,12 @@ namespace HaltNine.Booth
             _root.pickingMode = PickingMode.Ignore;
             _frame.pickingMode = PickingMode.Ignore;
             _toast.pickingMode = PickingMode.Ignore;
-            _root.Holding(_frame, _toast);
+            _count.pickingMode = PickingMode.Ignore;
+            _root.Holding(_frame, _count.Holding(_countLine, _countTotal), _toast);
         }
+
+        /// <summary>A result or the options lie open, and the booth has to wait.</summary>
+        public bool IsCovered => _optionsOpen || _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
 
         /// <summary>The part of the screen that shows the booth. It takes the taps on the scene.</summary>
         public VisualElement Stage { get; } = Make.Box("stage");
@@ -103,6 +112,14 @@ namespace HaltNine.Booth
             }
 
             _bottom.Add(content.Controls);
+        }
+
+        /// <summary>One line of the count-up over the booth. Null takes it away.</summary>
+        public void ShowCount(string? line, string total)
+        {
+            _count.EnableInClassList("count-on", line != null);
+            _countLine.text = line ?? "";
+            _countTotal.text = total;
         }
 
         public void Say(string text)
@@ -228,7 +245,14 @@ namespace HaltNine.Booth
             Page open = pages.FirstOrDefault(p => p.Id == _desk.View.Page) ?? pages[0];
             if (pages.Count > 1)
             {
-                VisualElement tabs = Make.Box("tabs");
+                // One row that slides. The rulebook keeps its place at the right end.
+                var sliding = new ScrollView(ScrollViewMode.Horizontal)
+                {
+                    horizontalScrollerVisibility = ScrollerVisibility.Hidden,
+                    verticalScrollerVisibility = ScrollerVisibility.Hidden,
+                };
+                sliding.AddToClassList("tabs-sliding");
+                VisualElement tabs = Make.Box("tabs").Holding(sliding);
                 foreach (Page page in pages)
                 {
                     VisualElement tab = Make.Tap(() => _desk.Change(view => view.Page = page.Id), "tab").When(page == open, "tab-open");
@@ -237,9 +261,23 @@ namespace HaltNine.Booth
                         tab.Add(Make.Sign(page.Sign, "tab-sign"));
                     }
 
-                    tabs.Add(tab.Holding(Make.Text(page.Title, "tab-text")));
+                    tab.Add(Make.Text(page.Title, "tab-text"));
+                    tab.When(page == content.Docked, "tab-fixed");
+                    (page == content.Docked ? tabs : sliding).Add(tab);
+                    if (page == open && page != content.Docked)
+                    {
+                        _tabsAt = () => sliding.ScrollTo(tab);
+                    }
                 }
 
+                sliding.scrollOffset = new Vector2(_tabsOffset, 0f);
+                sliding.contentContainer.RegisterCallback<GeometryChangedEvent>(_ =>
+                {
+                    sliding.scrollOffset = new Vector2(_tabsOffset, 0f);
+                    _tabsAt?.Invoke();
+                    _tabsAt = null;
+                });
+                sliding.horizontalScroller.valueChanged += offset => _tabsOffset = offset;
                 _case.Add(tabs);
             }
 
@@ -278,7 +316,7 @@ namespace HaltNine.Booth
 
         private void Remember(VisualElement panel)
         {
-            if (panel.Q<ScrollView>() is { } scroll && scroll.name.Length > 0)
+            if (panel.Q<ScrollView>(className: "page") is { } scroll)
             {
                 _scrolled[scroll.name] = scroll.scrollOffset;
             }

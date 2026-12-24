@@ -11,6 +11,9 @@ namespace HaltNine.Booth
         Bag,
         Plate,
         Board,
+
+        /// <summary>The Board with its lever, before a pull.</summary>
+        Lever,
     }
 
     /// <summary>
@@ -20,11 +23,14 @@ namespace HaltNine.Booth
     internal sealed class BoothCamera
     {
         private const float MoveSeconds = 0.45f;
+        private const float FogBehind = 0.7f;
+        private const float FogDepth = 6.5f;
 
         private readonly Camera _camera;
         private Pose _from;
         private Pose _to;
         private float _time = 1f;
+        private readonly Spring _shake = new Spring(9f, 0.22f, 0.00005f);
         private bool _placed;
 
         public BoothCamera(Camera camera)
@@ -33,6 +39,9 @@ namespace HaltNine.Booth
         }
 
         public Camera Camera => _camera;
+
+        /// <summary>On the way to another shot. What lies under a finger is about to change.</summary>
+        public bool IsMoving => _time < 0.9f;
 
         /// <param name="open">The free part of the screen, from 0 to 1 with the origin at the lower left.</param>
         public void Aim(Bounds box, float pitch, Rect open, float aspect, bool atOnce)
@@ -47,11 +56,25 @@ namespace HaltNine.Booth
             _to = next;
             _time = _placed && !atOnce ? 0f : 1f;
             _placed = true;
+
+            // A small opening puts the camera far back. The fog moves with it, so the booth stays as clear as it is.
+            float distance = Vector3.Dot(box.center - next.position, next.rotation * Vector3.forward);
+            RenderSettings.fogStartDistance = distance + FogBehind;
+            RenderSettings.fogEndDistance = distance + FogBehind + FogDepth;
             Apply();
         }
 
+        /// <summary>A knock against the booth, from 0 to 1.</summary>
+        public void Shake(float strength) => _shake.Kick(-0.35f * strength);
+
         public void Tick(float seconds)
         {
+            if (!_shake.IsStill)
+            {
+                _shake.Tick(seconds);
+                Apply();
+            }
+
             if (_time < 1f)
             {
                 _time = Mathf.Min(1f, _time + (seconds / MoveSeconds));
@@ -62,6 +85,7 @@ namespace HaltNine.Booth
         public void Finish()
         {
             _time = 1f;
+            _shake.Finish();
             Apply();
         }
 
@@ -100,7 +124,7 @@ namespace HaltNine.Booth
         {
             float t = Mathf.SmoothStep(0f, 1f, _time);
             _camera.transform.SetPositionAndRotation(
-                Vector3.Lerp(_from.position, _to.position, t), Quaternion.Slerp(_from.rotation, _to.rotation, t));
+                Vector3.Lerp(_from.position, _to.position, t) + new Vector3(0f, _shake.Value, 0f), Quaternion.Slerp(_from.rotation, _to.rotation, t));
         }
     }
 }

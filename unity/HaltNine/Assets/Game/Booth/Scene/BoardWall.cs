@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Board;
 using Halt.Core.Voxels;
 using HaltNine.Stage;
@@ -33,8 +34,26 @@ namespace HaltNine.Booth
         private readonly MeshFilter[] _flaps = new MeshFilter[BoardGrid.Cells];
         private readonly Spring[] _raise = new Spring[BoardGrid.Cells];
         private readonly Spring[] _turn = new Spring[BoardGrid.Cells];
+        private readonly Spring[] _kick = new Spring[BoardGrid.Cells];
         private readonly Flap?[] _shown = new Flap?[BoardGrid.Cells];
+        private readonly Turning?[] _turning = new Turning?[BoardGrid.Cells];
+        private readonly System.Random _random = new System.Random(5);
+        private bool _isWaving;
         private Shelf _shelf = null!;
+
+        /// <summary>A flap passed, with how many have landed so far.</summary>
+        public event Action<int>? Passed;
+
+        /// <summary>A cell came to rest.</summary>
+        public event Action<int>? Landed;
+
+        /// <summary>A cell that could finish something big hangs for a moment.</summary>
+        public event Action? Hesitated;
+
+        /// <summary>All cells have come to rest.</summary>
+        public event Action? WaveDone;
+
+        public bool IsWaving => _isWaving;
 
         /// <param name="place">The lower left corner of the frame at its front.</param>
         public static BoardWall Create(Shelf shelf, Transform parent, Vector3 place)
@@ -52,7 +71,8 @@ namespace HaltNine.Booth
                 flap.GetComponent<MeshRenderer>().sharedMaterial = shelf.Look.VoxelMaterial;
                 board._flaps[cell] = flap.GetComponent<MeshFilter>();
                 board._raise[cell] = new Spring(5f, 0.6f, 0.00005f);
-                board._turn[cell] = new Spring(3.2f, 0.45f, 0.05f);
+                board._turn[cell] = new Spring(5.5f, 0.32f, 0.05f);
+                board._kick[cell] = new Spring(6f, 0.3f, 0.00005f);
                 board.Place(cell);
             }
 
@@ -62,6 +82,11 @@ namespace HaltNine.Booth
         /// <param name="raised">Cells that belong to a pattern and stand out from the others.</param>
         public void Show(BoardView board, ICollection<int> raised, bool atOnce)
         {
+            if (_isWaving)
+            {
+                EndWave();
+            }
+
             for (int cell = 0; cell < BoardGrid.Cells; cell++)
             {
                 CellView view = board.Cells[cell];
@@ -70,8 +95,8 @@ namespace HaltNine.Booth
                 {
                     _shown[cell] = view.Flap;
 
-                    // The new side comes round from above, column by column.
-                    _turn[cell].JumpTo(80f + (cell % BoardGrid.Columns * 14f));
+                    // Pins and cleared cells turn over once. A pull goes through StartWave.
+                    _turn[cell].JumpTo(80f);
                     _turn[cell].Target = 0f;
                 }
 
@@ -83,6 +108,85 @@ namespace HaltNine.Booth
                 }
 
                 Place(cell);
+            }
+        }
+
+        /// <summary>
+        /// Every cell that turned runs through its flaps and slaps home, from left to right. A cell that
+        /// could finish a big pattern with those already lying hangs for 300 ms first, whatever it shows.
+        /// </summary>
+        public void StartWave(IReadOnlyList<int> cells, BoardView board)
+        {
+            const float FirstLanding = 0.42f;
+            const float PerColumn = 0.17f;
+            const float PerRow = 0.05f;
+            const float Hesitation = 0.3f;
+
+            var suits = new Suit?[BoardGrid.Cells];
+            for (int cell = 0; cell < suits.Length; cell++)
+            {
+                suits[cell] = cells.Contains(cell) ? null : board.Cells[cell].Flap?.Suit;
+            }
+
+            float late = 0f;
+            foreach (int cell in cells.OrderBy(c => (c % BoardGrid.Columns * BoardGrid.Rows) + BoardGrid.RowOf(c)))
+            {
+                bool hangs = BigChance.IsAt(cell, suits);
+                late += hangs ? Hesitation : 0f;
+                float landing = FirstLanding + (cell % BoardGrid.Columns * PerColumn) + (BoardGrid.RowOf(cell) * PerRow) + late;
+                _turning[cell] = new Turning(landing, hangs ? landing - Hesitation : landing, board.Cells[cell]);
+                suits[cell] = board.Cells[cell].Flap?.Suit;
+                _shown[cell] = board.Cells[cell].Flap;
+                _raise[cell].Target = 0f;
+            }
+
+            _isWaving = cells.Count > 0;
+        }
+
+        /// <summary>Shows a board that was scored, while its maths counts up.</summary>
+        public void ShowScored(IReadOnlyList<CellFlap> cells)
+        {
+            for (int cell = 0; cell < BoardGrid.Cells; cell++)
+            {
+                _shown[cell] = cells[cell].Flap;
+                _flaps[cell].sharedMesh = MeshOf(cells[cell].Flap, cells[cell].IsPinned, false);
+                _raise[cell].Target = 0f;
+            }
+        }
+
+        /// <summary>One step of the count-up: these cells stand out, and one of them gets a tap.</summary>
+        public void Count(IReadOnlyList<int> cells, bool isPattern)
+        {
+            foreach (int cell in cells)
+            {
+                if (isPattern)
+                {
+                    _raise[cell].Target = RaisedBy;
+                }
+                else
+                {
+                    _kick[cell].Kick(0.42f);
+                }
+            }
+        }
+
+        /// <summary>Everything lands at once.</summary>
+        public void EndWave()
+        {
+            for (int cell = 0; cell < _turning.Length; cell++)
+            {
+                if (_turning[cell] is { } turning)
+                {
+                    _flaps[cell].sharedMesh = MeshOf(turning.Final.Flap, turning.Final.IsPinned, turning.Final.IsLocked);
+                    _turn[cell].Finish();
+                    _turning[cell] = null;
+                }
+            }
+
+            if (_isWaving)
+            {
+                _isWaving = false;
+                WaveDone?.Invoke();
             }
         }
 
@@ -109,14 +213,72 @@ namespace HaltNine.Booth
 
         private void Update()
         {
+            if (_isWaving)
+            {
+                MoveWave(Time.deltaTime);
+            }
+
             for (int cell = 0; cell < BoardGrid.Cells; cell++)
             {
-                if (!_raise[cell].IsStill || !_turn[cell].IsStill)
+                if (!_raise[cell].IsStill || !_turn[cell].IsStill || !_kick[cell].IsStill)
                 {
                     _raise[cell].Tick(Time.deltaTime);
+                    _kick[cell].Tick(Time.deltaTime);
                     _turn[cell].Tick(Time.deltaTime);
                     Place(cell);
                 }
+            }
+        }
+
+        private void MoveWave(float seconds)
+        {
+            const float FlapSeconds = 0.062f;
+            int still = 0;
+            for (int cell = 0; cell < _turning.Length; cell++)
+            {
+                if (!(_turning[cell] is { } turning))
+                {
+                    still++;
+                    continue;
+                }
+
+                turning.Seconds += seconds;
+                if (turning.Seconds >= turning.Landing)
+                {
+                    _flaps[cell].sharedMesh = MeshOf(turning.Final.Flap, turning.Final.IsPinned, turning.Final.IsLocked);
+                    _turn[cell].JumpTo(70f);
+                    _turn[cell].Target = 0f;
+                    _turning[cell] = null;
+                    still++;
+                    Landed?.Invoke(cell);
+                }
+                else if (turning.Seconds >= turning.Hanging)
+                {
+                    if (!turning.HasHung)
+                    {
+                        turning.HasHung = true;
+                        Hesitated?.Invoke();
+                    }
+
+                    // It leans over the edge and cannot decide.
+                    _turn[cell].JumpTo(38f + (Mathf.Sin(turning.Seconds * 46f) * 5f));
+                    Place(cell);
+                }
+                else if (turning.Seconds >= turning.NextFlap)
+                {
+                    turning.NextFlap = turning.Seconds + FlapSeconds;
+                    var suit = (Suit)(1 + _random.Next(5));
+                    _flaps[cell].sharedMesh = MeshOf(new Flap(suit, 1 + _random.Next(6)), false, false);
+                    _turn[cell].JumpTo(64f);
+                    _turn[cell].Target = 0f;
+                    Passed?.Invoke(still);
+                }
+            }
+
+            if (still == _turning.Length)
+            {
+                _isWaving = false;
+                WaveDone?.Invoke();
             }
         }
 
@@ -136,7 +298,7 @@ namespace HaltNine.Booth
             var axle = new Vector3(
                 FirstColumn + (column * ColumnStep) + (FlapWidth / 2f), FirstRow + (fromBelow * RowStep) + (FlapHeight / 2f), FlapFront + (FlapDepth / 2f));
             Transform flap = _flaps[cell].transform;
-            flap.localPosition = (axle * Shelf.Voxel) - new Vector3(0f, 0f, _raise[cell].Value);
+            flap.localPosition = (axle * Shelf.Voxel) - new Vector3(0f, 0f, _raise[cell].Value + _kick[cell].Value);
             flap.localRotation = Quaternion.Euler(Mathf.Clamp(_turn[cell].Value, -89f, 89f), 0f, 0f);
         }
 
@@ -215,5 +377,74 @@ namespace HaltNine.Booth
             Suit.Word => "sealing_wax_jade",
             _ => "straw",
         };
+
+        /// <summary>One cell on its way to a new flap.</summary>
+        private sealed class Turning
+        {
+            public Turning(float landing, float hanging, CellView final)
+            {
+                Landing = landing;
+                Hanging = hanging;
+                Final = final;
+            }
+
+            public float Landing { get; }
+
+            public float Hanging { get; }
+
+            public CellView Final { get; }
+
+            public float Seconds { get; set; }
+
+            public float NextFlap { get; set; }
+
+            public bool HasHung { get; set; }
+        }
+    }
+
+    /// <summary>Whether the next flap in a cell could finish a Quad, a Through Line, a Clean Sheet or a Crossing.</summary>
+    internal static class BigChance
+    {
+        /// <param name="suits">What lies on the Board so far. Null for cells that still turn.</param>
+        public static bool IsAt(int cell, IReadOnlyList<Suit?> suits)
+        {
+            int row = BoardGrid.RowOf(cell);
+            int column = cell % BoardGrid.Columns;
+            foreach (Suit suit in new[] { Suit.Paper, Suit.Goods, Suit.Body, Suit.Word, Suit.Coin })
+            {
+                int beside = 0;
+                for (int c = column - 1; c >= 0 && suits[BoardGrid.CellAt(row, c)] == suit; c--)
+                {
+                    beside++;
+                }
+
+                for (int c = column + 1; c < BoardGrid.Columns && suits[BoardGrid.CellAt(row, c)] == suit; c++)
+                {
+                    beside++;
+                }
+
+                if (beside >= 3 || CouldCross(cell, suit, suits))
+                {
+                    return true;
+                }
+            }
+
+            var others = Enumerable.Range(0, BoardGrid.Columns).Where(c => c != column).Select(c => suits[BoardGrid.CellAt(row, c)]).ToList();
+            return others.All(s => s != null && s != Suit.Soot) && others.Distinct().Count() == others.Count;
+        }
+
+        private static bool CouldCross(int cell, Suit suit, IReadOnlyList<Suit?> suits)
+        {
+            for (int middle = BoardGrid.CellAt(1, 1); middle <= BoardGrid.CellAt(1, BoardGrid.Columns - 2); middle++)
+            {
+                var plus = new[] { middle, middle - 1, middle + 1, middle - BoardGrid.Columns, middle + BoardGrid.Columns };
+                if (plus.Contains(cell) && plus.All(c => c == cell || suits[c] == suit))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

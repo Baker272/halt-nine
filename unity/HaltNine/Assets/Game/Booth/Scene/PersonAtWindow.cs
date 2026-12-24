@@ -13,20 +13,23 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class PersonAtWindow : MonoBehaviour
     {
-        private const float StepInFrom = -0.75f;
+        private const float StepInFrom = 0.7f;
 
         // Everyone stands so that their face is at the glass. Tall people still stand a little higher.
-        private const float ChinHeight = 0.17f;
+        private const float ChinHeight = 0.33f;
         private const float UsualChin = 1.83f;
         private const float HeightKept = 0.12f;
 
-        private readonly Spring _way = new Spring(0.55f, 0.95f, 0.001f);
+        private readonly Spring _way = new Spring(0.75f, 0.95f, 0.001f);
         private Shelf _shelf = null!;
         private RigView? _rig;
         private int _person;
         private float _middle;
         private float _floor;
         private bool _reduced;
+        private RigView? _leaver;
+        private Vector3 _leaverPlace;
+        private float _leaverSeconds;
 
         public static PersonAtWindow Create(Shelf shelf, Transform parent, Vector3 place)
         {
@@ -51,8 +54,7 @@ namespace HaltNine.Booth
                 _person = id;
                 if (_rig != null)
                 {
-                    _rig.gameObject.SetActive(false);
-                    Destroy(_rig.gameObject);
+                    LetGo(_rig, _middle, _floor);
                     _rig = null;
                 }
 
@@ -75,23 +77,46 @@ namespace HaltNine.Booth
         public void Finish()
         {
             _way.Finish();
+            if (_leaver != null)
+            {
+                Destroy(_leaver.gameObject);
+                _leaver = null;
+            }
+
             Pose(Time.time);
         }
 
-        /// <summary>True when the ray meets the head.</summary>
-        public bool IsFaceAt(Ray ray)
+        /// <summary>The last passenger walks off to the other side while the next one is still coming.</summary>
+        private void LetGo(RigView rig, float middle, float floor)
         {
-            if (_rig == null)
+            if (_leaver != null)
             {
-                return false;
+                Destroy(_leaver.gameObject);
             }
 
-            Bounds head = _rig.Joint("head").GetComponent<MeshRenderer>().bounds;
-            return head.IntersectRay(ray);
+            _leaver = rig;
+            _leaverPlace = new Vector3(middle + _way.Value, floor, 0.05f);
+            _leaverSeconds = 0f;
         }
+
+        /// <summary>The box around the head, or null when nobody is there.</summary>
+        public Bounds? Face => _rig == null ? (Bounds?)null : _rig.Joint("head").GetComponent<MeshRenderer>().bounds;
 
         private void Update()
         {
+            if (_leaver != null)
+            {
+                _leaverSeconds += Time.deltaTime;
+                float way = _leaverSeconds * _leaverSeconds * 0.7f;
+                _leaver.transform.localPosition = _leaverPlace + new Vector3(-way, _reduced ? 0f : Mathf.Abs(Mathf.Sin(way * 14f)) * 0.025f, 0f);
+                _leaver.Joint("head").TurnTo(new Vector3(0f, Mathf.Min(45f, _leaverSeconds * 120f), 0f));
+                if (way > 1.1f)
+                {
+                    Destroy(_leaver.gameObject);
+                    _leaver = null;
+                }
+            }
+
             if (_rig != null)
             {
                 _way.Tick(Time.deltaTime);

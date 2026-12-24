@@ -30,7 +30,7 @@ namespace HaltNine.Booth
             VisualElement card = Make.Box("sheet", "case").When(result.WasRight, "case-right").Holding(Make.Text(summary.Headline.ToString(), "case-title"));
             if (withReaction && result.Verdict is { } stamp)
             {
-                card.Add(Make.Text("\"" + desk.Words.Game.Reaction(desk.Now, result.PersonId, stamp) + "\"", "quote"));
+                card.Add(Make.Text(desk.Words.Ui("quote", ("line", desk.Words.Game.Reaction(desk.Now, result.PersonId, stamp))), "quote"));
             }
 
             foreach (CaseFinding finding in summary.Findings)
@@ -61,7 +61,7 @@ namespace HaltNine.Booth
 
         private static VisualElement Results(IDesk desk)
         {
-            VisualElement day = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(desk.Now.Phase), "sheet-title"));
+            VisualElement day = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(desk.Now.Phase), "sheet-title", "tab-title"));
             foreach (TextLine line in desk.Words.Game.DayEnd(desk.Now))
             {
                 day.Add(Make.Text(line.ToString(), "body"));

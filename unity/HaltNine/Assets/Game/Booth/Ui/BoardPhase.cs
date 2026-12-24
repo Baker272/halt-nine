@@ -110,7 +110,7 @@ namespace HaltNine.Booth
                 BoardStage.Flipping => desk.Words.Ui("flipping"),
                 _ => desk.Words.Ui("closed"),
             };
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Evidence), "sheet-title"), Make.Text(hint, "body"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Evidence), "sheet-title", "tab-title"), Make.Text(hint, "body"));
             VisualElement tray = Make.Box("row", "tray");
             for (int i = 0; i < evidence.Count; i++)
             {
@@ -148,7 +148,7 @@ namespace HaltNine.Booth
 
         private static VisualElement Rack(IDesk desk)
         {
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Rack), "sheet-title"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Rack), "sheet-title", "tab-title"));
             foreach (SealDefinition seal in desk.Now.Board.Rack)
             {
                 sheet.Add(SealCard(seal, null));
@@ -160,7 +160,7 @@ namespace HaltNine.Booth
         private static VisualElement Patterns(IDesk desk)
         {
             VisualElement sheet = Make.Box("sheet", "book").Holding(
-                Make.Text(desk.Words.Ui("page.patterns"), "sheet-title"), Make.Text(desk.Words.Game.About(GameWord.Score), "body"));
+                Make.Text(desk.Words.Ui("page.patterns"), "sheet-title", "tab-title"), Make.Text(desk.Words.Game.About(GameWord.Score), "body"));
             foreach (PatternKind kind in (PatternKind[])Enum.GetValues(typeof(PatternKind)))
             {
                 sheet.Add(Make.Box("pattern").Holding(

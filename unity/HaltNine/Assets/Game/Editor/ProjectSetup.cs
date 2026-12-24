@@ -8,6 +8,7 @@ using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace HaltNine.Editor
 {
@@ -83,6 +84,7 @@ namespace HaltNine.Editor
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 20f;
             look.Prepare(camera);
+            camera.GetUniversalAdditionalCameraData().dithering = true;
             holder.AddComponent<AudioListener>();
             return camera;
         }

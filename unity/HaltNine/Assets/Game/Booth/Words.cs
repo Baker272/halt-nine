@@ -37,14 +37,15 @@ namespace HaltNine.Booth
 
         public static string Number(long number) => number.ToString("#,0", CultureInfo.InvariantCulture);
 
-        /// <summary>The value of a fact, starting with a capital. Serial numbers come with the sum of their digits.</summary>
+        /// <summary>The value of a fact, starting with a capital.</summary>
         public string Value(Fact fact)
         {
-            string value = Capital(Game.ValueOf(fact));
-            return fact.Ref.Field == FactField.Serial
-                ? Ui("digits", ("number", value), ("sum", value.Where(char.IsDigit).Sum(c => c - '0')))
-                : value;
+            return Capital(Game.ValueOf(fact));
         }
+
+        /// <summary>The label of a number with the sum of its digits, because the rulebook asks for that sum.</summary>
+        public string Digits(string label, Fact fact) =>
+            Ui("digits", ("label", label), ("sum", Game.ValueOf(fact).Where(char.IsDigit).Sum(c => c - '0')));
 
         /// <summary>A fact in one short line, for the strip where facts are held against each other.</summary>
         public string Short(Fact fact) => Game.Detail(fact).ToString();

@@ -13,10 +13,13 @@ namespace HaltNine.Booth
         /// <summary>One box of a paper: a label and a value.</summary>
         public static VisualElement Field(IDesk desk, Fact fact)
         {
-            bool isWide = fact.Ref.Field == FactField.Name || fact.Ref.Field == FactField.Serial;
-            VisualElement field = Tappable(desk, fact, "field").When(isWide, "field-wide");
-            return field.Holding(
-                Make.Text(desk.Words.Game.NameOf(fact.Ref.Field), "field-label"), Make.Text(desk.Words.Value(fact), "field-value"));
+            string label = desk.Words.Game.NameOf(fact.Ref.Field);
+            if (fact.Ref.Field == FactField.Serial)
+            {
+                label = desk.Words.Digits(label, fact);
+            }
+
+            return Tappable(desk, fact, "field").Holding(Make.Text(label, "field-label"), Make.Text(desk.Words.Value(fact), "field-value"));
         }
 
         /// <summary>A sentence. With one fact in it the whole line can be tapped, with more each has its own place.</summary>
@@ -54,7 +57,7 @@ namespace HaltNine.Booth
                 grid.Add(Field(desk, fact));
             }
 
-            return Make.Box("sheet").Holding(Make.Text(title, "sheet-title"), grid);
+            return Make.Box("sheet").Holding(Make.Text(title, "sheet-title", "tab-title"), grid);
         }
 
         private static VisualElement Tappable(IDesk desk, Fact fact, string look) =>

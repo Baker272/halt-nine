@@ -42,7 +42,7 @@ namespace HaltNine.Booth
             string text = now.PassengersCalled == 0 ? "platform.all"
                 : left > 0 && !canCall ? "platform.no_pressure" : left == 0 ? "platform.zero" : left == 1 ? "platform.one" : "platform.many";
             content.Pages.Add(new Page("platform", desk.Words.Ui("page.platform"), () => Make.Box("sheet").Holding(
-                Make.Text(desk.Words.Ui("page.platform"), "sheet-title"), Make.Text(desk.Words.Ui(text, ("number", left)), "body"))));
+                Make.Text(desk.Words.Ui("page.platform"), "sheet-title", "tab-title"), Make.Text(desk.Words.Ui(text, ("number", left)), "body"))));
             if (canCall)
             {
                 content.Controls.Add(Make.Button(desk.Words.Ui(now.PassengersCalled == 0 ? "call.first" : "call.next"), () => desk.Do(new CallNextPassenger()), "main"));
@@ -88,7 +88,7 @@ namespace HaltNine.Booth
         {
             GameText text = desk.Words.Game;
             VisualElement sheet = Make.Box("sheet").Holding(
-                Make.Text(desk.Words.Ui("page.said"), "sheet-title"), Make.Text(text.Greeting(desk.Now, person.PersonId).ToString(), "quote"));
+                Make.Text(desk.Words.Ui("page.said"), "sheet-title", "tab-title"), Make.Text(text.Greeting(desk.Now, person.PersonId).ToString(), "quote"));
             foreach (TextLine line in text.Statement(desk.Now, person.PersonId, person.Statement))
             {
                 sheet.Add(FactViews.Sentence(desk, line, "speech"));
@@ -107,7 +107,7 @@ namespace HaltNine.Booth
 
         private static VisualElement Scale(IDesk desk, PassengerView person)
         {
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.scale"), "sheet-title"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.scale"), "sheet-title", "tab-title"));
             foreach (Fact fact in person.Facts.Where(f => f.Ref.Source == FactSource.Scale))
             {
                 sheet.Add(FactViews.Sentence(desk, desk.Words.Game.Detail(fact)));
@@ -118,7 +118,7 @@ namespace HaltNine.Booth
 
         private static VisualElement Bag(IDesk desk, BagView bag)
         {
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.bag"), "sheet-title"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.bag"), "sheet-title", "tab-title"));
             if (bag.Items.Count == 0)
             {
                 sheet.Add(Make.Text(desk.Words.Ui("bag.empty"), "body"));
@@ -140,7 +140,7 @@ namespace HaltNine.Booth
             VisualElement row = Make.Box("slices").Holding(
                 Make.Button(desk.Words.Ui("plate.all"), () => desk.Change(view => view.Slice = -1), "small-button").When(desk.View.Slice < 0, "armed"),
                 slider);
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.plate"), "sheet-title"), row);
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Ui("page.plate"), "sheet-title", "tab-title"), row);
             foreach (Fact shadow in plate.Shadows)
             {
                 sheet.Add(FactViews.Sentence(desk, desk.Words.Game.Detail(shadow)));
@@ -151,7 +151,7 @@ namespace HaltNine.Booth
 
         private static VisualElement Rulebook(IDesk desk)
         {
-            VisualElement sheet = Make.Box("sheet", "book").Holding(Make.Text(desk.Words.Ui("page.rules"), "sheet-title"));
+            VisualElement sheet = Make.Box("sheet", "book").Holding(Make.Text(desk.Words.Ui("page.rules"), "sheet-title", "tab-title"));
             IReadOnlyList<RulebookSection> sections = desk.Words.Game.Rulebook(desk.Now.Desk.Rulebook);
             for (int i = 0; i < sections.Count; i++)
             {
@@ -262,9 +262,7 @@ namespace HaltNine.Booth
         {
             DeskCosts costs = desk.Now.Desk.Costs;
             Words words = desk.Words;
-
-            // The Observation does not say how old a plate is, so after a cut a new one is always on offer.
-            bool plateIsNew = person.Plate == null || person.Bag.Cuts.Count > 0;
+            bool plateIsNew = person.Plate == null || person.Plate.AfterCuts != person.Bag.Cuts.Count;
             return Make.Box("row", "tools").Holding(
                 Tool(words.Ui("tool.weigh"), costs.Weigh, "tool_weigh", DeskTool.Scale, person.Weight == null, false, () => desk.Do(new Weigh())),
                 Tool(words.Ui("tool.open"), costs.OpenBag, "tool_open_bag", DeskTool.Bag, person.Bag.Opened == null, false, () => desk.Do(new OpenBag())),
@@ -307,7 +305,11 @@ namespace HaltNine.Booth
         {
             if (desk.View.Stamp == verdict)
             {
-                desk.Do(new Stamp(verdict));
+                if (desk.IsStampSteady)
+                {
+                    desk.Do(new Stamp(verdict));
+                }
+
                 return;
             }
 

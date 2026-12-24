@@ -50,11 +50,12 @@
 
 /* Layouts */
 .stage { flex-grow: 1; min-height: 120px; }
+.top, .bottom { flex-shrink: 0; }
 .case-panel { background-color: var(--night-soft); }
 .bottom { background-color: var(--night-soft); padding-bottom: 6px; }
 .dock { background-color: var(--night-soft); flex-grow: 1; flex-basis: 0; }
 
-.layout-cover .case-panel { height: 33%; }
+.layout-cover .case-panel { height: 34%; min-height: 326px; }
 .layout-inner > .frame { flex-direction: row; }
 .layout-inner .half { flex-grow: 1; flex-basis: 0; }
 .layout-inner .right { padding-left: 22px; background-color: var(--night); }
@@ -83,19 +84,24 @@
 .counter-value { font-size: var(--text-title); -unity-font-style: bold; }
 
 /* Tabs and pages */
-.tabs { flex-direction: row; flex-wrap: wrap; padding: 4px 4px 0 4px; }
+.tabs { flex-direction: row; padding: 4px 4px 0 4px; flex-shrink: 0; }
+.tabs-sliding { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.tabs-sliding > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-direction: row; flex-grow: 1; }
+.layout-cover .tab-title { display: none; }
 .tab {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 48px;
     min-width: 48px;
     flex-grow: 1;
-    padding: 0 8px;
+    flex-shrink: 0;
+    padding: 0 12px;
     margin: 0 2px 3px 2px;
     border-radius: 6px;
     background-color: var(--wood-dark);
 }
+.tab-fixed { flex-grow: 0; border-width: 1px; border-color: var(--brass); }
 .tab-open { background-color: var(--paper); }
 .tab-text { font-size: var(--text-small); color: var(--paper-worn); }
 .tab-open > .tab-text { color: var(--ink); -unity-font-style: bold; }
@@ -107,7 +113,7 @@
     background-color: var(--paper);
     color: var(--ink);
     border-radius: 5px;
-    padding: 10px 12px 12px 12px;
+    padding: 8px 12px;
     margin-bottom: 8px;
 }
 .sheet-title { font-size: var(--text-title); -unity-font-style: bold; margin-bottom: 4px; color: var(--ink); }
@@ -120,13 +126,12 @@
 .field {
     width: 50%;
     min-height: 48px;
-    padding: 5px 8px;
+    padding: 2px 8px;
     border-radius: 5px;
     border-width: 2px;
     border-color: rgba(0, 0, 0, 0);
     justify-content: center;
 }
-.field-wide { width: 100%; }
 .field-label { font-size: var(--text-small); color: var(--ink-soft); }
 .field-value { font-size: var(--text-value); color: var(--ink); }
 .sentence {
@@ -309,6 +314,12 @@
 .step-flap > .step-name { -unity-font-style: normal; padding-left: 12px; }
 .step-total { width: 34%; font-size: var(--text-small); -unity-text-align: middle-right; }
 
+/* The count-up over the booth */
+.count { position: absolute; top: 70px; left: 0; right: 0; align-items: center; opacity: 0; transition-duration: 0.12s; }
+.count-on { opacity: 1; }
+.count-line { font-size: var(--text-value); color: var(--paper); background-color: var(--night-soft); padding: 4px 12px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.count-total { font-size: 34px; -unity-font-style: bold; color: var(--lamp); background-color: var(--night-soft); padding: 2px 18px 6px 18px; border-radius: 8px; }
+
 /* Short messages */
 .toast {
     position: absolute;
@@ -326,3 +337,19 @@
 }
 .toast-on { opacity: 1; }
 .screen > .toast { padding: 12px 16px; }
+
+/* The only thing on the screen when a run cannot be opened */
+.notice { flex-grow: 1; align-items: center; justify-content: center; padding: 32px; background-color: var(--night); }
+
+/* Big text needs more rows instead of narrower words */
+.text-160 .field, .text-200 .field { width: 100%; }
+.text-160 .tools, .text-200 .tools, .text-160 .stamps, .text-200 .stamps { flex-wrap: wrap; }
+.text-160 .tool, .text-200 .tool { flex-basis: 46%; }
+.text-160 .stamp, .text-200 .stamp { flex-basis: 30%; flex-direction: row; min-height: 50px; }
+.text-160 .stamp-sign, .text-200 .stamp-sign { margin-right: 4px; width: 20px; height: 20px; }
+.text-160 .tell, .text-200 .tell { flex-direction: column; }
+.text-160 .tell > .grow, .text-200 .tell > .grow { flex-basis: auto; }
+.text-160 .cost, .text-200 .cost { border-radius: 12px; min-width: 28px; }
+.text-160.layout-cover .case-panel, .text-200.layout-cover .case-panel { min-height: 250px; height: 30%; }
+.text-160 .step-name, .text-200 .step-name { width: 58%; }
+.text-160 .step-total, .text-200 .step-total { width: 42%; }
