@@ -22,7 +22,7 @@ namespace Halt.Bots.Solver
             (FactField.StayDays, TellKind.WrongStay),
             (FactField.BoardedAt, TellKind.WrongOrigin),
             (FactField.Purpose, TellKind.WrongPurpose),
-            (FactField.Destination, TellKind.PapersDisagree),
+            (FactField.Destination, TellKind.WrongDestination),
         };
 
         private static readonly FactField[] Looks = { FactField.Hat, FactField.Scar, FactField.Height };

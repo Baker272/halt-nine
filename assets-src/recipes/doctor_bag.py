@@ -8,9 +8,9 @@ WIDTH, HEIGHT, DEPTH = 76, 60, 36
 TOP = 46
 
 SPACES = (
-    ("main", "items", (12, 10, 6), (64, 38, 31)),
+    ("main", "items", (12, 10, 6), (64, 38, 30)),
     ("false_bottom", "hiding", (8, 4, 4), (68, 10, 31)),
-    ("back_wall", "hiding", (12, 10, 31), (64, 32, 33)),
+    ("back_wall", "hiding", (12, 10, 30), (64, 32, 33)),
     ("front_pocket", "hiding", (20, 10, 3), (56, 32, 6)),
 )
 

@@ -31,6 +31,7 @@ namespace Halt.Core.Desk.Cases
         WrongLandmark = 41,
         WrongOrigin = 42,
         WrongPurpose = 43,
+        WrongDestination = 44,
     }
 
     /// <summary>
@@ -39,13 +40,13 @@ namespace Halt.Core.Desk.Cases
     /// </summary>
     public sealed class Tell
     {
-        internal const int SmallestStoredSize = (3 * sizeof(byte)) + Fact.SmallestStoredSize + sizeof(int) + sizeof(byte);
+        internal const int SmallestStoredSize = (2 * sizeof(byte)) + (2 * Fact.SmallestStoredSize) + sizeof(int) + (2 * sizeof(byte));
 
-        internal Tell(TellKind kind, Suit suit, Verdict demands, Fact fact, IReadOnlyList<Fact> against, bool enoughAlone, bool found = false)
+        internal Tell(TellKind kind, Suit suit, Fact rule, Fact fact, IReadOnlyList<Fact> against, bool enoughAlone, bool found = false)
         {
             Kind = kind;
             Suit = suit;
-            Demands = demands;
+            Rule = rule;
             Fact = fact;
             Against = against;
             EnoughAlone = enoughAlone;
@@ -56,8 +57,11 @@ namespace Halt.Core.Desk.Cases
 
         public Suit Suit { get; }
 
+        /// <summary>The rulebook line that says which stamp this calls for.</summary>
+        public Fact Rule { get; }
+
         /// <summary>The stamp this alone would call for. The strictest one in a case is the right one.</summary>
-        public Verdict Demands { get; }
+        public Verdict Demands => (Verdict)Rule.Value.Number;
 
         /// <summary>The fact that is wrong.</summary>
         public Fact Fact { get; }
@@ -83,13 +87,13 @@ namespace Halt.Core.Desk.Cases
                 (second.Value.Equals(Fact.Ref) && FactList.Find(Against, first) != null);
         }
 
-        internal Tell AsFound(bool found) => new Tell(Kind, Suit, Demands, Fact, Against, EnoughAlone, found);
+        internal Tell AsFound(bool found) => new Tell(Kind, Suit, Rule, Fact, Against, EnoughAlone, found);
 
         internal void Write(StateWriter writer)
         {
             writer.WriteByte((byte)Kind);
             writer.WriteByte((byte)Suit);
-            writer.WriteByte((byte)Demands);
+            Rule.Write(writer);
             Fact.Write(writer);
             FactList.Write(writer, Against);
             writer.WriteBool(EnoughAlone);
@@ -99,7 +103,7 @@ namespace Halt.Core.Desk.Cases
         internal static Tell Read(StateReader reader) => new Tell(
             (TellKind)reader.ReadByte(),
             (Suit)reader.ReadByte(),
-            (Verdict)reader.ReadByte(),
+            Fact.Read(reader),
             Fact.Read(reader),
             FactList.Read(reader),
             reader.ReadBool(),

@@ -59,7 +59,7 @@ def windup():
        use="PASS lands: brass on wood, clean and sure.",
        looks="One hard line, a wooden foot, and two clear brass lines that ring for 0.25 s.")
 def stamp_pass():
-    brass = strike([(note("A5"), 1, 0.12), (note("D6"), 0.6, 0.09), (note("A5") * 2.76, 0.3, 0.04)], 0.45, 0.6)
+    brass = strike([(note("G5"), 1, 0.12), (note("C6"), 0.6, 0.09), (note("G5") * 2.76, 0.3, 0.04)], 0.45, 0.6)
     return booth(firm(place(0.5, (0, thud(0.4, 1.1)), (0, 0.5 * knock(BRASS, 0.2, 0.4)), (0.002, 0.30 * level(brass)))), 0.25)
 
 
@@ -85,21 +85,21 @@ def stamp_detain():
        use="SETTLE lands: soft, round and warm, like a door closing on a lit room.",
        looks="A soft edged low hit, then three faint level lines of a chime rod that glow for 0.7 s.")
 def stamp_settle():
-    glow = strike([(note("D4"), 1, 0.35), (note("A4"), 0.7, 0.3), (note("D5"), 0.6, 0.26), (note("F#5"), 0.45, 0.22)], 0.9, 3)
-    return booth(place(1.0, (0, 0.7 * thud(0.4, 3.0)), (0.004, 0.75 * level(glow)), (0.0, 0.25 * knock(COUNTER, 0.2, 1.2))), 0.3)
+    glow = strike([(note("C4"), 0.7, 0.35), (note("G4"), 1, 0.3), (note("C5"), 0.8, 0.26), (note("E5"), 0.5, 0.22)], 0.9, 3)
+    return booth(place(1.0, (0, 0.6 * thud(0.3, 2.4)), (0.004, 0.9 * level(glow)), (0.0, 0.25 * knock(COUNTER, 0.2, 1.2))), 0.3)
 
 
 @sound("stamp.seal", loud=-19.5, vary=10,
-       use="SEAL lands: the shutter rattles down and the counter shakes. Follow it with room.bell.",
-       looks="The deepest hit of the five, then a rattle of slats that speeds up and ends in a second blow at 0.65 s.")
+       use="SEAL lands: the wooden shutter rolls down and closes. Follow it with room.bell.",
+       looks="The deepest hit of the five, then a rattle of wooden slats that speeds up and ends in a second blow at 0.65 s.")
 def stamp_seal():
-    deep = body("shutter", 68, 14, 0.5, (8, 0.03), tilt=0.7)
+    deep = body("shutter", 92, 14, 0.5, (16, 0.04), tilt=0.8)
     slats, now = [], 0.12
     for i in range(14):
-        slats.append((now, (0.20 + 0.018 * i) * knock(IRON, 0.1, 0.5) * (0.7 + 0.3 * chance(f"slat {i}").random_sample())))
+        slats.append((now, (0.20 + 0.018 * i) * knock(COUNTER, 0.1, 0.8) * (0.7 + 0.3 * chance(f"slat {i}").random_sample())))
         now += 0.056 - 0.0026 * i
     return booth(firm(place(1.6, (0, thud(0.4, 2.0)), (0, 0.7 * knock(deep, 0.6, 3)), *slats,
-                       (now, knock(deep, 0.8, 2.0)), (now, 0.7 * knock(IRON, 0.6, 0.8)))), 0.3)
+                       (now, knock(deep, 0.8, 2.0)), (now, 0.25 * knock(IRON, 0.4, 1.2)))), 0.3)
 
 
 @sound("stamp.ink", files=2, loud=-37, vary=60,
@@ -144,9 +144,9 @@ def paper_stack(take):
 
 @sound("thread.link", loud=-31, vary=40,
        use="A thread is pulled tight between two facts.",
-       looks="A short scratch, then a plucked string: a ladder of even lines on 294 Hz that fades in 0.4 s.")
+       looks="A short scratch, then a plucked string: a ladder of even lines on 392 Hz that fades in 0.4 s.")
 def thread_link():
-    hertz = note("D4")
+    hertz = note("G4")
     t = clock(0.6)
     pluck = sum(np.sin(np.pi * k * 0.21) / k * np.exp(-t * (6 + 2.5 * k)) * np.sin(2 * np.pi * hertz * k * t * (1 + 0.0004 * k * k))
                 for k in range(1, 14))
@@ -182,29 +182,28 @@ def set_heavy(take):
     source = chance(f"rattle {take}")
     rattle = [(0.05 + 0.33 * source.random_sample(), 0.10 * source.random_sample() * knock(IRON, 0.08, 0.5)) for _ in range(7)]
     leather = creak(f"heavy {take}", 0.45, [(0, 90), (0.45, 45)], body("hide", 380, 8, 0.6, (90, 0.04)), [(0, 0.3), (0.12, 1), (0.45, 0)])
-    return booth(firm(place(0.8, (0, 0.7 * knock(deep, 0.6, 4.0)), (0, 0.9 * thud(0.4, 1.2)), (0, 0.5 * knock(HIDE, 0.2, 1.2)), (0.06, 0.14 * leather),
+    return booth(firm(place(0.8, (0, 0.7 * knock(deep, 0.6, 4.0)), (0, 0.9 * thud(0.4, 1.2)), (0, 0.5 * knock(HIDE, 0.2, 1.2)), (0.06, 0.05 * leather),
                        (0.10 + 0.015 * take, 0.35 * thud(0.3, 2.5)), *rattle)), 0.25)
 
 
 @sound("bag.open", loud=-27, vary=40,
        use="The front of the bag swings open and comes to rest on the counter.",
-       looks="A creak that slows down for 0.45 s with a rustle over it, a soft hit at 0.5 s and one small bounce.")
+       looks="A small brass tick, a rustle of cloth and leather for 0.45 s, a soft hit at 0.5 s and one small bounce.")
 def bag_open():
     hinge = creak("hinge", 0.5, [(0, 130), (0.5, 55)], body("hide", 520, 8, 0.55, (70, 0.03)), [(0, 0.4), (0.2, 1), (0.48, 0)])
     cloth = rub("lining", 0.5, 1800, [(0, 0.3), (0.3, 1), (0.5, 0)], 400, 4500)
-    return booth(place(1.0, (0, 0.35 * hinge), (0, 0.28 * cloth), (0.5, thud(0.35, 2.4)), (0.63, 0.3 * thud(0.3, 1.8))), 0.22)
+    return booth(place(1.0, (0, 0.06 * hinge), (0, 0.4 * cloth), (0, 0.3 * knock(BRASS, 0.12, 0.8)), (0.5, thud(0.35, 2.4)), (0.63, 0.3 * thud(0.3, 1.8))), 0.22)
 
 
 # Scale
 
 @sound("scale.sink", loud=-29, vary=30,
        use="The plate of the scale goes down under a weight.",
-       looks="A soft touch, then a sliding groan that falls over 0.5 s with spring lines around 300 Hz.")
+       looks="A soft touch, then the lines of a spring between 200 and 900 Hz that fade in 0.4 s.")
 def scale_sink():
-    t = clock(0.7)
-    coil = ring_out([(212, 1, 0.3), (318, 0.8, 0.24), (547, 0.5, 0.15), (905, 0.3, 0.09)], 0.7) * (1 + 0.5 * np.sin(2 * np.pi * 9 * t))
+    coil = ring_out([(212, 1, 0.3), (318, 0.8, 0.24), (547, 0.5, 0.15), (905, 0.3, 0.09)], 0.7)
     slide = creak("rack", 0.5, [(0, 170), (0.5, 60)], IRON[:8], [(0, 0.3), (0.1, 1), (0.5, 0)])
-    return booth(place(0.8, (0, 0.6 * thud(0.3, 2.5)), (0.01, 0.4 * level(fade(coil, start=0.01, end=0.25))), (0.02, 0.28 * slide)), 0.22)
+    return booth(place(0.8, (0, 0.6 * thud(0.3, 2.5)), (0.01, 0.4 * level(fade(coil, start=0.01, end=0.25))), (0.02, 0.05 * slide)), 0.22)
 
 
 @sound("scale.settle", loud=-32, vary=30,
@@ -221,7 +220,7 @@ def scale_settle():
 
 # X-ray plate and pry bar
 
-@sound("plate.slide", loud=-29, vary=30,
+@sound("plate.slide", loud=-33, vary=30,
        use="The X-ray plate slides under the bag on its rails.",
        looks="A steady metal hiss for 0.6 s with small regular ticks of rollers.")
 def plate_slide():
@@ -237,14 +236,14 @@ def plate_clunk():
     return booth(firm(place(0.6, (0, 0.5 * knock(IRON, 0.2, 0.7)), (0.03, knock(IRON, 0.45, 1.1)), (0.03, thud(0.4, 1.8)))), 0.25)
 
 
-@sound("plate.hum", loud=-36, vary=0, loop=True, rate=16000,
+@sound("plate.hum", loud=-42, vary=0, loop=True, rate=16000,
        use="Loops while the plate is lit. Bring it up slowly.",
-       looks="Level lines 100 Hz apart that swell slowly together. Same at the end as at the start.")
+       looks="Level lines 100 Hz apart that barely move. Same at the end as at the start.")
 def plate_hum():
     t = clock(2.0)
     out = np.zeros(len(t))
     for k, loud in enumerate((0.8, 1.0, 0.55, 0.7, 0.3, 0.35, 0.16, 0.2, 0.08, 0.1), start=1):
-        out += loud * np.sin(2 * np.pi * 100 * k * t + k * k) * (1 + 0.22 * np.sin(2 * np.pi * (0.5 + 0.5 * (k % 3)) * t + k))
+        out += loud * np.sin(2 * np.pi * 100 * k * t + k * k) * (1 + 0.06 * np.sin(2 * np.pi * (0.5 + 0.5 * (k % 3)) * t + k))
     return level(out) + 0.05 * level(band(noise("coil", 2.0), 900, 3500, ring=True))
 
 
@@ -257,5 +256,5 @@ def pry(take):
     strain = creak(f"pry {take}", long, [(0, 120), (long, 38)], panel, [(0, 0.35), (long * 0.9, 1), (long, 0.6)])
     splinters = convolve(specks(f"splinters {take}", 0.3, 420, points(0.3, (0, 1), (0.3, 0)), 2), ring_out(panel, 0.05))[: samples(0.3)]
     crack = band(noise(f"crack {take}", 0.06), 700, 8000) * dying(0.06, 0.007)
-    return booth(firm(place(long + 0.5, (0, 0.2 * knock(panel, 0.1, 0.6)), (0, 0.4 * strain), (long, knock(panel, 0.3, 0.4)), (long, 0.8 * level(fade(crack, start=0.0004))),
+    return booth(firm(place(long + 0.5, (0, 0.2 * knock(panel, 0.1, 0.6)), (0, 0.18 * strain), (long, knock(panel, 0.3, 0.4)), (long, 0.8 * level(fade(crack, start=0.0004))),
                        (long, 0.6 * thud(0.3, 1.2)), (long + 0.02, 0.4 * level(fade(splinters, end=0.1))))), 0.22)

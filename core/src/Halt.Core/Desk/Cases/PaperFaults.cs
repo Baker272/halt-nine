@@ -7,10 +7,9 @@ using Halt.Core.World;
 
 namespace Halt.Core.Desk.Cases
 {
-    /// <summary>Spoils the papers of someone in two ways that have nothing to do with each other.</summary>
+    /// <summary>Spoils the papers of someone in ways that have nothing to do with each other.</summary>
     internal static class PaperFaults
     {
-        private const int FaultsPerCase = 2;
         private const int LongestExpired = 400;
         private const int OldestSpoiled = 1200;
         private const int LongestStayError = 9;
@@ -22,14 +21,20 @@ namespace Halt.Core.Desk.Cases
             TellKind.PapersDisagree, TellKind.NameSpelledTwoWays, TellKind.MissingDocument,
         };
 
-        public static void Plant(CaseDraft draft, int today, bool needsSlip, RandomStream random, GameRules rules)
+        public static void Plant(CaseDraft draft, int count, int today, bool needsSlip, RandomStream random, GameRules rules)
         {
             WorldDefinition world = rules.World;
             Region region = RegionOf(draft, world);
             var spoiled = new HashSet<DocumentKind> { DocumentKind.Passport };
             var chosen = new List<TellKind>(InPlantingOrder);
             random.Shuffle(chosen);
-            chosen.RemoveRange(FaultsPerCase, chosen.Count - FaultsPerCase);
+            chosen.RemoveRange(count, chosen.Count - count);
+            if (!needsSlip && chosen.Contains(TellKind.PapersDisagree) && chosen.Contains(TellKind.NameSpelledTwoWays))
+            {
+                // Between them these two can use up every paper that could be missing.
+                chosen.Remove(TellKind.MissingDocument);
+            }
+
             foreach (TellKind fault in InPlantingOrder)
             {
                 if (chosen.Contains(fault))

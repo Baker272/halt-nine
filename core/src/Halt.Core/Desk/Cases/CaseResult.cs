@@ -51,6 +51,26 @@ namespace Halt.Core.Desk.Cases
         /// <summary>Everything that was wrong, found or missed. Empty for clean people.</summary>
         public IReadOnlyList<Tell> Tells { get; }
 
+        /// <summary>
+        /// The tell that made <see cref="RightVerdict"/> right. Show its goods and its rule after a
+        /// wrong stamp, so that everyone can see why. Null for clean people.
+        /// </summary>
+        public Tell? Decisive
+        {
+            get
+            {
+                foreach (Tell tell in Tells)
+                {
+                    if (tell.Demands == RightVerdict)
+                    {
+                        return tell;
+                    }
+                }
+
+                return null;
+            }
+        }
+
         internal void Write(StateWriter writer)
         {
             writer.WriteInt(PersonId);

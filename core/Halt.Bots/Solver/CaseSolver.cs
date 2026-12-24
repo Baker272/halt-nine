@@ -136,9 +136,13 @@ namespace Halt.Bots.Solver
             }
         }
 
-        /// <summary>The findings that call for the strictest stamp first, and never two about the same fact.</summary>
+        /// <summary>
+        /// What was found with tools comes first, so that the Pressure spent on it pays off in Goods
+        /// Evidence. Then the strictest stamp, and never two about the same fact.
+        /// </summary>
         private static List<Finding> ChooseCitations(IReadOnlyList<Finding> findings) => findings
-            .OrderByDescending(f => f.CallsFor)
+            .OrderByDescending(f => f.Cost > 0)
+            .ThenByDescending(f => f.CallsFor)
             .GroupBy(f => f.Wrong)
             .Select(g => g.First())
             .Take(MostCitations)

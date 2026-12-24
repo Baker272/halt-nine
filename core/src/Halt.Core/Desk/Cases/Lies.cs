@@ -7,25 +7,32 @@ using Halt.Core.World;
 
 namespace Halt.Core.Desk.Cases
 {
-    /// <summary>Gives someone good papers and a story that does not fit them, at least twice.</summary>
+    /// <summary>Gives someone good papers and a story that does not fit them.</summary>
     internal static class Lies
     {
-        private const int LiesPerCase = 2;
         private const int LongestStayError = 9;
         private const int LongestHeightError = 12;
 
-        public static void Plant(CaseDraft draft, RandomStream random, GameRules rules)
+        // Only one of these is not about words, so two lies can always be caught by listening. The town
+        // comes before its landmark, because whoever names another town also names a sight in it.
+        private static readonly TellKind[] InPlantingOrder =
         {
-            // Only one of these is not about words, so every liar can be caught by listening.
-            var kinds = new List<TellKind>
+            TellKind.PhotoMismatch, TellKind.WrongStay, TellKind.WrongDestination, TellKind.WrongLandmark, TellKind.WrongOrigin,
+            TellKind.WrongPurpose,
+        };
+
+        public static void Plant(CaseDraft draft, int count, RandomStream random, GameRules rules)
+        {
+            var chosen = new List<TellKind>(InPlantingOrder);
+            random.Shuffle(chosen);
+            chosen.RemoveRange(count, chosen.Count - count);
+            foreach (TellKind lie in InPlantingOrder)
             {
-                TellKind.PhotoMismatch, TellKind.WrongStay, TellKind.WrongLandmark, TellKind.WrongOrigin, TellKind.WrongPurpose,
-            };
-            random.Shuffle(kinds);
-            for (int i = 0; i < LiesPerCase; i++)
-            {
-                draft.Planted.Add(kinds[i]);
-                PlantOne(kinds[i], draft, random, rules);
+                if (chosen.Contains(lie))
+                {
+                    draft.Planted.Add(lie);
+                    PlantOne(lie, draft, random, rules);
+                }
             }
         }
 
@@ -41,6 +48,12 @@ namespace Halt.Core.Desk.Cases
                 case TellKind.WrongStay:
                     int days = draft.Statement[FactField.StayDays].Number + random.Range(2, LongestStayError + 1);
                     draft.Statement[FactField.StayDays] = FactValue.Of(FactKind.Days, days);
+                    break;
+                case TellKind.WrongDestination:
+                    Place real = stops.Find(s => s.Term.Id == draft.Statement[FactField.Destination].Text)!;
+                    Place claimed = PaperFaults.PickOther(stops, real, random);
+                    draft.Statement[FactField.Destination] = FactValue.Of(FactKind.Place, claimed.Term.Id);
+                    draft.Statement[FactField.Landmark] = FactValue.Of(FactKind.Landmark, claimed.Landmark.Id);
                     break;
                 case TellKind.WrongLandmark:
                     Place town = stops.Find(s => s.Term.Id == draft.Statement[FactField.Destination].Text)!;

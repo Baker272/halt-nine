@@ -10,6 +10,7 @@ import numpy as np
 from . import measure, synth
 from .registry import SOUNDS
 
+PIERCING = (2600, -6)      # Highs above this pitch are taken down this much: old wood and brass, not glass.
 PEAK = 10 ** (-3 / 20)      # The loudest file of every sound peaks at 3 dB below full scale.
 QUIET = 10 ** (-60 / 20)    # What is left of a tail below this is cut off.
 
@@ -22,14 +23,19 @@ def make(id):
         takes = [take * 10 ** (-measure.loudness(take) / 20) for take in takes]
     top = max(np.max(np.abs(take)) for take in takes)
     takes = [take * (PEAK / top) for take in takes]
-    loudest = max(measure.loudness(take) for take in takes)
-    volume = int(round(100 * 10 ** ((sound.loud - loudest) / 20)))
+    # Loudness is measured over 400 ms, and a short hit can be a painful spike before it counts as
+    # loud there. So its sharpest moments have a ceiling of their own.
+    gain = min(sound.loud - max(measure.loudness(take) for take in takes),
+               measure.MOST_BURST - max(measure.burst(take) for take in takes),
+               measure.MOST_PEAK - measure.decibels(PEAK))
+    volume = int(100 * 10 ** (gain / 20) + 0.5)
     return takes, volume
 
 
 def _finish(sound, take):
     if sound.loop:
         take = synth.highpass(take - np.mean(take), 25, ring=True)
+        take = synth.shelf(take, *PIERCING, ring=True)
         if sound.together:
             return take
         # Start where the wave crosses zero on its way up, near the quietest moment, so that
@@ -37,7 +43,7 @@ def _finish(sound, take):
         level = np.convolve(np.concatenate([take[-240:], take, take[:240]]) ** 2, np.ones(481) / 481, "valid")
         rising = np.nonzero((np.roll(take, 1) < 0) & (take >= 0))[0]
         return np.roll(take, -int(rising[np.argmin(level[rising])]))
-    take = synth.highpass(take, 25)
+    take = synth.cushion(synth.shelf(synth.highpass(take, 25), *PIERCING))
     kept = np.nonzero(np.abs(take) > QUIET * np.max(np.abs(take)))[0][-1] + 1
     block = synth.samples(0.01)
     take = take[: (kept // block + 1) * block]

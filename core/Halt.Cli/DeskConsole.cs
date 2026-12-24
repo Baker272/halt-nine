@@ -238,7 +238,8 @@ namespace Halt.Cli
             (result.WasRight ? "right" : "wrong, " + result.RightVerdict + " was right") + ". Earned: " +
             (result.Flaps.Count == 0 ? "nothing" : string.Join(", ", result.Flaps)) + "." +
             string.Concat(result.Tells.GroupBy(t => t.Kind).Select(g => g.FirstOrDefault(t => t.WasFound) ?? g.First()).Select(t => "\n    " + (t.WasFound ? "Found: " : "Missed: ") + Words(t.Kind.ToString()) + ". " +
-                Describe(t.Fact) + (t.Against.Count == 0 ? "" : " against " + Describe(t.Against[0]))));
+                Describe(t.Fact) + (t.Against.Count == 0 ? "" : " against " + Describe(t.Against[0])))) +
+            (result.WasRight || result.Decisive == null ? "" : "\n    The rulebook says: " + DescribeLine(result.Decisive.Rule) + " (r" + result.Decisive.Rule.Ref.Index + ").");
 
         private string Describe(Fact fact) =>
             (fact.Ref.Source == FactSource.Scale && fact.Ref.Index == 1 ? "Expected " + Lower(Words(fact.Ref.Field.ToString())) : Words(fact.Ref.Field.ToString())) +
