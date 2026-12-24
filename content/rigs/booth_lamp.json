@@ -1,0 +1,7 @@
+{
+  "id": "rig.booth_lamp",
+  "parts": [
+    {"name": "base", "model": "model.booth_lamp"},
+    {"name": "shade", "model": "model.booth_lamp_shade", "parent": "base", "joint": [2, 60, 11], "pivot": [16, 18, 16], "turns": {"x": [-20, 20], "z": [-20, 20]}}
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "rig.booth_lever",
+  "parts": [
+    {"name": "base", "model": "model.booth_lever"},
+    {"name": "arm", "model": "model.booth_lever_arm", "parent": "base", "joint": [14, 10, 24], "pivot": [6, 0, 19], "turns": {"x": [-25, 25]}}
+  ]
+}

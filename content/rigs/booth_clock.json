@@ -1,0 +1,8 @@
+{
+  "id": "rig.booth_clock",
+  "parts": [
+    {"name": "base", "model": "model.booth_clock"},
+    {"name": "hour", "model": "model.booth_clock_hour", "parent": "base", "joint": [24, 32, 1], "pivot": [9, 1, 0], "turns": {"z": [-360, 360]}},
+    {"name": "minute", "model": "model.booth_clock_minute", "parent": "base", "joint": [24, 32, 1], "pivot": [1, 1, 0], "turns": {"z": [-360, 360]}}
+  ]
+}

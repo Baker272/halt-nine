@@ -41,6 +41,8 @@
     {"id": 39, "key": "songsheet_cloth", "dark": "#4A3550", "middle": "#8A6A96", "light": "#BC9DC6", "smoothness": 35, "metallic": 0, "glow": 0, "density": 38, "ultraviolet": 55, "hardness": 25, "sound": "paper", "contraband": "b"},
     {"id": 40, "key": "moth_scale", "dark": "#6F6A55", "middle": "#CFC7A0", "light": "#F4EFD0", "smoothness": 30, "metallic": 0, "glow": 25, "density": 22, "ultraviolet": 180, "hardness": 4, "sound": "cloth", "contraband": "b"},
     {"id": 41, "key": "blank_stock", "dark": "#B8AE93", "middle": "#EDE3C4", "light": "#FBF5DE", "smoothness": 20, "metallic": 0, "glow": 0, "density": 34, "ultraviolet": 40, "hardness": 10, "sound": "paper", "contraband": "b"},
-    {"id": 42, "key": "skin_umber", "dark": "#5E3A28", "middle": "#96603F", "light": "#C08A66", "smoothness": 60, "metallic": 0, "glow": 0, "density": 44, "ultraviolet": 14, "hardness": 20, "sound": "cloth", "contraband": "none"}
+    {"id": 42, "key": "skin_umber", "dark": "#5E3A28", "middle": "#96603F", "light": "#C08A66", "smoothness": 60, "metallic": 0, "glow": 0, "density": 44, "ultraviolet": 14, "hardness": 20, "sound": "cloth", "contraband": "none"},
+    {"id": 43, "key": "skin_sand", "dark": "#8A5F46", "middle": "#D09A76", "light": "#EBC3A2", "smoothness": 60, "metallic": 0, "glow": 0, "density": 44, "ultraviolet": 14, "hardness": 20, "sound": "cloth", "contraband": "none"},
+    {"id": 44, "key": "skin_deep", "dark": "#33201A", "middle": "#5E3B2C", "light": "#8A5C46", "smoothness": 60, "metallic": 0, "glow": 0, "density": 44, "ultraviolet": 14, "hardness": 20, "sound": "cloth", "contraband": "none"}
   ]
 }
