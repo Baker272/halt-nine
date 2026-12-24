@@ -379,7 +379,11 @@
 .text-160 .action, .text-200 .action { flex-basis: 100%; }
 .text-160 .thread > .row > .small, .text-200 .thread > .row > .small { flex-basis: 100%; }
 .text-160 .claims, .text-200 .claims { padding: 0 0 6px 0; }
-.text-160.layout-cover .case-panel, .text-200.layout-cover .case-panel { min-height: 220px; height: 30%; }
+/* The papers are what is read, so they take most of the room, and a value stands beside its label where it fits. */
+.text-160.layout-cover .case-panel, .text-200.layout-cover .case-panel { min-height: 220px; height: auto; flex-grow: 2.6; flex-basis: 0; }
+.text-160.layout-cover .stage, .text-200.layout-cover .stage { flex-basis: 0; }
+.text-160.layout-inner .case-panel, .text-200.layout-inner .case-panel { flex-grow: 1.7; }
+.text-160 .field, .text-200 .field { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .text-160 .step-name, .text-200 .step-name { width: 58%; }
 .text-160 .step-total, .text-200 .step-total { width: 42%; }
 .text-160 .suit, .text-200 .suit { flex-basis: 30%; }
