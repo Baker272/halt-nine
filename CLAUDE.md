@@ -20,7 +20,8 @@ Cut anything that serves none of them.
 - The Fairness Contract (Master 5.5) is enforced by the solver test. An unsolvable case is a build failure.
 - X-ray, weighing and cutting read the real voxel data. There is no separate "contraband found" flag.
 - Players choose the suit when they file Evidence.
-- Content is JSON in `/content`. Assets are Python recipes in `/assets-src`.
+- Content is JSON in `/content`.
+- Everything the rules read (bags, goods, papers, people, whatever can be weighed, X-rayed or cut) is a Python recipe in `/assets-src`. What only the eye or ear gets, such as effects, shaders, textures, sounds, fonts and backdrops, may also come from packs whose licence allows it, when it fits the approved look. Pack files under a store licence never go into git.
 - Never show default Unity materials, fonts, skyboxes or UI, not even in a prototype.
 - Do not copy names, art, text, layouts or item lists from other games.
 - Tone: warm and handmade first, quiet unease at the edges, never horror (decision 60).
@@ -63,6 +64,7 @@ dotnet test core/HaltNine.sln
 dotnet run --project core/Halt.Cli -- check-content
 python3 assets-src/build.py --check
 python3 assets-src/sounds/build.py --check        (needs numpy)
+python3 assets-src/light/build.py --check         (needs numpy)
 python3 tools/check_private.py          (no key path, home folder or asset pack file in git)
 python3 tools/check_schemas.py        (needs jsonschema; add new content files to its list)
 ```

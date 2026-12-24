@@ -646,7 +646,7 @@ Judge performance on optimised, non-debug builds only.
 - Stamps, lever, steam, suitcase latches, paper, wind, distant rail, tuning fork.
 - The Quiet is heard as absence: as it nears, high frequencies and room tone drop out.
 - Music is sparse: low strings, harmonium, wood percussion, a radio two rooms away. It thickens with tension and stops completely for the last flap of a deciding pull.
-- Sounds are synthesised or recorded by us, or come from CC0 sources. Every file gets a row in `docs/ASSET-LICENSES.md`. No row, no merge.
+- Sounds are synthesised or recorded by us, or come from CC0 sources or from packs whose licence allows it. Every file gets a row in `docs/ASSET-LICENSES.md`. No row, no merge.
 - Haptics: a light tick per flap wave, a firm thunk per stamp, a buzz pattern for the tuning fork.
 
 ---
@@ -940,7 +940,7 @@ The owner reports with screenshots, voice or rough words. The Lead turns that in
 - **No AI calls inside the game.** All text is written or assembled from templates.
 - **Secrets:** no keys, passwords, licence files or signing keys in git, logs or chat. The owner signs in to Unity personally.
 - **Identity:** no real names, emails or device ids in commits, code, credits or test data.
-- **Originality:** every model, sound, name and line is ours or CC0 with a licence row.
+- **Originality:** every name and line is ours. Everything the rules read (bags, goods, papers, people, whatever can be weighed, X-rayed or cut) is a Python recipe in `/assets-src`. What only the eye or ear gets, such as effects, shaders, textures, sounds, fonts and backdrops, may also come from packs whose licence allows it, when it fits the approved look. Pack files under a store licence never go into git. Whatever we did not make has a row in `docs/ASSET-LICENSES.md`.
 - **Money and accounts are the owner's.** No agent buys assets, creates accounts or accepts terms without a clear yes.
 - **Publishing:** nothing goes to a store or public page without the owner. A quick search found no game called Halt Nine. That is not a trademark check, so do a proper one before going public.
 
