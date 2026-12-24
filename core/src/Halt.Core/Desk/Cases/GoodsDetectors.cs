@@ -48,7 +48,7 @@ namespace Halt.Core.Desk.Cases
         }
     }
 
-    /// <summary>Hiding places have to be empty, whatever lies in them.</summary>
+    /// <summary>Hiding places have to be as empty as the rulebook says, whatever lies in them.</summary>
     internal sealed class SomethingHidden : Detector
     {
         public SomethingHidden()
@@ -58,11 +58,12 @@ namespace Halt.Core.Desk.Cases
 
         public override void Look(Inspection at, List<Tell> found)
         {
+            Fact? allowance = at.Line(FactField.ShadowAllowance);
             foreach (Fact shadow in at.From(FactSource.Plate, FactField.Shadow))
             {
-                if (shadow.Value.Number > 0)
+                if (shadow.Value.Number > NumberOf(allowance))
                 {
-                    found.Add(ReportAlone(at, FactField.StampForHiding, shadow));
+                    found.Add(ReportAlone(at, FactField.StampForHiding, shadow, allowance));
                 }
             }
         }

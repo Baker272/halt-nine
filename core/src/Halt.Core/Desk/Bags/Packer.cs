@@ -67,38 +67,70 @@ namespace Halt.Core.Desk.Bags
         }
 
         /// <summary>
-        /// Lays one thing in a hiding place where it pulls the bag to no side by more than this many
-        /// grams. Null when there is no such place.
+        /// Packs until the scale and the clerk agree as well as the rulebook asks, so that an honest bag
+        /// never looks wrong. Null when no try works.
         /// </summary>
-        public static PackedItem? PackLevel(BagInterior interior, VoxelBox room, GoodsDefinition item, int mostLean, GameRules rules, RandomStream random)
+        public static List<PackedItem>? PackWithinAllowance(
+            BagInterior interior, IReadOnlyList<GoodsDefinition> goods, int most, GameRules rules, RandomStream random)
         {
-            Lean before = BagContents.LeanOf(interior, interior.Moment);
-            foreach (int turn in ShuffledTurns(random))
+            const int Tries = 20;
+            for (int i = 0; i < Tries; i++)
             {
-                (int sizeX, int sizeY, int sizeZ) = Turns.SizeOf(item.Model.Volume, turn);
-                var places = new List<PackedItem>();
-                for (int x = room.LowX; x + sizeX <= room.HighX; x++)
+                List<PackedItem> packed = PackRooms(interior.Rooms, goods, most, random);
+                if (IsWithin(BagContents.LeanGapOf(interior, packed, rules), rules.Desk.Allowances.Lean))
                 {
-                    for (int z = room.LowZ; z + sizeZ <= room.HighZ && room.LowY + sizeY <= room.HighY; z++)
-                    {
-                        PackedItem place = At(item, turn, x, room.LowY, z);
-                        Lean after = BagContents.LeanOf(interior, BagContents.MomentOf(interior, new[] { place }, rules));
-                        if (Math.Abs(after.X - before.X) <= mostLean && Math.Abs(after.Z - before.Z) <= mostLean)
-                        {
-                            places.Add(place);
-                        }
-                    }
-                }
-
-                if (places.Count > 0)
-                {
-                    PackedItem chosen = random.Pick(places);
-                    return At(item, turn, chosen.X, random.Range(room.LowY, room.HighY - sizeY + 1), chosen.Z);
+                    return packed;
                 }
             }
 
             return null;
         }
+
+        /// <summary>
+        /// Lays one thing in a hiding place so that the bag ends up as far from what the clerk expects
+        /// as asked for. Null when no place comes close enough.
+        /// </summary>
+        /// <param name="others">What lies in the bag already.</param>
+        public static PackedItem? PackForGap(
+            BagInterior interior, VoxelBox room, GoodsDefinition item, IReadOnlyList<PackedItem> others, Lean wanted, GameRules rules, RandomStream random)
+        {
+            // Moving a heavy thing by one voxel can change the lean by 50 g or more.
+            const int CloseEnough = 25;
+            MassMoment before = BagContents.MomentOf(interior, others, rules);
+            Lean expected = BagContents.ExpectedLeanOf(interior, others, rules);
+            long smallest = CloseEnough + 1;
+            PackedItem? best = null;
+            foreach (int turn in ShuffledTurns(random))
+            {
+                (int sizeX, int sizeY, int sizeZ) = Turns.SizeOf(item.Model.Volume, turn);
+                if (room.LowY + sizeY > room.HighY)
+                {
+                    continue;
+                }
+
+                MassMoment moment = rules.Turned(At(item, turn, 0, 0, 0)).Moment;
+                int y = random.Range(room.LowY, room.HighY - sizeY + 1);
+                for (int x = room.LowX; x + sizeX <= room.HighX; x++)
+                {
+                    for (int z = room.LowZ; z + sizeZ <= room.HighZ; z++)
+                    {
+                        Lean real = BagContents.LeanOf(interior, before.Plus(moment.Moved(x, y, z)));
+                        var gap = new Lean(real.X - expected.X, real.Z - expected.Z);
+                        long distance = Math.Max(Math.Abs(gap.X - wanted.X), Math.Abs(gap.Z - wanted.Z));
+                        if (distance < smallest && IsWithin(gap, rules.Desk.Allowances.Lean))
+                        {
+                            smallest = distance;
+                            best = At(item, turn, x, y, z);
+                        }
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>True when neither side is off by more than this.</summary>
+        public static bool IsWithin(Lean gap, int most) => Math.Abs(gap.X) <= most && Math.Abs(gap.Z) <= most;
 
         private static PackedItem? Stack(VoxelBox room, int[] heights, GoodsDefinition item, RandomStream random)
         {

@@ -16,6 +16,11 @@ namespace Halt.Core.Desk.Cases
 
         private const int PapersToBackAStory = 1;
 
+        /// <summary>Hiding places have to be empty.</summary>
+        private const int DarkestHidingPlace = 0;
+
+        private static readonly Verdict[] MildestFirst = { Verdict.Refuse, Verdict.Detain };
+
         public static IReadOnlyList<Fact> Write(int day, Rolls rolls, GameRules rules)
         {
             var lines = new List<Fact>();
@@ -51,6 +56,12 @@ namespace Halt.Core.Desk.Cases
             Add(FactField.HeightAllowance, FactValue.Of(FactKind.Height, rules.Desk.Allowances.Height));
             Add(FactField.WeightAllowance, FactValue.Of(FactKind.Weight, rules.Desk.Allowances.Weight));
             Add(FactField.LeanAllowance, FactValue.Of(FactKind.Weight, rules.Desk.Allowances.Lean));
+            Add(FactField.ShadowAllowance, FactValue.Of(FactKind.Number, DarkestHidingPlace));
+            foreach (Verdict verdict in MildestFirst)
+            {
+                AddStamp(FactField.StampOrder, verdict);
+            }
+
             AddStamp(FactField.StampForPapers, Verdict.Refuse);
             AddStamp(FactField.StampForStory, Verdict.Detain);
             Add(FactField.PapersToBackAStory, FactValue.Of(FactKind.Number, PapersToBackAStory));

@@ -393,7 +393,7 @@ namespace Halt.Core.Desk
         }
 
         /// <summary>
-        /// The player knows the bag from the catalogue and sees what lies in it, so they know how it
+        /// The player knows the bag from the catalogue and sees what lies in it, so they can guess how it
         /// should stand on the scale. Empty until the bag was both weighed and opened.
         /// </summary>
         private static IReadOnlyList<Fact> RevealExpectedLean(Knowledge knowledge, BagOnDesk bag)
@@ -442,7 +442,7 @@ namespace Halt.Core.Desk
         {
             int day = state.Flow.Day;
             CaseResult result = Judge.Close(
-                person, verdict, state.Desk.TellsOf(person, rules), citations, rules.Desk, day, state.Rolls.For(RollPurpose.VerdictFlaps, day, person.Id));
+                person, verdict, state.Desk.TellsOf(person, rules), state.Desk.Context.Rulebook, citations, rules.Desk, day, state.Rolls.For(RollPurpose.VerdictFlaps, day, person.Id));
             foreach (Flap flap in result.Flaps)
             {
                 (flap.Suit == Suit.Soot ? state.Flaps.Pool : state.Flaps.Evidence).Add(flap);

@@ -66,8 +66,7 @@ namespace Halt.Tests
             Parallel.For(0, Streams, i =>
             {
                 CaseDraft draft = Draft(PassengerType.Smuggler, i);
-                if (draft.Planted.Contains(TellKind.SomethingHidden) && !draft.Planted.Contains(TellKind.WeightMismatch) &&
-                    !draft.Planted.Contains(TellKind.LeanMismatch))
+                if (IsCareful(draft))
                 {
                     careful.Add(draft);
                 }
@@ -148,14 +147,53 @@ namespace Halt.Tests
         }
 
         [Fact]
-        public void An_honest_bag_leans_exactly_as_its_open_things_say()
+        public void An_honest_bag_leans_about_as_its_open_things_say()
         {
             for (int i = 0; i < 100; i++)
             {
                 var bag = new BagContents(Draft(PassengerType.Clean, i).ToRecord(1).Bag, Rules);
-                Assert.Equal((bag.ExpectedLean.X, bag.ExpectedLean.Z), (bag.Lean.X, bag.Lean.Z));
+                Assert.InRange(bag.Lean.X - bag.ExpectedLean.X, -Rules.Desk.Allowances.Lean, Rules.Desk.Allowances.Lean);
+                Assert.InRange(bag.Lean.Z - bag.ExpectedLean.Z, -Rules.Desk.Allowances.Lean, Rules.Desk.Allowances.Lean);
                 Assert.All(Enumerable.Range(0, bag.Record.Items.Count), item => Assert.True(bag.LiesOpen(item)));
             }
+        }
+
+        /// <summary>
+        /// Weighing and opening must not tell a careful smuggler from an honest person. This compares
+        /// how the two are spread, for each kind of bag and each side. The distance is the biggest
+        /// difference between the shares of people below any number of grams.
+        /// </summary>
+        [Fact]
+        public void Careful_smugglers_lean_like_honest_people()
+        {
+            var gaps = new ConcurrentBag<(string Bag, bool Careful, long Side, long Depth)>();
+            Parallel.For(0, 6 * Streams, i =>
+            {
+                CaseDraft draft = Draft(i % 4 == 0 ? PassengerType.Clean : PassengerType.Smuggler, i);
+                if (draft.Type == PassengerType.Clean || IsCareful(draft))
+                {
+                    Lean gap = BagContents.LeanGapOf(Rules.EmptyBag(draft.BagModelId), draft.Items, Rules);
+                    gaps.Add((draft.BagModelId, draft.Type != PassengerType.Clean, gap.X, gap.Z));
+                }
+            });
+
+            // The instrument case has no hiding place across its middle, so nobody careful uses it.
+            var bags = gaps.GroupBy(g => g.Bag).Where(b => b.Any(g => g.Careful)).ToList();
+            Assert.Equal(2, bags.Count);
+            foreach (var bag in bags)
+            {
+                foreach ((string side, Func<(string Bag, bool Careful, long Side, long Depth), long> read) in new (string, Func<(string, bool, long Side, long Depth), long>)[]
+                    { ("side", g => g.Side), ("depth", g => g.Depth) })
+                {
+                    long[] honest = bag.Where(g => !g.Careful).Select(read).ToArray();
+                    long[] careful = bag.Where(g => g.Careful).Select(read).ToArray();
+                    double distance = honest.Concat(careful).Distinct().Max(grams => Math.Abs(ShareUpTo(honest, grams) - ShareUpTo(careful, grams)));
+                    Assert.True(distance < 0.2, bag.Key + " " + side + ": " + distance + " with " + honest.Length + " and " + careful.Length);
+                    Assert.True(honest.Count(g => Math.Abs(g) > 10) > honest.Length / 3, bag.Key + " " + side + " hardly ever leans.");
+                }
+            }
+
+            static double ShareUpTo(long[] some, long grams) => some.Count(g => g <= grams) / (double)some.Length;
         }
 
         /// <summary>The allowance and an honest rounding must never hide something forbidden.</summary>
@@ -165,6 +203,24 @@ namespace Halt.Tests
             IEnumerable<GoodsDefinition> forbidden = Rules.World.Goods.Where(g => g.Contraband != ContrabandClass.None);
             Assert.All(forbidden, g =>
                 Assert.True(Scale.Grams(g.Model.Volume, g.Model.VoxelMillimetres, Rules.Materials) > 2 * Rules.Desk.Allowances.Weight, g.Term.Id));
+        }
+
+        [Fact]
+        public void Everyone_in_a_run_has_their_own_name()
+        {
+            var names = new NameList(new Rolls(3), Rules.World.People);
+            Assert.Equal(2000, Enumerable.Range(0, 2000).Select(names.Of).Distinct().Count());
+            Assert.NotEqual(names.Of(1), new NameList(new Rolls(4), Rules.World.People).Of(1));
+        }
+
+        [Fact]
+        public void The_order_of_the_stamps_comes_from_the_rulebook()
+        {
+            IReadOnlyList<Fact> rulebook = RulebookOf(0);
+            Tell story = TellsOf(Draft(PassengerType.Liar, 0).ToRecord(1), rulebook)[0];
+            Tell paper = TellsOf(Draft(PassengerType.PaperFault, 0).ToRecord(1), rulebook)[0];
+            Assert.Equal(Verdict.Detain, Judge.RightVerdict(new[] { story, paper }, rulebook));
+            Assert.Equal(Verdict.Refuse, Judge.RightVerdict(new[] { story, paper }, rulebook.Reverse().ToArray()));
         }
 
         [Fact]
@@ -205,12 +261,12 @@ namespace Halt.Tests
                     Suit expected = type == PassengerType.PaperFault ? Suit.Paper : type == PassengerType.Smuggler ? Suit.Goods : Suit.Word;
                     Assert.Equal(new[] { expected, expected }, Close().Flaps.Select(f => f.Suit));
 
-                    CaseResult passed = Judge.Close(person, Verdict.Pass, tells, new[] { ProofOf(last) }, Rules.Desk, 1, RandomStream.Create(1, 1));
+                    CaseResult passed = Judge.Close(person, Verdict.Pass, tells, RulebookOf(i), new[] { ProofOf(last) }, Rules.Desk, 1, RandomStream.Create(1, 1));
                     Assert.False(passed.WasRight);
                     Assert.Equal(last.Suit, Assert.Single(passed.Flaps).Suit);
 
                     CaseResult Close(params Citation[] citations) =>
-                        Judge.Close(person, Judge.RightVerdict(tells), tells, citations, Rules.Desk, 1, RandomStream.Create(1, 1));
+                        Judge.Close(person, Judge.RightVerdict(tells, RulebookOf(i)), tells, RulebookOf(i), citations, Rules.Desk, 1, RandomStream.Create(1, 1));
                 }
             }
 
@@ -229,7 +285,7 @@ namespace Halt.Tests
                 Assert.Equal(isStrict ? Verdict.Detain : Verdict.Refuse, RightFor(PassengerType.Smuggler));
                 AssertFreeFindingsNeverMislead(i);
 
-                Verdict RightFor(PassengerType type) => Judge.RightVerdict(TellsOf(Draft(type, i).ToRecord(1), RulebookOf(i)));
+                Verdict RightFor(PassengerType type) => Judge.RightVerdict(TellsOf(Draft(type, i).ToRecord(1), RulebookOf(i)), RulebookOf(i));
             }
         }
 
@@ -285,8 +341,11 @@ namespace Halt.Tests
         private static void AssertFreeFindingsNeverMislead(int stream)
         {
             IReadOnlyList<Tell> tells = TellsOf(Draft(PassengerType.Smuggler, stream).ToRecord(1), RulebookOf(stream));
-            Assert.All(tells.Where(t => t.Suit != Suit.Goods), t => Assert.Equal(Judge.RightVerdict(tells), t.Demands));
+            Assert.All(tells.Where(t => t.Suit != Suit.Goods), t => Assert.Equal(Judge.RightVerdict(tells, RulebookOf(stream)), t.Demands));
         }
+
+        private static bool IsCareful(CaseDraft draft) =>
+            draft.Has(DocumentKind.FreightWaybill) && draft.Planted.Contains(TellKind.SomethingHidden) && !draft.Planted.Contains(TellKind.WeightMismatch) && !draft.Planted.Contains(TellKind.LeanMismatch);
 
         private static IReadOnlyList<Tell> TellsOf(PersonRecord person, IReadOnlyList<Fact> rulebook) =>
             Detectors.FindTells(Inspection.Of(person, new BagContents(person.Bag, Rules), rulebook, Rules));
@@ -295,7 +354,7 @@ namespace Halt.Tests
         private static IReadOnlyList<Fact> RulebookOf(int stream) => RulebookWriter.Write(1 + (stream % 30), new Rolls((ulong)stream), Rules);
 
         private static CaseDraft Draft(PassengerType type, int stream) =>
-            CaseBuilder.Build(type, RulebookOf(stream), RandomStream.Create((ulong)stream, 7), Rules);
+            CaseBuilder.Build(type, new NameList(new Rolls((ulong)stream), Rules.World.People).Of(1), RulebookOf(stream), RandomStream.Create((ulong)stream, 7), Rules);
 
         private static PassengerView ViewOf(CaseDraft draft)
         {

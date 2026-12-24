@@ -200,7 +200,8 @@ namespace Halt.Cli
         private string TopicOf(Fact line) =>
             line.Subject.Length > 0 ? _world.NameOf(line.Subject)
             : line.Ref.Field == FactField.Stop ? Value(line.Value)
-            : line.Ref.Field >= FactField.StampForPapers ? "Stamps, the strictest one counts"
+            : line.Ref.Field == FactField.StampOrder ? "Stamps from mild to strict, and when several are called for the last one counts"
+            : line.Ref.Field >= FactField.StampForPapers && line.Ref.Field <= FactField.PapersToBackAStory ? "Stamps"
             : line.Ref.Field is FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument ? Words(line.Ref.Field.ToString())
             : "General";
 
@@ -212,6 +213,8 @@ namespace Halt.Cli
             FactField.FreeToChange => "the " + Lower(Value(line.Value)) + " may differ from the photo",
             FactField.ForbiddenClassA or FactField.ForbiddenClassB or FactField.RequiredDocument => Value(line.Value),
             FactField.WeightAllowance or FactField.LeanAllowance or FactField.HeightAllowance => Words(line.Ref.Field.ToString()) + " up to " + Value(line.Value),
+            FactField.StampOrder => Value(line.Value),
+            FactField.ShadowAllowance => "the shadow of a hiding place up to " + Value(line.Value),
             FactField.StampForPapers => "faulty papers " + Value(line.Value),
             FactField.PapersToBackAStory => "a story is true when at least " + Value(line.Value) + " paper backs it",
             FactField.StampForStory => "a false story " + Value(line.Value),

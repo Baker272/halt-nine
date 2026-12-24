@@ -204,6 +204,8 @@ namespace Halt.Tests
         [Fact]
         public void The_lean_to_expect_comes_up_once_the_bag_was_weighed_and_opened()
         {
+            GameRules rules = TestRules.Default();
+            int allowance = rules.Desk.Allowances.Lean;
             foreach (bool weighFirst in new[] { true, false })
             {
                 Simulation run = AtTheCounter();
@@ -214,8 +216,14 @@ namespace Halt.Tests
 
                 run.Execute(weighFirst ? new OpenBag() : (Command)new Weigh());
                 PassengerView done = run.Observe().Desk.Passenger!;
-                Assert.Equal(done.Lean!.Side.Value, done.ExpectedLean!.Side.Value);
-                Assert.Equal(done.Lean.Depth.Value, done.ExpectedLean.Depth.Value);
+                Assert.InRange(done.Lean!.Side.Value.Number - done.ExpectedLean!.Side.Value.Number, -allowance, allowance);
+                Assert.InRange(done.Lean.Depth.Value.Number - done.ExpectedLean.Depth.Value.Number, -allowance, allowance);
+
+                // Anyone can follow the sum from the view and the catalogue.
+                MassMoment sum = done.Bag.Items.Aggregate(done.Bag.EmptyBag, (all, item) => all.Plus(
+                    MassMoment.InTheMiddleOf(item.Box, Balance.Of(rules.World.GoodsById(item.Fact.Value.Text).Model.Volume, rules.Materials).Mass)));
+                Lean guess = Balance.Lean(sum, done.Bag.Closed.SizeX, done.Bag.Closed.SizeZ, rules.Models.Single(m => m.Id == done.Bag.ModelId).VoxelMillimetres);
+                Assert.Equal((guess.X, guess.Z), (done.ExpectedLean.Side.Value.Number, done.ExpectedLean.Depth.Value.Number));
             }
         }
 
