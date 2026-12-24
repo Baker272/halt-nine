@@ -10,12 +10,22 @@ namespace Halt.Core.Desk
     /// </summary>
     internal sealed class DeskState
     {
+        /// <summary>Raise this whenever <see cref="Write"/> changes, even when the size stays the same.</summary>
+        public const ushort LayoutVersion = 1;
+
         /// <summary>One seed per passenger. Each case is generated from its seed when the train arrives.</summary>
         public ulong[] CaseSeeds { get; set; } = Array.Empty<ulong>();
 
         public int PassengersCalled { get; set; }
 
         public int Pressure { get; set; }
+
+        public void Clear()
+        {
+            CaseSeeds = Array.Empty<ulong>();
+            PassengersCalled = 0;
+            Pressure = 0;
+        }
 
         public void Write(StateWriter writer)
         {

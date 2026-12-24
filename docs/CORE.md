@@ -34,22 +34,24 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 
 ## Adding state
 
-Put it in the area's state class and in its `Write` and `Read`. Refuse impossible values in `Read` with `DataFormatException`. Sort dictionary keys before writing.
+Put it in the area's state class and in its `Write` and `Read`. Refuse impossible values in `Read` with `DataFormatException`. Sort dictionary keys before writing. Raise the class's `LayoutVersion` whenever `Write` changes.
+
+When the state holds a content id, override `CheckLoaded` in the area and refuse ids that no longer exist. Otherwise a run saved by an older build fails in the middle of a command.
 
 If the answer of `ReplayCheck` changes, raise `Simulation.RulesVersion`, set the new `ExpectedHash` and replace the number in `ReplayTests` in the same commit. When two branches do this at once, whoever merges second runs `replay-check` again and uses the next version.
 
 ## Luck
 
-`state.Rolls.For(purpose, day, index)` gives a fresh stream. Use a new index for each separate thing, such as the passenger or the pull. Never keep a stream in the state. The same three inputs always give the same numbers, so never use one combination for two things.
+`state.Rolls.For(purpose, day, index)` gives a fresh stream. Add a `RollPurpose` for every separate use, numbered in the hundreds of your area, and a line for it in `stored-numbers.txt`. The index is which one it is today, such as the passenger or the pull. Never keep a stream in the state. The same three inputs always give the same numbers, so two uses with one purpose would share their luck.
 
 ## Numbers that something can change
 
-A number that a seal, job, building, condition, Auditor or deal can change goes through `Queries.Resolve`. Add it to `Query`, ask for it where the rule needs it, and answer in the area's `AddModifiers`. The order is always: add, multiply in thousandths, lower limits, upper limits. The result carries every step, so the game can show the maths.
+A number that a seal, job, building, condition, Auditor or deal can change goes through `Queries.Resolve`. Add a `QueryKind` with its allowed range and ask for it where the rule needs it. Say which tool, suit or number you mean in the `Query` itself, not with one kind for each. Answer in the area's `AddModifiers`. The order is always: add, multiply in thousandths, lower limits, upper limits. The result carries every step, so the game can show the maths.
 
 ## Voxels
 
 - X is right, Y is up, Z is away from the viewer. `.vox` files have Z up, and `VoxFile` turns them.
 - Lower corners are included and higher corners are not.
 - `Scale.Grams` weighs, `XRayPlate` makes the X-ray image, `VoxelVolume.Fill` with `Air` cuts. Nothing else may decide what a bag weighs or shows.
-- Models in the rules are shared. `Clone` a volume before changing it.
+- Models in the rules are shared and frozen. `Clone` a volume to change it.
 - Never write whole volumes into the state. Store what to build and which boxes were cut.

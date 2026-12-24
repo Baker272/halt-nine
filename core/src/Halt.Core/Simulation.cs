@@ -20,7 +20,7 @@ namespace Halt.Core
         /// Raise this whenever a code change makes the same commands lead to a different state.
         /// The replay check fails until it is raised.
         /// </summary>
-        public const int RulesVersion = 2;
+        public const int RulesVersion = 3;
 
         private readonly GameRules _rules;
         private readonly RunState _state;
@@ -34,9 +34,17 @@ namespace Halt.Core
 
         public static Simulation StartRun(ulong seed, GameRules rules) => new Simulation(RunState.New(seed), rules);
 
-        /// <exception cref="DataFormatException">The snapshot is damaged.</exception>
-        public static Simulation FromSnapshot(byte[] snapshot, GameRules rules) =>
-            new Simulation(RunState.Read(new StateReader(snapshot)), rules);
+        /// <exception cref="DataFormatException">The snapshot is damaged or needs content that is gone.</exception>
+        public static Simulation FromSnapshot(byte[] snapshot, GameRules rules)
+        {
+            RunState state = RunState.Read(new StateReader(snapshot));
+            foreach (Area area in AreaList.All)
+            {
+                area.CheckLoaded(state, rules);
+            }
+
+            return new Simulation(state, rules);
+        }
 
         public CommandResult Execute(Command command)
         {
