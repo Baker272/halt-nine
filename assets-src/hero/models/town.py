@@ -303,17 +303,17 @@ def rail_trolley():
 
 def snowman():
     """Someone had an afternoon off."""
-    figure = PictureVolume(14, 22, 14)
+    figure = PictureVolume(14, 25, 14)
     for wide, bottom in ((14, 0), (10, 8), (8, 14)):
         inset = (14 - wide) // 2
         for y in range(wide * 3 // 4):
             shrink = 1 if y in (0, wide * 3 // 4 - 1) else 0
-            cylinder(figure, inset + shrink, inset + shrink, wide - 2 * shrink, bottom + y, min(22, bottom + y + 1), "snow")
-    figure.box((3, 13, 3), (11, 15, 11), "enamel_signal_red")
-    figure.box((8, 10, 2), (10, 13, 4), "enamel_signal_red")
-    figure.box((6, 17, 1), (8, 18, 4), "preserved_fruit")
+            cylinder(figure, inset + shrink, inset + shrink, wide - 2 * shrink, bottom + y, bottom + y + 1, "snow")
+    figure.box((3, 14, 3), (11, 15, 11), "enamel_signal_red")
+    figure.box((8, 11, 2), (10, 14, 4), "enamel_signal_red")
+    figure.box((6, 16, 1), (8, 17, 4), "preserved_fruit")
     for x in (4, 9):
         figure.box((x, 18, 2), (x + 1, 19, 4), "coal")
-    figure.box((3, 20, 3), (11, 21, 11), "stone_dark")
-    figure.box((4, 21, 4), (10, 22, 10), "stone_dark")
+    figure.box((4, 20, 4), (10, 21, 10), "stone_dark")
+    figure.box((5, 21, 5), (9, 24, 9), "stone_dark")
     return figure

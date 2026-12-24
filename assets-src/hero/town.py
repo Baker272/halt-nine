@@ -17,14 +17,14 @@ from .models import town as models
 from .palette import all_materials
 from .stage import linear
 
-SAMPLES = 96
+SAMPLES = 64
 GRADE = {"exposure": 0.6, "bloom": 0.05, "miniature": (0.16, 0.80, 0.0035)}
 MM = models.VOXEL_MM
 
 HALF = 12.0
 REACH = 26.0            # how far the ground runs from the middle
 SNOW = 0.6              # height of flat snow above the bottom of the ground
-LAMPS = ((-10.0, -3.2), (-1.4, 0.4), (3.8, -2.6), (10.6, -5.0), (-5.2, 9.6), (10.8, 6.0))
+LAMPS = ((-10.0, -3.2), (-1.4, 0.4), (3.8, -2.6), (10.9, -2.6), (-5.2, 9.6), (10.8, 6.0))
 DEAD_LAMP = (4.0, 9.6)
 BREACH = (6.0, HALF)    # where the fence is down
 BUNK_DOOR = (-6.5, 0.6)
@@ -159,11 +159,11 @@ def _buildings(stage):
     stage.place(models.wood_stack(), MM, (3.0, 5.2, 0), turn=8)
     stage.place(models.crates(), MM, (-6.6, -6.6, 0.5), turn=6)
     stage.place(models.bench(), MM, (4.6, -5.6, 0.5), turn=-3)
-    stage.place(models.signal(), MM, (9.6, -8.4, -0.1))
+    stage.place(models.signal(), MM, (9.3, -8.5, -0.1))
     stage.place(models.rail_trolley(), MM, (-8.6, -10.6, 0.2), turn=0)
     stage.place(models.snowman(), MM, (-8.2, -2.2, 0), turn=18)
     # Smoke leans with the wind.
-    for (x, y, z), start, count in (((8.3, 2.8, 9.2), 7, 26), ((1.7, 7.1, 4.5), 4, 13), ((-3.6, 3.7, 4.7), 4, 11)):
+    for (x, y, z), start, count in (((8.3, 2.8, 9.2), 7, 26), ((0.72, 6.55, 4.25), 4, 13), ((-4.05, 3.35, 4.45), 4, 11)):
         stage.place(models.smoke(start, count), MM, (x, y, z), pivot=(0, 0, 0.5))
     # Light from windows and doors on the snow outside: (where, towards, watts, width).
     for at, towards, watts, wide in (
@@ -221,14 +221,14 @@ def _people(stage):
     guard, shown = without_bag("joiner", "flat_cap")
     at = Vector((4.7, 7.0, -0.05))
     stage.rig(guard, 25, at, turn=165, pose={"arm_right": {"x": 60}, "head": {"x": -6}, "leg_left": {"x": 14}, "leg_right": {"x": -12}}, only=shown)
-    hand = at + Vector((-0.62, 0.55, 1.15))
+    hand = at + Vector((-0.42, 0.55, 1.15))
     stage.place(models.lantern(), 25, hand - Vector((0, 0, 0.32)))
     stage.light("POINT", 55, "#FFC777", hand + Vector((0, 0.15, -0.1)), size=0.1)
     cook, shown = without_bag("cloaked", "rain_hood")
-    stage.rig(cook, 25, (-2.2, 1.9, -0.1), turn=-150, only=shown, pose={"head": {"y": -20}})
+    stage.rig(cook, 25, (-5.0, -0.7, -0.1), turn=60, only=shown, pose={"head": {"y": -20}})
     stage.rig(real.person("porter", "felt_hat"), 25, (1.9, -6.6, 0.5), turn=35, pose={"head": {"y": 18}, "arm_left": {"x": 20}})
     stoker, shown = without_bag("bundler", "fur_hat")
-    stage.rig(stoker, 25, (4.6, -1.0, -0.1), turn=60, only=shown, pose={"arm_left": {"x": 40}, "arm_right": {"x": -20}, "leg_left": {"x": -18}, "leg_right": {"x": 18}})
+    stage.rig(stoker, 25, (5.2, -1.7, -0.1), turn=60, only=shown, pose={"arm_left": {"x": 40}, "arm_right": {"x": -20}, "leg_left": {"x": -18}, "leg_right": {"x": 18}})
     # Two neighbours with time to talk.
     for name, x, y, turn, look in (("knitter", 1.7, 2.9, 55, 12), ("stilts", 3.0, 2.6, -70, -10)):
         parts, shown = without_bag(name, "wool_hat" if name == "knitter" else "straw_hat")

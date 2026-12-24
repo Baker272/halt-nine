@@ -15,7 +15,7 @@ from . import real
 from .models import booth_room as room
 from .stage import as_array, linear
 
-SAMPLES = 96
+SAMPLES = 64
 GRADE = {"exposure": 0.5, "bloom": 0.05}
 MM = room.VOXEL_MM
 
@@ -75,7 +75,7 @@ def build(stage, size):
     if size == "inner":
         stage.camera((-0.24, -1.42, 0.52), (0.035, 0, 0.25), 58, focus=(-0.04, -0.03, 0.30), aperture=4)
     else:
-        stage.camera((-0.12, -2.55, 1.16), (0.0, -0.05, 0.185), 56, focus=(-0.04, -0.03, 0.30), aperture=4)
+        stage.camera((-0.12, -2.88, 1.30), (-0.01, -0.05, 0.175), 56, focus=(-0.04, -0.03, 0.30), aperture=4)
 
 
 def _cabinet(stage):
@@ -102,14 +102,14 @@ def _cabinet(stage):
 def _desk(stage, size):
     stage.place(room.wall(700, 360), MM, (0, 0.42, -0.1))
     counter = real.model("booth_counter")
-    for row in range(7):
+    for row in range(9):
         for side in (-1, 0, 1):
             stage.place(counter, MM, (side * 1.2 + 0.2, 0.30 - row * 0.24, -0.28))
     stage.place(room.blotter(), MM, (0.0, -0.36 if size == "inner" else -0.42, 0))
     if size == "inner":
         stamps = ((0.20, -0.37, "detain", -16), (0.36, -0.31, "seal", 9))
     else:
-        stamps = tuple((-0.27 + i * 0.13, -0.90, v, 3 - i * 2) for i, v in enumerate(("pass", "refuse", "detain", "settle", "seal")))
+        stamps = tuple((-0.295 + i * 0.122, -0.90, v, 3 - i * 2) for i, v in enumerate(("pass", "refuse", "detain", "settle", "seal")))
     for x, y, verdict, turn in stamps:
         stage.place(real.model(f"booth_stamp_{verdict}"), MM, (x, y, 0.005), turn=turn)
     flat = {"tip": -90, "pivot": (0.5, 0.5, 1)}

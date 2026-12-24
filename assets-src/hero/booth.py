@@ -9,7 +9,7 @@ from . import real
 from .models import booth_room as room
 from .stage import as_array
 
-SAMPLES = 96
+SAMPLES = 64
 GRADE = {"exposure": 0.8, "bloom": 0.05}
 MM = room.VOXEL_MM
 
