@@ -90,23 +90,31 @@ namespace Halt.Content
         }
 
         /// <summary>The objects in a list that must not be empty.</summary>
-        public IEnumerable<ObjectReader> Objects(string name)
+        public IReadOnlyList<ObjectReader> Objects(string name)
         {
+            IReadOnlyList<ObjectReader> result = PossiblyNoObjects(name);
+            if (result.Count == 0)
+            {
+                Report("\"" + name + "\" needs at least one entry.");
+            }
+
+            return result;
+        }
+
+        /// <summary>The objects in a list that must be there but may be empty.</summary>
+        public IReadOnlyList<ObjectReader> PossiblyNoObjects(string name)
+        {
+            var result = new List<ObjectReader>();
             JsonValue? value = Find(name, JsonKind.List, required: true);
-            if (value == null)
+            if (value != null)
             {
-                yield break;
+                foreach (JsonValue item in value.Items)
+                {
+                    result.Add(new ObjectReader(item, _file, _problems));
+                }
             }
 
-            if (value.Items.Count == 0)
-            {
-                Report(value.Line, "\"" + name + "\" is empty.");
-            }
-
-            foreach (JsonValue item in value.Items)
-            {
-                yield return new ObjectReader(item, _file, _problems);
-            }
+            return result;
         }
 
         public void Finish()
@@ -121,6 +129,9 @@ namespace Halt.Content
         }
 
         public void Report(string message) => Report(_source.Line, message);
+
+        /// <summary>Reports a problem with another file that this one depends on.</summary>
+        public void ReportFile(string file, string message) => _problems.Add(file + ":1: " + message);
 
         private JsonValue? Find(string name, JsonKind kind, bool required)
         {

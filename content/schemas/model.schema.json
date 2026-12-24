@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Voxel model facts",
+  "description": "Written by assets-src/build.py next to the .vox file of the same name",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "voxel_mm",
+    "spaces"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^model\\.[a-z0-9_]+$"
+    },
+    "voxel_mm": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "spaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "low",
+          "high"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "items",
+              "hiding"
+            ]
+          },
+          "low": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            }
+          },
+          "high": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            }
+          }
+        }
+      }
+    }
+  }
+}

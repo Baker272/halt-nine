@@ -21,4 +21,4 @@ One row per real decision. Newest at the bottom. "Owner" means the owner said so
 | 15 | 2026-12-24 | The owner asked for the project to be swarmed: no fixed limit of three threads, and the strongest suitable model per task. Overrides Master 19.1 | Owner's message and card answer in the project | Owner |
 | 16 | 2026-12-24 | Phase 1 may start as soon as its briefs merge, before Gate 0 has been played | Same card. Later phases still need their own go | Owner |
 | 17 | 2026-12-24 | Fable 5.2 may be used for the architecture review and the hardest problems | Same card | Owner |
-| 18 | 2026-12-24 | Generated models are committed next to the game, and CI fails when one does not match its recipe | The Mac thread and the core tests need the models without running Python first | Lead |
+| 18 | 2026-12-24 | Generated models are committed in `/content/models`, and CI fails when one does not match its recipe | Rules weigh and cut models, so the core needs them as content, and nobody has to run Python first | Lead |

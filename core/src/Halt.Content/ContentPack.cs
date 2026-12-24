@@ -9,7 +9,7 @@ namespace Halt.Content
     /// <summary>All content files in one block, for builds that cannot read a folder.</summary>
     public static class ContentPack
     {
-        public static byte[] Pack(IReadOnlyDictionary<string, string> files)
+        public static byte[] Pack(IReadOnlyDictionary<string, byte[]> files)
         {
             var paths = new List<string>(files.Keys);
             paths.Sort(StringComparer.Ordinal);
@@ -18,38 +18,39 @@ namespace Halt.Content
             foreach (string path in paths)
             {
                 writer.WriteString(path);
-                writer.WriteString(files[path]);
+                writer.WriteBytes(files[path]);
             }
 
             return writer.ToArray();
         }
 
         /// <exception cref="DataFormatException">The bytes are not a content pack.</exception>
-        public static IReadOnlyDictionary<string, string> Unpack(byte[] pack)
+        public static IReadOnlyDictionary<string, byte[]> Unpack(byte[] pack)
         {
             var reader = new StateReader(pack);
-            var files = new Dictionary<string, string>();
+            var files = new Dictionary<string, byte[]>();
             int count = reader.ReadCount(2 * sizeof(int));
             for (int i = 0; i < count; i++)
             {
                 string path = reader.ReadString();
-                files[path] = reader.ReadString();
+                files[path] = reader.ReadBytes();
             }
 
             reader.ExpectEnd();
             return files;
         }
 
-        /// <summary>Reads every JSON file below a /content folder, except the schemas.</summary>
-        public static IReadOnlyDictionary<string, string> ReadFolder(string folder)
+        /// <summary>Reads every data file below a /content folder. Schemas and notes are left out.</summary>
+        public static IReadOnlyDictionary<string, byte[]> ReadFolder(string folder)
         {
-            var files = new Dictionary<string, string>();
-            foreach (string file in Directory.GetFiles(folder, "*.json", SearchOption.AllDirectories))
+            var files = new Dictionary<string, byte[]>();
+            foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
             {
                 string path = Path.GetRelativePath(folder, file).Replace('\\', '/');
-                if (!path.StartsWith("schemas/", StringComparison.Ordinal))
+                bool isData = path.EndsWith(".json", StringComparison.Ordinal) || path.EndsWith(".vox", StringComparison.Ordinal);
+                if (isData && !path.StartsWith("schemas/", StringComparison.Ordinal))
                 {
-                    files[path] = File.ReadAllText(file).Replace("\r\n", "\n");
+                    files[path] = File.ReadAllBytes(file);
                 }
             }
 

@@ -1,6 +1,6 @@
 """Builds every model from its recipe.
 
-    python3 assets-src/build.py            write the models into the Unity project
+    python3 assets-src/build.py            write the models into /content/models
     python3 assets-src/build.py --check    fail when a stored model does not match its recipe
 """
 
@@ -14,7 +14,7 @@ import recipes
 from haltvox.vox import to_vox
 from haltvox.volume import ROOT
 
-MODELS = ROOT / "unity" / "HaltNine" / "Assets" / "Game" / "Resources" / "Models"
+MODELS = ROOT / "content" / "models"
 
 
 def outputs():
@@ -22,9 +22,12 @@ def outputs():
     for module in sorted(pkgutil.iter_modules(recipes.__path__), key=lambda m: m.name):
         recipe = importlib.import_module(f"recipes.{module.name}")
         volume = recipe.build()
-        # Unity reads files that end in .bytes as plain data.
-        yield MODELS / f"{module.name}.vox.bytes", to_vox(volume)
-        facts = {"id": module.name, "voxel_mm": recipe.VOXEL_MM, "size": list(volume.size)}
+        yield MODELS / f"{module.name}.vox", to_vox(volume)
+        spaces = [
+            {"name": name, "kind": kind, "low": list(low), "high": list(high)}
+            for name, kind, low, high in recipe.SPACES
+        ]
+        facts = {"id": f"model.{module.name}", "voxel_mm": recipe.VOXEL_MM, "spaces": spaces}
         yield MODELS / f"{module.name}.json", (json.dumps(facts, indent=2) + "\n").encode()
 
 
@@ -42,7 +45,7 @@ def main():
         return 0
 
     problems = [f"{p.name} is out of date" for p, data in expected.items() if not p.exists() or p.read_bytes() != data]
-    stored = {p for p in MODELS.glob("*") if p.suffix != ".meta"}
+    stored = set(MODELS.glob("*"))
     problems += [f"{p.name} has no recipe" for p in sorted(stored - expected.keys())]
     for problem in problems:
         print(problem, file=sys.stderr)

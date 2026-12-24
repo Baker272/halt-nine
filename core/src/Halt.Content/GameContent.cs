@@ -8,10 +8,11 @@ namespace Halt.Content
     /// <summary>All content, loaded and checked.</summary>
     public sealed class GameContent
     {
-        internal GameContent(GameRules rules, MaterialTable materials, IReadOnlyList<SealDefinition> seals, IReadOnlyDictionary<string, string> strings)
+        internal GameContent(GameRules rules, MaterialTable materials, IReadOnlyList<ModelDefinition> models, IReadOnlyList<SealDefinition> seals, IReadOnlyDictionary<string, string> strings)
         {
             Rules = rules;
             Materials = materials;
+            Models = models;
             Seals = seals;
             Strings = strings;
         }
@@ -19,6 +20,9 @@ namespace Halt.Content
         public GameRules Rules { get; }
 
         public MaterialTable Materials { get; }
+
+        /// <summary>Sorted by id.</summary>
+        public IReadOnlyList<ModelDefinition> Models { get; }
 
         /// <summary>Sorted by id.</summary>
         public IReadOnlyList<SealDefinition> Seals { get; }

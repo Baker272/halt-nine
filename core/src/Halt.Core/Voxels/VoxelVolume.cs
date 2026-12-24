@@ -50,14 +50,24 @@ namespace Halt.Core.Voxels
         public bool Contains(int x, int y, int z) =>
             (uint)x < (uint)SizeX && (uint)y < (uint)SizeY && (uint)z < (uint)SizeZ;
 
-        public int CountSolid()
+        /// <summary>The box that covers the whole volume.</summary>
+        public VoxelBox Bounds => new VoxelBox(0, 0, 0, SizeX, SizeY, SizeZ);
+
+        public int CountSolid() => CountSolid(Bounds);
+
+        public int CountSolid(VoxelBox box)
         {
             int count = 0;
-            foreach (byte voxel in _voxels)
+            VoxelBox inside = box.ClippedTo(Bounds);
+            for (int z = inside.LowZ; z < inside.HighZ; z++)
             {
-                if (voxel != Air)
+                for (int y = inside.LowY; y < inside.HighY; y++)
                 {
-                    count++;
+                    int row = IndexOf(0, y, z);
+                    for (int x = inside.LowX; x < inside.HighX; x++)
+                    {
+                        count += _voxels[row + x] != Air ? 1 : 0;
+                    }
                 }
             }
 

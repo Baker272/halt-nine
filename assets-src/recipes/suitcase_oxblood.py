@@ -9,6 +9,15 @@ FEET = 2
 TOP = 60
 SHELL = 2
 SEAM = DEPTH // 2
+_FLOOR = FEET + SHELL + 1
+_INSIDE_LOW = (6, _FLOOR, SHELL + 1)
+_INSIDE_HIGH = (WIDTH - 6, TOP - SHELL - 1, DEPTH - SHELL - 1)
+
+SPACES = (
+    ("main", "items", (_INSIDE_LOW[0], _FLOOR + 6, _INSIDE_LOW[2] + 3), (_INSIDE_HIGH[0], _INSIDE_HIGH[1] - 3, _INSIDE_HIGH[2])),
+    ("false_bottom", "hiding", _INSIDE_LOW, (_INSIDE_HIGH[0], _FLOOR + 6, _INSIDE_HIGH[2])),
+    ("double_front", "hiding", (_INSIDE_LOW[0], _FLOOR + 6, _INSIDE_LOW[2]), (_INSIDE_HIGH[0], _INSIDE_HIGH[1] - 3, _INSIDE_LOW[2] + 3)),
+)
 
 
 def _rounded_box(case, inset, material, corner):
@@ -103,9 +112,10 @@ def _labels(case):
 
 
 def _contents(case):
-    floor = FEET + SHELL + 1
+    # Everything stands in the "main" space, clear of both hiding places.
+    floor = _FLOOR + 6
     back = DEPTH - SHELL - 1
-    case.box((8, floor, 6), (44, floor + 9, back - 2), "wool_steel_blue")
+    case.box((8, floor, 7), (44, floor + 9, back - 2), "wool_steel_blue")
     case.box((10, floor + 9, 8), (42, floor + 14, back - 3), "lining_linen")
     # A book: cloth covers around paper pages.
     case.box((50, floor, 8), (68, floor + 6, 24), "book_cloth_verdigris")

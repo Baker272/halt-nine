@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Halt.Content;
 using Xunit;
 
@@ -34,9 +35,10 @@ namespace Halt.Tests
         [InlineData("\"tested\": true", "\"tested\": true, \"tested\": true", "appears twice")]
         public void Mistakes_are_reported_with_their_place(string from, string to, string expected)
         {
-            Dictionary<string, string> files = RealFiles();
-            Assert.Contains(from, files[SealPath]);
-            files[SealPath] = files[SealPath].Replace(from, to);
+            Dictionary<string, byte[]> files = RealFiles();
+            string seal = Encoding.UTF8.GetString(files[SealPath]);
+            Assert.Contains(from, seal);
+            files[SealPath] = Bytes(seal.Replace(from, to));
             var e = Assert.Throws<ContentException>(() => ContentLoader.Load(files));
             Assert.Contains(e.Problems, p => p.StartsWith(SealPath, StringComparison.Ordinal) && p.Contains(expected));
         }
@@ -44,10 +46,10 @@ namespace Halt.Tests
         [Fact]
         public void Every_mistake_is_listed_at_once()
         {
-            Dictionary<string, string> files = RealFiles();
+            Dictionary<string, byte[]> files = RealFiles();
             files.Remove("strings/en.json");
-            files["rules/desk.json"] = "{ \"pressure_per_passenger\": 11 }";
-            files["other/thing.json"] = "{}";
+            files["rules/desk.json"] = Bytes("{ \"pressure_per_passenger\": 11 }");
+            files["other/thing.json"] = Bytes("{}");
             var e = Assert.Throws<ContentException>(() => ContentLoader.Load(files));
             Assert.Equal(4, e.Problems.Count);
         }
@@ -55,31 +57,43 @@ namespace Halt.Tests
         [Fact]
         public void The_hash_follows_rules_but_not_interface_text()
         {
-            Dictionary<string, string> files = RealFiles();
+            Dictionary<string, byte[]> files = RealFiles();
             ulong original = ContentLoader.Load(files).Rules.ContentHash;
 
-            files["strings/en.json"] = "{ \"a\": \"b\" }";
+            files["strings/en.json"] = Bytes("{ \"a\": \"b\" }");
             Assert.Equal(original, ContentLoader.Load(files).Rules.ContentHash);
 
-            files["rules/desk.json"] = files["rules/desk.json"].Replace("11", "12");
+            files["rules/desk.json"] = Bytes(Encoding.UTF8.GetString(files["rules/desk.json"]).Replace("11", "12"));
             Assert.NotEqual(original, ContentLoader.Load(files).Rules.ContentHash);
         }
 
         [Fact]
         public void A_pack_holds_the_same_content()
         {
-            Dictionary<string, string> files = RealFiles();
+            Dictionary<string, byte[]> files = RealFiles();
             Assert.Equal(files, ContentPack.Unpack(ContentPack.Pack(files)));
         }
 
         [Fact]
         public void Text_escapes_are_read() =>
-            Assert.Equal("a\"\\\n\u00e9", ContentLoader.Load(new Dictionary<string, string>(RealFiles())
+            Assert.Equal("a\"\\\n\u00e9", ContentLoader.Load(new Dictionary<string, byte[]>(RealFiles())
             {
-                ["strings/en.json"] = "{ \"k\": \"a\\\"\\\\\\n\\u00e9\" }",
+                ["strings/en.json"] = Bytes("{ \"k\": \"a\\\"\\\\\\n\\u00e9\" }"),
             }).Strings["k"]);
 
-        private static Dictionary<string, string> RealFiles() =>
-            new Dictionary<string, string>(ContentPack.ReadFolder(Path.Combine(AppContext.BaseDirectory, "content")));
+        [Theory]
+        [InlineData("models/suitcase_oxblood.vox", "models/suitcase_oxblood.vox:1: The file is missing.")]
+        [InlineData("models/suitcase_oxblood.json", "models/suitcase_oxblood.json:1: The file is missing.")]
+        public void A_model_needs_both_of_its_files(string removed, string expected)
+        {
+            Dictionary<string, byte[]> files = RealFiles();
+            files.Remove(removed);
+            Assert.Contains(expected, Assert.Throws<ContentException>(() => ContentLoader.Load(files)).Problems);
+        }
+
+        private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
+
+        private static Dictionary<string, byte[]> RealFiles() =>
+            new Dictionary<string, byte[]>(ContentPack.ReadFolder(Path.Combine(AppContext.BaseDirectory, "content")));
     }
 }

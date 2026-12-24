@@ -17,6 +17,5 @@
     <Compile Include="../../unity/HaltNine/Packages/com.haltnine.voxel/Runtime/Meshing/*.cs" LinkBase="Meshing" />
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../content/**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../unity/HaltNine/Assets/Game/Resources/Models/**/*.bytes" LinkBase="models" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

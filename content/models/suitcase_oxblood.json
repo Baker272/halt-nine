@@ -1,0 +1,48 @@
+{
+  "id": "model.suitcase_oxblood",
+  "voxel_mm": 5,
+  "spaces": [
+    {
+      "name": "main",
+      "kind": "items",
+      "low": [
+        6,
+        11,
+        6
+      ],
+      "high": [
+        90,
+        54,
+        29
+      ]
+    },
+    {
+      "name": "false_bottom",
+      "kind": "hiding",
+      "low": [
+        6,
+        5,
+        3
+      ],
+      "high": [
+        90,
+        11,
+        29
+      ]
+    },
+    {
+      "name": "double_front",
+      "kind": "hiding",
+      "low": [
+        6,
+        11,
+        3
+      ],
+      "high": [
+        90,
+        54,
+        6
+      ]
+    }
+  ]
+}

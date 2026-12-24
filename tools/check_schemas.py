@@ -14,6 +14,7 @@ CONTENT = Path(__file__).resolve().parent.parent / "content"
 
 SCHEMA_BY_PATTERN = {
     "materials/voxels.json": "voxel-materials",
+    "models/*.json": "model",
     "rules/desk.json": "desk-rules",
     "seals/*.json": "seal",
     "strings/*.json": "strings",

@@ -9,7 +9,7 @@ using Halt.Core.Voxels;
 namespace Halt.Content
 {
     /// <summary>
-    /// Turns content files into checked game data. Files are passed in as text by path, relative
+    /// Turns content files into checked game data. Files are passed in by path, relative
     /// to /content and with forward slashes, so this works the same from a folder or from a build.
     /// </summary>
     public static class ContentLoader
@@ -18,11 +18,14 @@ namespace Halt.Content
         private const string MaterialsPath = "materials/voxels.json";
         private const string StringsPath = "strings/en.json";
         private const string SealsFolder = "seals/";
-        private const string SchemasFolder = "schemas/";
+        private const string ModelsFolder = "models/";
+        private const string ModelIdPrefix = "model.";
         private const string SealIdPrefix = "seal.";
+        private const string JsonEnding = ".json";
+        private const string VoxEnding = ".vox";
 
         /// <exception cref="ContentException">There is at least one mistake.</exception>
-        public static GameContent Load(IReadOnlyDictionary<string, string> files)
+        public static GameContent Load(IReadOnlyDictionary<string, byte[]> files)
         {
             var problems = new List<string>();
             var paths = new List<string>(files.Keys);
@@ -32,14 +35,17 @@ namespace Halt.Content
             MaterialTable? materials = null;
             Dictionary<string, string>? strings = null;
             var seals = new List<SealDefinition>();
+            var models = new List<ModelDefinition>();
             foreach (string path in paths)
             {
-                if (path.StartsWith(SchemasFolder, StringComparison.Ordinal))
+                if (path.EndsWith(VoxEnding, StringComparison.Ordinal))
                 {
+                    // Read together with the JSON file of the same name.
+                    RequireFile(path.Substring(0, path.Length - VoxEnding.Length) + JsonEnding, files, problems);
                     continue;
                 }
 
-                JsonValue? root = Parse(path, files[path], problems);
+                JsonValue? root = Parse(path, Encoding.UTF8.GetString(files[path]), problems);
                 if (root == null)
                 {
                     continue;
@@ -61,6 +67,14 @@ namespace Halt.Content
                 {
                     seals.Add(ReadSeal(new ObjectReader(root, path, problems), path));
                 }
+                else if (path.StartsWith(ModelsFolder, StringComparison.Ordinal))
+                {
+                    ModelDefinition? model = ModelReader.Read(new ObjectReader(root, path, problems), IdFor(path, ModelsFolder, ModelIdPrefix), path, files);
+                    if (model != null)
+                    {
+                        models.Add(model);
+                    }
+                }
                 else
                 {
                     problems.Add(path + ":1: Nothing loads this file. Check the folder name.");
@@ -75,7 +89,7 @@ namespace Halt.Content
                 throw new ContentException(problems);
             }
 
-            return new GameContent(new GameRules(desk, HashRules(paths, files)), materials, seals, strings);
+            return new GameContent(new GameRules(desk, HashRules(paths, files)), materials, models, seals, strings);
         }
 
         private static JsonValue? Parse(string path, string text, List<string> problems)
@@ -96,7 +110,7 @@ namespace Halt.Content
             }
         }
 
-        private static void RequireFile(string path, IReadOnlyDictionary<string, string> files, List<string> problems)
+        private static void RequireFile(string path, IReadOnlyDictionary<string, byte[]> files, List<string> problems)
         {
             if (!files.ContainsKey(path))
             {
@@ -128,7 +142,7 @@ namespace Halt.Content
         private static SealDefinition ReadSeal(ObjectReader reader, string path)
         {
             string id = reader.Text("id");
-            string expected = SealIdPrefix + path.Substring(SealsFolder.Length).Replace(".json", "");
+            string expected = IdFor(path, SealsFolder, SealIdPrefix);
             if (id != expected)
             {
                 reader.Report("The id must match the file name: \"" + expected + "\".");
@@ -150,6 +164,9 @@ namespace Halt.Content
             return new SealDefinition(id, name, text, price, rarity, effects, unlock, tested);
         }
 
+        private static string IdFor(string path, string folder, string prefix) =>
+            prefix + path.Substring(folder.Length, path.Length - folder.Length - JsonEnding.Length);
+
         private static SealEffect ReadEffect(ObjectReader reader)
         {
             string pass = reader.Choice("pass", "add_proof", "add_weight", "multiply");
@@ -162,18 +179,18 @@ namespace Halt.Content
         }
 
         /// <summary>Covers everything except interface text, which cannot change a run.</summary>
-        private static ulong HashRules(List<string> sortedPaths, IReadOnlyDictionary<string, string> files)
+        private static ulong HashRules(List<string> sortedPaths, IReadOnlyDictionary<string, byte[]> files)
         {
             var writer = new StateWriter();
             foreach (string path in sortedPaths)
             {
-                if (path == StringsPath || path.StartsWith(SchemasFolder, StringComparison.Ordinal))
+                if (path == StringsPath)
                 {
                     continue;
                 }
 
                 writer.WriteString(path);
-                writer.WriteBytes(Encoding.UTF8.GetBytes(files[path].Replace("\r\n", "\n")));
+                writer.WriteBytes(files[path]);
             }
 
             return Hash64.Of(writer.ToArray());

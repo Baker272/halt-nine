@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Halt.Content;
 using Halt.Core.Randomness;
 using Halt.Core.Serialization;
 using Halt.Core.Voxels;
@@ -121,8 +122,15 @@ namespace Halt.Tests
         [Fact]
         public void The_suitcase_model_loads_and_is_hollow()
         {
-            VoxelVolume suitcase = VoxFile.Read(File.ReadAllBytes(
-                Path.Combine(AppContext.BaseDirectory, "models", "suitcase_oxblood.vox.bytes")));
+            IReadOnlyDictionary<string, byte[]> files = ContentPack.ReadFolder(Path.Combine(AppContext.BaseDirectory, "content"));
+            ModelDefinition model = ContentLoader.Load(files).Models.Single(m => m.Id == "model.suitcase_oxblood");
+            VoxelVolume suitcase = model.Volume;
+            Assert.Equal(new[] { "main", "false_bottom", "double_front" }, model.Spaces.Select(space => space.Name));
+            foreach (ModelSpace hiding in model.Spaces.Where(space => space.IsHiding))
+            {
+                Assert.Equal(0, suitcase.CountSolid(hiding.Box));
+            }
+
             Assert.InRange(suitcase.SizeX, 32, 128);
             int inside = suitcase.CountSolid();
             Assert.InRange(inside, 1, suitcase.SizeX * suitcase.SizeY * suitcase.SizeZ * 9 / 10);
