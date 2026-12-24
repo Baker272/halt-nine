@@ -25,6 +25,7 @@ namespace HaltNine.Booth
 
         private const float LyingFlat = -90f;
         private const float FreeSeconds = 0.65f;
+        private const float ArrivesAfter = 0.55f;
         private const float OrdinaryKilograms = 9f;
 
         private static readonly Vector3 DropFrom = new Vector3(-0.16f, 0.2f, 0.02f);
@@ -38,8 +39,10 @@ namespace HaltNine.Booth
         private Rigidbody? _weight;
         private BagView? _bag;
         private int _person;
+        private float _raised;
         private float _landing = -1f;
         private bool _hasLanded;
+        private float _wait;
         private bool _lidHasHit;
 
         /// <summary>Something heavy hit the desk. From 0 to 1.</summary>
@@ -54,6 +57,19 @@ namespace HaltNine.Booth
         public float Kilograms { get; private set; } = OrdinaryKilograms;
 
         public PiecePool Pieces => _pieces;
+
+        /// <summary>How high above the desk the bag stands, when it stands on the scale. Its front then leans down to the desk.</summary>
+        public float Raised
+        {
+            set
+            {
+                if (_raised != value)
+                {
+                    _raised = value;
+                    Place();
+                }
+            }
+        }
 
         public static BagStand Create(Shelf shelf, StepLoop steps, PiecePool pieces, Transform parent, Vector3 place)
         {
@@ -214,18 +230,40 @@ namespace HaltNine.Booth
             _body.transform.localRotation = Quaternion.Euler(0f, Between(random, -14f, 14f), Between(random, 7f, 13f));
             _weight.position = _body.transform.position;
             _weight.rotation = _body.transform.rotation;
-            _weight.isKinematic = false;
-            _weight.linearVelocity = transform.rotation * new Vector3(0.55f, 0.35f, 0f);
-            _weight.angularVelocity = transform.rotation * new Vector3(0f, Between(random, -0.6f, 0.6f), -1.2f);
-            _weight.WakeUp();
             _landing = 0f;
             _hasLanded = false;
             _swing.JumpTo(0f);
+
+            // Its owner has to reach the window first.
+            _wait = ArrivesAfter;
+            _weight.isKinematic = true;
+            _body.gameObject.SetActive(false);
+        }
+
+        private void Launch()
+        {
+            var random = new System.Random(_person);
+            _body!.gameObject.SetActive(true);
+            _weight!.isKinematic = false;
+            _weight.linearVelocity = transform.rotation * new Vector3(0.55f, 0.35f, 0f);
+            _weight.angularVelocity = transform.rotation * new Vector3(0f, Between(random, -0.6f, 0.6f), -1.2f);
+            _weight.WakeUp();
         }
 
         /// <summary>Free at first, then drawn to its place. A tap or the time limit ends it there.</summary>
         private void Fall()
         {
+            if (_wait > 0f)
+            {
+                _wait -= Time.deltaTime;
+                if (_wait <= 0f)
+                {
+                    Launch();
+                }
+
+                return;
+            }
+
             _landing += Time.deltaTime;
             if (_landing >= LongestLanding)
             {
@@ -255,6 +293,8 @@ namespace HaltNine.Booth
             }
 
             _landing = -1f;
+            _wait = 0f;
+            _body.gameObject.SetActive(true);
             _weight!.isKinematic = true;
             _body.transform.localPosition = Vector3.zero;
             _body.transform.localRotation = Quaternion.identity;
@@ -355,15 +395,17 @@ namespace HaltNine.Booth
                     flank.Box.LowY * (1f - Mathf.Clamp01(down)),
                     flank.Box.LowZ - (_body.Volume.SizeZ / 2f));
                 Transform front = flank.Prop.transform;
+                float slope = Mathf.Asin(Mathf.Clamp01(_raised / (flank.Prop.Size.y * Shelf.Voxel))) * Mathf.Rad2Deg;
+                Quaternion lying = Quaternion.Euler(_swing.Value - (slope * Mathf.Clamp01(down)), 0f, 0f);
+                front.localPosition = hinge * Shelf.Voxel;
+                front.localRotation = lying;
                 if (flank.IsTurnedOver)
                 {
-                    front.localPosition = (hinge + new Vector3(0f, flank.Prop.Size.z, -flank.Prop.Size.y)) * Shelf.Voxel;
-                    front.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                }
-                else
-                {
-                    front.localPosition = hinge * Shelf.Voxel;
-                    front.localRotation = Quaternion.Euler(_swing.Value, 0f, 0f);
+                    // Turned around its own middle, so it covers the same place with its other side up.
+                    var middle = new Vector3(0f, flank.Prop.Size.y / 2f, flank.Prop.Size.z / 2f);
+                    Quaternion over = lying * Quaternion.Euler(180f, 0f, 0f);
+                    front.localPosition += ((lying * middle) - (over * middle)) * Shelf.Voxel;
+                    front.localRotation = over;
                 }
             }
         }

@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Halt.Core.Board;
 using Halt.Core.Desk;
@@ -9,6 +10,7 @@ using Halt.Core.Flow;
 using Halt.Core.Voxels;
 using HaltNine.Booth;
 using HaltNine.Voxel;
+using HaltNine.Voxel.Bodies;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -167,7 +169,7 @@ public sealed class DayTests
         Must(Day.Do(new CallNextPassenger()));
         Must(Day.Do(new OpenBag()));
         Must(Day.Do(new Weigh()));
-        for (float waited = 0f; waited < 6f; waited += Time.deltaTime)
+        for (float waited = 0f; waited < 7f; waited += Time.deltaTime)
         {
             yield return null;
         }
@@ -181,6 +183,115 @@ public sealed class DayTests
             Assert.That(Vector3.Distance(afterWaiting[i].position, afterSkipping[i].position), Is.LessThan(0.0002f));
             Assert.That(Quaternion.Angle(afterWaiting[i].rotation, afterSkipping[i].rotation), Is.LessThan(0.1f));
         }
+    }
+
+    [UnityTest]
+    public IEnumerator PiecesAndPapersComeBackWhereTheyLay()
+    {
+        yield return _rehearsal.Open(21);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        Must(Day.Do(new Cut(FaceDirection.Toward, 20, 20)));
+        Must(Day.Do(new Cut(FaceDirection.Right, 12, 20)));
+        for (float waited = 0f; waited < 8f && !Day.Booth.IsAtRest; waited += Time.deltaTime)
+        {
+            yield return null;
+        }
+
+        yield return null;
+        yield return null;
+        Assert.That(Day.Booth.IsAtRest);
+        int steps = Day.GetComponent<StepLoop>().StepsTaken;
+        List<LyingPaper> papers = Day.Booth.Papers.Save();
+        Vector3[] pieces = Day.Booth.Pieces.InUse.Select(p => p.transform.position).ToArray();
+        Assert.That(pieces, Is.Not.Empty);
+        for (int i = 0; i < 20; i++)
+        {
+            yield return null;
+        }
+
+        Assert.That(Day.GetComponent<StepLoop>().StepsTaken, Is.EqualTo(steps), "a still desk costs no physics");
+        yield return _rehearsal.Frames("14-pieces", ScreenLayout.Cover, ScreenLayout.Mac);
+        yield return _rehearsal.Reopen();
+        Assert.That(Day.Booth.Papers.Save(), Is.EqualTo(papers));
+        Vector3[] again = Day.Booth.Pieces.InUse.Select(p => p.transform.position).ToArray();
+        Assert.That(again.Length, Is.EqualTo(pieces.Length));
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            Assert.That(Vector3.Distance(again[i], pieces[i]), Is.LessThan(0.0015f));
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator BeforeTheScaleEveryBagOfAModelFallsTheSame()
+    {
+        var weights = new Dictionary<string, (float Mass, Vector3 Centre)>();
+        int compared = 0;
+        for (ulong seed = 40; seed < 44; seed++)
+        {
+            yield return _rehearsal.Open(seed);
+            Must(Day.Do(new OpenPlatform()));
+            while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
+            {
+                Must(Day.Do(new CallNextPassenger()));
+                var body = GameObject.Find("Bag").GetComponent<Rigidbody>();
+                string model = Day.Now.Desk.Passenger!.Bag.ModelId;
+                if (weights.TryGetValue(model, out var known))
+                {
+                    compared++;
+                    Assert.That((body.mass, body.centerOfMass), Is.EqualTo(known), model);
+                }
+
+                weights[model] = (body.mass, body.centerOfMass);
+                Assert.That(Day.Booth.Bag.Kilograms, Is.EqualTo(9f), "nobody knows the weight yet");
+                Must(Day.Do(new Stamp(Verdict.Pass)));
+                Day.FinishMotion();
+                yield return null;
+            }
+        }
+
+        Assert.That(compared, Is.GreaterThan(5));
+    }
+
+    [UnityTest]
+    public IEnumerator ARunFromANewerGameIsLeftAlone()
+    {
+        yield return _rehearsal.Open(21);
+        byte[] save = _rehearsal.Storage.Read("run.hsav")!;
+        byte[] newer = _rehearsal.Storage.MakeNewer("run.hsav");
+        Assert.That(newer, Is.Not.EqualTo(save));
+        yield return _rehearsal.Reopen();
+        Assert.That(Day.enabled, Is.False);
+        Assert.That(_rehearsal.Storage.Read("run.hsav"), Is.EqualTo(newer));
+    }
+
+    /// <summary>One picture every few frames of the moments that move, when frames are asked for.</summary>
+    [UnityTest]
+    public IEnumerator FilmTheDesk()
+    {
+        if (Rehearsal.FrameFolder == null)
+        {
+            yield break;
+        }
+
+        yield return _rehearsal.Open(21);
+        Must(Day.Do(new OpenPlatform()));
+        _rehearsal.StartFilm("film");
+        Must(Day.Do(new CallNextPassenger()));
+        yield return _rehearsal.Film(24);
+        Must(Day.Do(new Weigh()));
+        yield return _rehearsal.Film(24);
+        Must(Day.Do(new OpenBag()));
+        yield return _rehearsal.Film(18);
+        Must(Day.Do(new Cut(FaceDirection.Right, 12, 20)));
+        yield return _rehearsal.Film(18);
+        Day.Change(view => view.Page = "paper0");
+        yield return _rehearsal.Film(8);
+        Day.Change(view => view.Stamp = Verdict.Refuse);
+        yield return _rehearsal.Film(5);
+        Must(Day.Do(new Stamp(Verdict.Refuse)));
+        yield return _rehearsal.Film(26);
+        _rehearsal.EndFilm();
     }
 
     private static Pose[] Poses() => new[] { "Bag", "Front", "needle", "arm" }

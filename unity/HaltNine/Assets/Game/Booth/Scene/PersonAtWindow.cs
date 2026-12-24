@@ -20,7 +20,7 @@ namespace HaltNine.Booth
         private const float UsualChin = 1.83f;
         private const float HeightKept = 0.12f;
 
-        private readonly Spring _way = new Spring(0.55f, 0.95f, 0.001f);
+        private readonly Spring _way = new Spring(0.75f, 0.95f, 0.001f);
         private Shelf _shelf = null!;
         private RigView? _rig;
         private int _person;

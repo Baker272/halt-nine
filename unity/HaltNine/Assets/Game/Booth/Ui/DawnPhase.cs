@@ -20,7 +20,7 @@ namespace HaltNine.Booth
         private static VisualElement Bulletin(IDesk desk)
         {
             BoardView board = desk.Now.Board;
-            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(Phase.Dawn), "sheet-title"));
+            VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(Phase.Dawn), "sheet-title", "tab-title"));
             foreach (TextLine line in desk.Words.Game.Bulletin(desk.Now))
             {
                 sheet.Add(Make.Text(line.ToString(), "body"));

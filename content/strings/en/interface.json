@@ -36,7 +36,7 @@
   "ui.page.platform": "Platform",
   "ui.bag.empty": "Nothing to see in it yet.",
   "ui.plate.all": "All of it",
-  "ui.digits": "{number}  (digits add up to {sum})",
+  "ui.digits": "{label}, digits make {sum}",
   "ui.tool.weigh": "Weigh",
   "ui.tool.open": "Open",
   "ui.tool.xray": "X-ray",

@@ -27,7 +27,18 @@ namespace HaltNine.Booth
         private const int GlassWidth = 96;
         private const int GlassHeight = 74;
         private const float DeskFront = -0.42f;
+        private const float DeskMiddle = 0.45f;
+        private const float DeskPart = 1.2f;
         private const float FullTurnGrams = 25000f;
+        private const float SinkPerKilogram = 0.0006f;
+        private const float DegreesPerGram = 0.0016f;
+        private const float MostLean = 2.5f;
+        private const float PlateTop = 12 * Shelf.Voxel;
+
+        private static readonly Vector3 ScaleHome = new Vector3(-1.02f, 0f, -0.02f);
+
+        // From the corner of the scale to the middle of its plate, and a little back so that the post is free.
+        private static readonly Vector3 ScaleMiddle = new Vector3(36f, 0f, 19f) * Shelf.Voxel;
 
         private static readonly Color Lamplight = new Color(1f, 0.8f, 0.6f);
 
@@ -38,6 +49,7 @@ namespace HaltNine.Booth
         private readonly Dictionary<Verdict, Transform> _stamps = new Dictionary<Verdict, Transform>();
         private Shelf _shelf = null!;
         private RigView _scale = null!;
+        private Vector3 _platformRest;
         private RigView _cabinet = null!;
         private RigView _leverRig = null!;
         private XRayGlass? _glass;
@@ -45,6 +57,13 @@ namespace HaltNine.Booth
         private XRayPlate? _plate;
         private Verdict? _raised;
 
+        // From its corner of the desk to under the bag, 0 to 1, and how far the plate gives way.
+        private readonly Spring _scaleWay = new Spring(1.35f, 1f, 0.002f);
+        private readonly Spring _sink = new Spring(5f, 0.25f, 0.00005f);
+        private bool _isWeighed;
+        private bool _hasSettled;
+        private Vector2 _lean;
+        private float _kilograms;
         private readonly Spring _lampX = new Spring(1.05f, 0.06f, 0.02f);
         private readonly Spring _lampZ = new Spring(0.95f, 0.06f, 0.02f);
         private readonly Spring _power = new Spring(1.6f, 0.9f, 0.002f);
@@ -69,7 +88,7 @@ namespace HaltNine.Booth
         public bool IsStriking => _strike != null;
 
         /// <summary>Nothing loose is moving, so where things lie can be saved.</summary>
-        public bool IsAtRest => Papers.IsStill && Bag.IsStill && !_steps.IsAnythingAwake && _strike == null;
+        public bool IsAtRest => Papers.IsStill && Bag.IsStill && _scaleWay.IsStill && _sink.IsStill && !_steps.IsAnythingAwake && _strike == null;
 
         public BagStand Bag { get; private set; } = null!;
 
@@ -98,7 +117,7 @@ namespace HaltNine.Booth
                 : (Between(new Vector3(0.47f, 0.57f, 0.2f), new Vector3(1.54f, 1.44f, 0.3f)), 2f),
             _ => isWide
                 ? (Between(new Vector3(-1.05f, -0.08f, -0.3f), new Vector3(1.55f, 1.1f, 0.3f)), 13f)
-                : (Between(new Vector3(-0.5f, -0.02f, -0.05f), new Vector3(0.58f, 0.8f, 0.3f)), 13f),
+                : (Between(new Vector3(-0.5f, -0.02f, -0.05f), new Vector3(0.58f, 0.8f, 0.3f)), 19f),
         };
 
         /// <param name="slice">The middle of the slices to look through in thousandths, or -1 for all.</param>
@@ -107,7 +126,7 @@ namespace HaltNine.Booth
             Person.Show(passenger, atOnce);
             Bag.Show(passenger, view.Pieces, atOnce);
             Papers.Show(passenger, view.Papers, atOnce);
-            _needle.Target = passenger?.Weight is { } weight ? -270f * Mathf.Clamp01(weight.Value.Number / FullTurnGrams) : 0f;
+            ShowScale(passenger);
             ShowPlate(passenger?.Plate, view.Slice);
             _raised = view.Stamp;
             if (atOnce)
@@ -121,6 +140,9 @@ namespace HaltNine.Booth
         public void Finish()
         {
             EndStrike();
+            _scaleWay.Finish();
+            SettleOnScale(isQuiet: true);
+            _sink.Finish();
             Person.Finish();
             Bag.Finish();
             Papers.Finish();
@@ -196,6 +218,7 @@ namespace HaltNine.Booth
         {
             float seconds = Time.deltaTime;
             MoveStrike(seconds);
+            MoveScale(seconds);
             _lampX.Tick(seconds);
             _lampZ.Tick(seconds);
             _power.Tick(seconds);
@@ -209,6 +232,7 @@ namespace HaltNine.Booth
         private void Pose(float follow)
         {
             _scale.Joint("needle").TurnTo(new Vector3(0f, 0f, _needle.Value));
+            PlaceScale();
             _leverRig.Joint("arm").TurnTo(new Vector3(_lever.Value, 0f, 0f));
             if (_glass != null)
             {
@@ -231,6 +255,69 @@ namespace HaltNine.Booth
                 float height = PadTop + (_raised == stamp.Key ? 0.05f : 0f);
                 stamp.Value.localPosition = new Vector3(place.x, Mathf.Lerp(place.y, height, follow), place.z);
             }
+        }
+
+        private void ShowScale(PassengerView? passenger)
+        {
+            _isWeighed = passenger?.Weight != null;
+            _scaleWay.Target = _isWeighed ? 1f : 0f;
+            if (!_isWeighed)
+            {
+                _hasSettled = false;
+                _sink.Target = 0f;
+                _needle.Target = 0f;
+                return;
+            }
+
+            _kilograms = passenger!.Weight!.Value.Number / 1000f;
+            _lean = new Vector2(passenger.Lean!.Side.Value.Number, passenger.Lean.Depth.Value.Number);
+        }
+
+        private void MoveScale(float seconds)
+        {
+            _scaleWay.Tick(seconds);
+            _sink.Tick(seconds);
+            if (_isWeighed && !_hasSettled && _scaleWay.Value > 0.985f)
+            {
+                SettleOnScale(isQuiet: false);
+            }
+        }
+
+        /// <summary>The bag comes down on the plate, and from now on the needle knows its weight.</summary>
+        private void SettleOnScale(bool isQuiet)
+        {
+            if (!_isWeighed || _hasSettled)
+            {
+                return;
+            }
+
+            _hasSettled = true;
+            _sink.Target = _kilograms * SinkPerKilogram;
+            _needle.Target = -270f * Mathf.Clamp01(_kilograms * 1000f / FullTurnGrams);
+            if (!isQuiet)
+            {
+                _sink.Kick(0.09f);
+                Shake(Mathf.Clamp(_kilograms / 26f, 0.2f, 0.75f));
+            }
+        }
+
+        private void PlaceScale()
+        {
+            float way = Mathf.Clamp01(_scaleWay.Value);
+            _scale.transform.localPosition = Vector3.Lerp(ScaleHome, BagPlace - ScaleMiddle, Mathf.SmoothStep(0f, 1f, way * 1.15f));
+            float down = Mathf.Clamp(_sink.Value, 0f, 0.03f);
+            _scale.Joint("platform").transform.localPosition = _platformRest - new Vector3(0f, down, 0f);
+
+            // The bag is lifted while the scale slides under it. A leaning bag leans in grams, not in guesses.
+            float hop = Mathf.Sin(way * Mathf.PI) * 0.13f;
+            float height = (Mathf.Min(1f, way * 3f) * PlateTop) + hop - down;
+            Bag.transform.localPosition = BagPlace + new Vector3(0f, height, 0f);
+            Bag.transform.localRotation = _hasSettled
+                ? Quaternion.Euler(Lean(_lean.y), 0f, Lean(-_lean.x))
+                : Quaternion.identity;
+            Bag.Raised = Mathf.Max(0f, height);
+
+            static float Lean(float grams) => Mathf.Clamp(grams * DegreesPerGram, -MostLean, MostLean);
         }
 
         private const float PadTop = 5 * Shelf.Voxel;
@@ -299,7 +386,8 @@ namespace HaltNine.Booth
             _shelf.PutRig("rig.booth_clock", transform, new Vector3(0.13f, 0.66f, 0.28f));
             _lamp = _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
             _shelf.Stand("booth_tray", transform, new Vector3(0.93f, 0f, -0.26f));
-            _scale = _shelf.PutRig("rig.booth_scale", transform, new Vector3(-0.98f, 0f, 0f));
+            _scale = _shelf.PutRig("rig.booth_scale", transform, ScaleHome);
+            _platformRest = _scale.Joint("platform").transform.localPosition;
             _cabinet = _shelf.PutRig("rig.booth_xray_cabinet", transform, CabinetCorner);
             MakeGlass(1f);
             ShowPlate(null, -1);
@@ -332,22 +420,14 @@ namespace HaltNine.Booth
 
         private void BuildDesk()
         {
-            VoxelVolume counter = _shelf.Model("booth_counter").Volume;
-            var size = new Vector3(counter.SizeX, counter.SizeY, counter.SizeZ) * Shelf.Voxel;
-            var pivot = new Vector3(counter.SizeX / 2f, counter.SizeY, 0f);
-            Mesh mesh = VoxelMeshBuilder.Build(counter, _shelf.Palette, Shelf.Voxel, pivot);
             var desk = new GameObject("Desk") { layer = StageLayers.Desk };
             desk.transform.SetParent(transform, false);
-            for (int row = 0; row < 3; row++)
+            string[] parts = { "booth_desk_left", "booth_desk_middle", "booth_desk_right" };
+            for (int i = 0; i < parts.Length; i++)
             {
-                for (int column = -1; column <= 1; column++)
-                {
-                    var part = new GameObject("Counter", typeof(MeshFilter), typeof(MeshRenderer));
-                    part.transform.SetParent(desk.transform, false);
-                    part.transform.localPosition = new Vector3(0.45f + (column * size.x), 0f, DeskFront + (row * size.z));
-                    part.GetComponent<MeshFilter>().sharedMesh = mesh;
-                    part.GetComponent<MeshRenderer>().sharedMaterial = _shelf.Look.VoxelMaterial;
-                }
+                VoxelVolume part = _shelf.Model(parts[i]).Volume;
+                _shelf.Put(
+                    parts[i], part, 5, new Vector3(part.SizeX / 2f, part.SizeY, 0f), desk.transform, new Vector3(DeskMiddle + ((i - 1) * DeskPart), 0f, DeskFront));
             }
 
             // Boards below the desk, so that nobody sees through under it.
@@ -361,8 +441,8 @@ namespace HaltNine.Booth
             _shelf.Put("Boards", boards, 20, Vector3.zero, desk.transform, new Vector3(-1.6f, -1.62f, DeskFront + 0.06f));
 
             var shape = desk.AddComponent<BoxCollider>();
-            shape.size = new Vector3(size.x * 3f, size.y, size.z * 3f);
-            shape.center = new Vector3(0.45f, -size.y / 2f, DeskFront + (size.z * 1.5f));
+            shape.size = new Vector3(DeskPart * 3f, 0.28f, 0.72f);
+            shape.center = new Vector3(DeskMiddle, -0.14f, DeskFront + 0.36f);
             shape.sharedMaterial = SurfaceFeel.Of("wood");
         }
 
@@ -422,7 +502,7 @@ namespace HaltNine.Booth
             AddLamp("Board Light", new Vector3(1f, 1.5f, -1f), Lamplight, 1.5f, 4f);
 
             // From inside through the open window, so that faces can be read, and narrow enough to miss the wall.
-            Light face = AddLamp("Face Light", new Vector3(-0.1f, 0.62f, -0.55f), Lamplight, 2.4f, 2.2f);
+            Light face = AddLamp("Face Light", new Vector3(-0.1f, 0.62f, -0.55f), new Color(1f, 0.92f, 0.82f), 2.1f, 2.2f);
             face.type = LightType.Spot;
             face.transform.localRotation = Quaternion.LookRotation(new Vector3(-0.27f, 0.48f, 0.4f) - face.transform.localPosition);
             face.spotAngle = 44f;

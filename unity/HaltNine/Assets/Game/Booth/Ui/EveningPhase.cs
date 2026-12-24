@@ -61,7 +61,7 @@ namespace HaltNine.Booth
 
         private static VisualElement Results(IDesk desk)
         {
-            VisualElement day = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(desk.Now.Phase), "sheet-title"));
+            VisualElement day = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(desk.Now.Phase), "sheet-title", "tab-title"));
             foreach (TextLine line in desk.Words.Game.DayEnd(desk.Now))
             {
                 day.Add(Make.Text(line.ToString(), "body"));

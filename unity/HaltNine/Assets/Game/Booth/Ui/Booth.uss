@@ -50,11 +50,12 @@
 
 /* Layouts */
 .stage { flex-grow: 1; min-height: 120px; }
+.top, .bottom { flex-shrink: 0; }
 .case-panel { background-color: var(--night-soft); }
 .bottom { background-color: var(--night-soft); padding-bottom: 6px; }
 .dock { background-color: var(--night-soft); flex-grow: 1; flex-basis: 0; }
 
-.layout-cover .case-panel { height: 33%; }
+.layout-cover .case-panel { height: 34%; min-height: 326px; }
 .layout-inner > .frame { flex-direction: row; }
 .layout-inner .half { flex-grow: 1; flex-basis: 0; }
 .layout-inner .right { padding-left: 22px; background-color: var(--night); }
@@ -83,19 +84,24 @@
 .counter-value { font-size: var(--text-title); -unity-font-style: bold; }
 
 /* Tabs and pages */
-.tabs { flex-direction: row; flex-wrap: wrap; padding: 4px 4px 0 4px; }
+.tabs { flex-direction: row; padding: 4px 4px 0 4px; flex-shrink: 0; }
+.tabs-sliding { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.tabs-sliding > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-direction: row; flex-grow: 1; }
+.layout-cover .tab-title { display: none; }
 .tab {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 48px;
     min-width: 48px;
     flex-grow: 1;
-    padding: 0 8px;
+    flex-shrink: 0;
+    padding: 0 12px;
     margin: 0 2px 3px 2px;
     border-radius: 6px;
     background-color: var(--wood-dark);
 }
+.tab-fixed { flex-grow: 0; border-width: 1px; border-color: var(--brass); }
 .tab-open { background-color: var(--paper); }
 .tab-text { font-size: var(--text-small); color: var(--paper-worn); }
 .tab-open > .tab-text { color: var(--ink); -unity-font-style: bold; }
@@ -107,7 +113,7 @@
     background-color: var(--paper);
     color: var(--ink);
     border-radius: 5px;
-    padding: 10px 12px 12px 12px;
+    padding: 8px 12px;
     margin-bottom: 8px;
 }
 .sheet-title { font-size: var(--text-title); -unity-font-style: bold; margin-bottom: 4px; color: var(--ink); }
@@ -120,13 +126,12 @@
 .field {
     width: 50%;
     min-height: 48px;
-    padding: 5px 8px;
+    padding: 2px 8px;
     border-radius: 5px;
     border-width: 2px;
     border-color: rgba(0, 0, 0, 0);
     justify-content: center;
 }
-.field-wide { width: 100%; }
 .field-label { font-size: var(--text-small); color: var(--ink-soft); }
 .field-value { font-size: var(--text-value); color: var(--ink); }
 .sentence {

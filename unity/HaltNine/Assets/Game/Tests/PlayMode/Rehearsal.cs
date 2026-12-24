@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Halt.Core.Saves;
+using Halt.Core.Serialization;
 using HaltNine.Booth;
 using NUnit.Framework;
 using UnityEngine;
@@ -66,6 +67,52 @@ internal sealed class Rehearsal
         }
     }
 
+    private RenderTexture? _filmFlat;
+    private RenderTexture? _filmRoom;
+    private string _filmName = "";
+    private int _filmed;
+
+    /// <summary>From now on the scene draws for a closed phone at a third of its size, 15 pictures a second.</summary>
+    public void StartFilm(string name)
+    {
+        _filmName = name;
+        _filmed = 0;
+        ScreenShape shape = Shape(432, 1008, 1.052f, ScreenLayout.Cover);
+        _filmFlat = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        _filmRoom = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        PanelSettings panel = Day.GetComponent<UIDocument>().panelSettings;
+        panel.targetTexture = _filmFlat;
+        panel.clearColor = true;
+        panel.colorClearValue = Color.clear;
+        Day.Camera.targetTexture = _filmRoom;
+        Day.Pretend(shape);
+        Time.captureDeltaTime = 1f / 60f;
+    }
+
+    public IEnumerator Film(int pictures)
+    {
+        for (int i = 0; i < pictures; i++)
+        {
+            for (int frame = 0; frame < 4; frame++)
+            {
+                yield return null;
+            }
+
+            Save(_filmRoom!, _filmFlat!, Path.Combine(FrameFolder!, _filmName + "-" + _filmed.ToString("000") + ".png"));
+            _filmed++;
+        }
+    }
+
+    public void EndFilm()
+    {
+        Time.captureDeltaTime = 0f;
+        Day.GetComponent<UIDocument>().panelSettings.targetTexture = null;
+        Day.Camera.targetTexture = null;
+        Day.Pretend(null);
+        _filmFlat!.Release();
+        _filmRoom!.Release();
+    }
+
     private static ScreenShape Shape(int width, int height, float scale, ScreenLayout layout) =>
         new ScreenShape(width, height, scale, layout, new Rect(0f, 0f, width, height));
 
@@ -86,6 +133,16 @@ internal sealed class Rehearsal
 
         Day.FinishMotion();
         yield return null;
+        Save(room, flat, file);
+        panel.targetTexture = null;
+        Day.Camera.targetTexture = null;
+        Day.Pretend(null);
+        flat.Release();
+        room.Release();
+    }
+
+    private static void Save(RenderTexture room, RenderTexture flat, string file)
+    {
         Color32[] under = Read(room);
         Color32[] over = Read(flat);
         for (int i = 0; i < under.Length; i++)
@@ -95,15 +152,10 @@ internal sealed class Rehearsal
                 Mix(over[i].r, under[i].r, through), Mix(over[i].g, under[i].g, through), Mix(over[i].b, under[i].b, through), 255);
         }
 
-        var image = new Texture2D(shape.Width, shape.Height, TextureFormat.RGB24, false);
+        var image = new Texture2D(room.width, room.height, TextureFormat.RGB24, false);
         image.SetPixels32(under);
         File.WriteAllBytes(file, image.EncodeToPNG());
         UnityEngine.Object.Destroy(image);
-        panel.targetTexture = null;
-        Day.Camera.targetTexture = null;
-        Day.Pretend(null);
-        flat.Release();
-        room.Release();
     }
 
     private static byte Mix(int over, int under, int through) => (byte)Mathf.Min(255, over + (under * through / 255));
@@ -128,4 +180,24 @@ internal sealed class MemoryStorage : ISaveStorage
     public byte[]? Read(string name) => _files.TryGetValue(name, out byte[]? file) ? file : null;
 
     public void Write(string name, byte[] data) => _files[name] = data;
+
+    /// <summary>Turns a save into one of the next format, with a checksum that fits.</summary>
+    public byte[] MakeNewer(string name)
+    {
+        var old = new StateReader(_files[name]);
+        byte[] magic = old.ReadRaw(4);
+        int version = old.ReadUShort() + 1;
+        old.ReadULong();
+        byte[] tail = old.ReadRaw(old.Remaining);
+        var signed = new StateWriter();
+        signed.WriteUShort((ushort)version);
+        signed.WriteRaw(tail);
+        var file = new StateWriter();
+        file.WriteRaw(magic);
+        file.WriteUShort((ushort)version);
+        file.WriteULong(Hash64.Of(signed.ToArray()));
+        file.WriteRaw(tail);
+        _files[name] = file.ToArray();
+        return _files[name];
+    }
 }
