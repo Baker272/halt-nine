@@ -18,6 +18,7 @@ namespace Halt.Content
     public static class ContentLoader
     {
         private const string DeskRulesPath = "rules/desk.json";
+        private const string BoardRulesPath = "rules/board.json";
         private const string MaterialsPath = "materials/voxels.json";
         private const string StringsPath = "strings/en.json";
         private const string SealsFolder = "seals/";
@@ -35,6 +36,7 @@ namespace Halt.Content
             paths.Sort(StringComparer.Ordinal);
 
             DeskRules? desk = null;
+            BoardRules? board = null;
             MaterialTable? materials = null;
             Dictionary<string, string>? strings = null;
             var seals = new List<SealDefinition>();
@@ -57,6 +59,10 @@ namespace Halt.Content
                 if (path == DeskRulesPath)
                 {
                     desk = ReadDeskRules(new ObjectReader(root, path, problems));
+                }
+                else if (path == BoardRulesPath)
+                {
+                    board = BoardRulesReader.Read(new ObjectReader(root, path, problems));
                 }
                 else if (path == MaterialsPath)
                 {
@@ -85,14 +91,15 @@ namespace Halt.Content
             }
 
             RequireFile(DeskRulesPath, files, problems);
+            RequireFile(BoardRulesPath, files, problems);
             RequireFile(MaterialsPath, files, problems);
             RequireFile(StringsPath, files, problems);
-            if (problems.Count > 0 || desk == null || materials == null || strings == null)
+            if (problems.Count > 0 || desk == null || board == null || materials == null || strings == null)
             {
                 throw new ContentException(problems);
             }
 
-            return new GameContent(new GameRules(desk, materials, models, seals, HashRules(paths, files)), strings);
+            return new GameContent(new GameRules(desk, board, materials, models, seals, HashRules(paths, files)), strings);
         }
 
         private static JsonValue? Parse(string path, string text, List<string> problems)
@@ -174,7 +181,7 @@ namespace Halt.Content
         {
             string pass = reader.Choice("pass", "add_proof", "add_weight", "multiply");
             string per = reader.Choice("per", "pull", "pattern", "flap");
-            string? pattern = reader.OptionalChoice("pattern", "trio", "quad", "through_line", "stack", "slant", "clean_sheet", "crossing");
+            string? pattern = reader.OptionalChoice("pattern", BoardRulesReader.PatternNames);
             string? suit = reader.OptionalChoice("suit", "paper", "goods", "body", "word", "coin", "soot");
             int amount = reader.Number("amount", 1, 100000);
             reader.Finish();

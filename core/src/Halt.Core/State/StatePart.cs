@@ -10,5 +10,6 @@ namespace Halt.Core.State
         Flow = 101,
         Desk = 201,
         Flaps = 301,
+        Board = 302,
     }
 }

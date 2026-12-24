@@ -10,6 +10,12 @@ namespace Halt.Core.Randomness
     {
         /// <summary>The case seed of each passenger. The index is their place on the train.</summary>
         CaseSeed = 201,
+
+        /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
+        BoardLever = 301,
+
+        /// <summary>The flaps of each re-flip. The index holds the pull and the re-flip.</summary>
+        BoardReflip = 302,
     }
 
     /// <summary>

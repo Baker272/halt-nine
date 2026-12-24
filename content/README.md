@@ -10,7 +10,7 @@ dotnet run --project core/Halt.Cli -- check-content
 |---|---|---|
 | `materials` | Look and behaviour of every voxel id. Ids never change | `schemas/voxel-materials.schema.json` |
 | `models` | Voxel models made by `assets-src/build.py`. Do not edit by hand | `schemas/model.schema.json` |
-| `rules` | Numbers for the rules | `schemas/desk-rules.schema.json` |
+| `rules` | Numbers for the rules | `schemas/desk-rules.schema.json`, `schemas/board-rules.schema.json` |
 | `seals` | One seal per file. The id matches the file name | `schemas/seal.schema.json` |
 | `strings` | Interface text by key | `schemas/strings.schema.json` |
 

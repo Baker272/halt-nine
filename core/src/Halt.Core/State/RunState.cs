@@ -15,12 +15,13 @@ namespace Halt.Core.State
     /// </summary>
     internal sealed class RunState
     {
-        private RunState(ulong seed, FlowState flow, DeskState desk, FlapStock flaps)
+        private RunState(ulong seed, FlowState flow, DeskState desk, FlapStock flaps, BoardState board)
         {
             Seed = seed;
             Flow = flow;
             Desk = desk;
             Flaps = flaps;
+            Board = board;
         }
 
         public ulong Seed { get; }
@@ -33,8 +34,10 @@ namespace Halt.Core.State
 
         public FlapStock Flaps { get; }
 
+        public BoardState Board { get; }
+
         public static RunState New(ulong seed) =>
-            new RunState(seed, FlowState.New(), new DeskState(), FlapStock.New());
+            new RunState(seed, FlowState.New(), new DeskState(), FlapStock.New(), new BoardState());
 
         public void Write(StateWriter writer)
         {
@@ -42,6 +45,7 @@ namespace Halt.Core.State
             WriteSection(writer, StatePart.Flow, FlowState.LayoutVersion, Flow.Write);
             WriteSection(writer, StatePart.Desk, DeskState.LayoutVersion, Desk.Write);
             WriteSection(writer, StatePart.Flaps, FlapStock.LayoutVersion, Flaps.Write);
+            WriteSection(writer, StatePart.Board, BoardState.LayoutVersion, Board.Write);
         }
 
         public static RunState Read(StateReader reader)
@@ -57,17 +61,21 @@ namespace Halt.Core.State
                 }
             }
 
-            var state = new RunState(
-                seed,
-                ReadSection(sections, StatePart.Flow, FlowState.LayoutVersion, FlowState.Read),
-                ReadSection(sections, StatePart.Desk, DeskState.LayoutVersion, DeskState.Read),
-                ReadSection(sections, StatePart.Flaps, FlapStock.LayoutVersion, FlapStock.Read));
+            FlowState flow = ReadSection(sections, StatePart.Flow, FlowState.LayoutVersion, FlowState.Read);
+            DeskState desk = ReadSection(sections, StatePart.Desk, DeskState.LayoutVersion, DeskState.Read);
+            FlapStock flaps = ReadSection(sections, StatePart.Flaps, FlapStock.LayoutVersion, FlapStock.Read);
+            BoardState board = ReadSection(sections, StatePart.Board, BoardState.LayoutVersion, part => BoardState.Read(part, flaps));
             if (sections.Count > 0)
             {
                 throw new DataFormatException("The state has a part that nothing reads.");
             }
 
-            return state;
+            if ((flow.Phase == Phase.Board) != (board.Stage != BoardStage.Idle))
+            {
+                throw new DataFormatException("The Board does not fit the phase.");
+            }
+
+            return new RunState(seed, flow, desk, flaps, board);
         }
 
         private static void WriteSection(StateWriter writer, StatePart id, ushort layoutVersion, Action<StateWriter> write)

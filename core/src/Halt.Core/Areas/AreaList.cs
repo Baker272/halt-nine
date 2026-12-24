@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Halt.Core.Board;
 using Halt.Core.Commands;
 using Halt.Core.Desk;
 using Halt.Core.Flow;
@@ -17,6 +18,7 @@ namespace Halt.Core.Areas
         {
             new FlowArea(),
             new DeskArea(),
+            new BoardArea(),
         });
 
         public static Area Of(Command command) =>
