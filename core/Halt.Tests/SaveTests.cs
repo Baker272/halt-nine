@@ -191,6 +191,47 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void View_data_comes_back_only_with_its_own_state()
+        {
+            var storage = new MemoryStorage();
+            var slot = new SaveSlot(storage, Slot);
+            GameSession session = SessionAfter(1);
+            slot.Save(session);
+            Assert.Null(slot.Load(TestRules.Default())!.ViewData);
+
+            byte[] papers = { 4, 5, 6 };
+            slot.SaveViewData(session, papers);
+            Assert.Equal(papers, slot.Load(TestRules.Default())!.ViewData);
+
+            // The run moved on and the game was killed before the view was stored.
+            session.Execute(new CallNextPassenger());
+            slot.Save(session);
+            Assert.Null(slot.Load(TestRules.Default())!.ViewData);
+        }
+
+        [Fact]
+        public void Damaged_view_data_is_dropped_and_never_stops_a_load()
+        {
+            var storage = new MemoryStorage();
+            var slot = new SaveSlot(storage, Slot);
+            GameSession session = SessionAfter(1);
+            slot.Save(session);
+            slot.SaveViewData(session, new byte[] { 4, 5, 6 });
+            byte[] whole = storage.Files["run.view"];
+            for (int i = 0; i < whole.Length; i++)
+            {
+                var changed = (byte[])whole.Clone();
+                changed[i] ^= 1;
+                storage.Files["run.view"] = changed;
+                Assert.Null(slot.Load(TestRules.Default())!.ViewData);
+                storage.Files["run.view"] = whole[..i];
+                Assert.Null(slot.Load(TestRules.Default())!.ViewData);
+            }
+
+            Assert.Throws<ArgumentException>(() => slot.SaveViewData(session, new byte[SaveSlot.MaxViewDataSize + 1]));
+        }
+
+        [Fact]
         public void Files_on_disk_are_replaced_and_leave_nothing_behind()
         {
             string folder = Path.Combine(Path.GetTempPath(), "halt-" + Guid.NewGuid().ToString("n"));

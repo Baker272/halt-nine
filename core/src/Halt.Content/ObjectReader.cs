@@ -162,6 +162,25 @@ namespace Halt.Content
             return result;
         }
 
+        public ObjectReader? OptionalObject(string name)
+        {
+            JsonValue? value = Find(name, JsonKind.Object, required: false);
+            return value == null ? null : new ObjectReader(value, _file, _problems);
+        }
+
+        public bool Has(string name)
+        {
+            foreach (KeyValuePair<string, JsonValue> member in _source.Members)
+            {
+                if (member.Key == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void Finish()
         {
             foreach (KeyValuePair<string, JsonValue> member in _source.Members)

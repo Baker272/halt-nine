@@ -57,11 +57,17 @@ If the answer of `ReplayCheck` changes, raise `Simulation.RulesVersion`, set the
 
 A number that a seal, job, building, condition, Auditor or deal can change goes through `Queries.Resolve`. Add a `QueryKind` with its allowed range and ask for it where the rule needs it. Say which tool, suit or number you mean in the `Query` itself, not with one kind for each. Answer in the area's `AddModifiers`. The order is always: add, multiply in thousandths, lower limits, upper limits. The result carries every step, so the game can show the maths.
 
+## What the view may keep
+
+Things that only the view knows, such as where papers lie, go into `SaveSlot.SaveViewData`. It comes back as `LoadedRun.ViewData` only with exactly the same state, and `null` is always a possible answer. Nothing in the core reads it.
+
 ## Voxels
 
 - X is right, Y is up, Z is away from the viewer. `.vox` files have Z up, and `VoxFile` turns them.
 - `Cutter` cuts and `SurfaceView` tells what a side shows. Places on a side are the U and V of `FaceFrame`. Store the box that `Cut` returns and repeat it with `Fill`.
 - Lower corners are included and higher corners are not.
-- `Scale.Grams` weighs, `XRayPlate` makes the X-ray image. Nothing else may decide what a bag weighs or shows.
+- `Scale.Grams` weighs, `Balance` says where the weight sits, `XRayPlate` makes the X-ray image. Nothing else may decide what a bag weighs or shows.
+- An item that fills the whole hole and touches the wall is cut together with the wall. Leave one voxel of air between them if it should survive.
+- `GameContent.Rigs` joins models into things that move, such as people and the lever. A part's corner sits at its parent's corner + joint - pivot, and it turns around the pivot. Angles have the signs Unity uses: positive X tips the top away from the viewer, positive Y takes the back to the right, positive Z lifts the right side. Only the view uses rigs.
 - Models in the rules are shared and frozen. `Clone` a volume to change it.
 - Never write whole volumes into the state. Store what to build and which boxes were cut.
