@@ -15,7 +15,7 @@ Model and effort: Opus 5.6, Medium.
 - Sounds are recipes like the models: Python that builds each sound from tones, noise, filters and short echoes. No samples from the internet.
 - `python3 assets-src/sounds/build.py` writes 48 kHz, 16 bit, mono WAV files. `--check` fails when a file does not match its recipe. It has to pass on Linux and on a Mac, so say how you deal with tiny rounding differences.
 - One `sounds.json` in the package lists each sound: id, files, loudness, how much the pitch may vary, and what it is for.
-- All files together stay under 12 MB.
+- All files together stay under 12 MB. Music, the far rail and the wind may be 16 kHz, because they are muffled anyway.
 - You cannot hear. So measure and look: loudness, peak, length, silence at the start, clicks at both ends, and a spectrogram of every sound next to a description of what it should show. Compare related sounds with each other.
 
 ## What
