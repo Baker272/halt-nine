@@ -32,7 +32,7 @@ Cut anything that serves none of them.
 
 ## Workflow
 
-- The Lead writes the briefs and is the only one who merges. Nobody merges their own work. (Phase 0 exception: see the decision log.)
+- The Lead writes the briefs and is the only one who merges. The Reviewer reads the Lead's own pull requests before they are merged (decision 82).
 - Branch from `main` as `w<number>/<topic>`. The Lead uses `lead/<topic>`.
 - One draft pull request per task, small enough to review in one sitting.
 - Touch only the files your brief says you own. Need a change elsewhere? Ask the Lead.
@@ -63,7 +63,7 @@ dotnet test core/HaltNine.sln
 dotnet run --project core/Halt.Cli -- check-content
 python3 assets-src/build.py --check
 python3 assets-src/sounds/build.py --check        (needs numpy)
-python3 tools/check_private.py          (no key path and no home folder in tracked files)
+python3 tools/check_private.py          (no key path, home folder or asset pack file in git)
 python3 tools/check_schemas.py        (needs jsonschema; add new content files to its list)
 ```
 

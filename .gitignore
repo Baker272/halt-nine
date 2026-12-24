@@ -30,6 +30,10 @@ __pycache__/
 # GUID (assembly definitions are referenced by name), so they stay local.
 /core/**/*.meta
 
+# Asset packs. Their licences do not allow giving the files away (decision 87).
+/unity/HaltNine/Assets/Packs/
+/unity/HaltNine/Assets/Packs.meta
+
 # Builds
 /builds/
 *.apk
