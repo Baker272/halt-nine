@@ -61,7 +61,7 @@ Only the owner in the table adds to these lists, and every line also goes to `st
 | `RunState`, `Observation`, `AreaList`, `FlowArea` | W2 wires everything in step 1, also W1's empty Auditor area. After that W1 owns `Flow`, and whoever needs a line elsewhere asks |
 | `Query.cs`, `Queries.cs` | W2 adds every new `QueryKind` with its range in step 1, also W1's |
 | `ContentLoader.cs` | W2 adds the hooks for `economy.json` and `/content/auditors` in step 1, each in a file of its own |
-| `Halt.Bots/Solver` | W1 for this phase, because every change in it follows a rule of the desk. W2 keeps the bots for the Board and for whole runs |
+| `Halt.Bots/Solver` | W1 writes the changes that follow a new desk rule, in pull requests that hold nothing else. W2 reads each of them before the merge, and the Reviewer repeats probe F at the end (decision 102). W2 keeps the bots for the Board and for whole runs |
 | `stored-numbers.txt`, `tools/check_schemas.py` | Add at the end. The second branch takes main in first |
 | `BoardLimits`, `ScoreContext`, `Scoring` | W2 defines the type in step 1 and applies it. W1 fills it with the Auditor's rule |
 | `Halt.Cli` | One console class for each area, in its own file |
