@@ -33,12 +33,12 @@ namespace Halt.Core.Desk.Cases
         /// <summary>Waybills are written in round numbers.</summary>
         private const int WaybillStep = 50;
 
-        public static CaseDraft Build(PassengerType type, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules)
+        public static CaseDraft Build(PassengerType type, string name, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules)
         {
             var bulletin = new Inspection(Array.Empty<DocumentKind>(), Array.Empty<Fact>(), rulebook);
             int today = bulletin.Line(FactField.Today)!.Value.Number;
             bool needsSlip = IsRequired(DocumentKind.MedicalSlip, bulletin);
-            CaseDraft draft = BuildHonest(type, today, needsSlip, random, rules);
+            CaseDraft draft = BuildHonest(type, name, today, needsSlip, random, rules);
             OddDetails.Add(draft, today, random, rules);
             switch (type)
             {
@@ -95,13 +95,30 @@ namespace Halt.Core.Desk.Cases
             return BagContents.MomentOf(interior, draft.Items, rules).Grams(interior.Model.VoxelMillimetres);
         }
 
+        /// <summary>What an honest person takes along.</summary>
+        public static List<PackedItem> PackBelongings(BagInterior interior, RandomStream random, GameRules rules)
+        {
+            int count = rules.Desk.Belongings.Roll(random);
+            while (true)
+            {
+                // Hardly anyone needs a second round. With nothing in it a bag is always right.
+                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, ShuffleBelongings(rules, random), count, rules, random);
+                if (packed != null)
+                {
+                    return packed;
+                }
+
+                count--;
+            }
+        }
+
         private static int RollTells(RandomStream random) => RollExtraTell(random) ? FewestTells + 1 : FewestTells;
 
-        private static CaseDraft BuildHonest(PassengerType type, int today, bool needsSlip, RandomStream random, GameRules rules)
+        private static CaseDraft BuildHonest(PassengerType type, string fullName, int today, bool needsSlip, RandomStream random, GameRules rules)
         {
             WorldDefinition world = rules.World;
             PeopleDefinition people = world.People;
-            FactValue name = FactValue.Of(FactKind.Name, random.Pick(people.GivenNames) + " " + random.Pick(people.FamilyNames).Name);
+            FactValue name = FactValue.Of(FactKind.Name, fullName);
             Region region = random.Pick(world.Regions);
             List<Place> stops = PlacesOf(world, onLine: true);
             random.Shuffle(stops);
@@ -117,8 +134,7 @@ namespace Halt.Core.Desk.Cases
             {
                 ReasonPaper = purpose.IsWork ? DocumentKind.WorkOrder : DocumentKind.InvitationLetter,
             };
-            draft.Items = Packer.PackRooms(
-                rules.EmptyBag(draft.BagModelId).Rooms, ShuffleBelongings(rules, random), rules.Desk.Belongings.Roll(random), random);
+            draft.Items = PackBelongings(rules.EmptyBag(draft.BagModelId), random, rules);
 
             draft.Face[FactField.Hat] = FactValue.Of(FactKind.Hat, random.Pick(people.Hats).Id);
             draft.Face[FactField.Scar] = FactValue.Of(FactKind.Scar, random.Pick(people.Scars).Id);

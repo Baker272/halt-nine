@@ -18,9 +18,11 @@ namespace Halt.Core.Desk.Cases
     internal static class Smuggling
     {
         private const int WaysToCarry = 6;
-        private const int WaysToBeCareful = 2;
-        private const int InPlainSight = 2;
-        private const int WithFittingWaybill = 3;
+
+        /// <summary>Half of them, but only two bags in three have a hiding place for it. That makes one in three.</summary>
+        private const int WaysToBeCareful = 3;
+        private const int InPlainSight = 3;
+        private const int WithFittingWaybill = 4;
 
         public static void Plant(CaseDraft draft, int today, bool needsSlip, RandomStream random, GameRules rules)
         {
@@ -62,7 +64,7 @@ namespace Halt.Core.Desk.Cases
 
         private static bool PackLevel(CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
         {
-            PackedItem? hidden = HideLevel(interior, forbidden, random, rules);
+            PackedItem? hidden = HideLevel(draft, interior, forbidden, random, rules);
             if (hidden == null)
             {
                 return false;
@@ -79,7 +81,7 @@ namespace Halt.Core.Desk.Cases
         {
             draft.Items.Add(Hide(interior, forbidden, random));
             draft.Planted.Add(TellKind.SomethingHidden);
-            bool leans = Shows(draft, interior, rules);
+            bool leans = !Packer.IsWithin(BagContents.LeanGapOf(interior, draft.Items, rules), rules.Desk.Allowances.Lean);
             if (leans)
             {
                 draft.Planted.Add(TellKind.LeanMismatch);
@@ -124,8 +126,8 @@ namespace Halt.Core.Desk.Cases
             {
                 var all = new List<GoodsDefinition>(belongings);
                 all.Insert(random.Range(0, all.Count + 1), contraband);
-                List<PackedItem> packed = Packer.PackRooms(interior.Rooms, all, all.Count, random);
-                if (packed.Count == all.Count)
+                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, all, all.Count, rules, random);
+                if (packed != null && packed.Count == all.Count)
                 {
                     draft.Items = packed;
                     draft.Planted.Add(TellKind.WeightMismatch);
@@ -136,14 +138,27 @@ namespace Halt.Core.Desk.Cases
             return false;
         }
 
-        /// <summary>Null when nothing forbidden can lie level in this bag.</summary>
-        private static PackedItem? HideLevel(BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
+        /// <summary>
+        /// Picks the place by an honest bag of the same kind, so that the scale is off by as much as
+        /// it would be for anyone. That takes a hiding place across the middle of the bag. In any other
+        /// one only very light things would do, and those would all lean the same way.
+        /// </summary>
+        private static PackedItem? HideLevel(
+            CaseDraft draft, BagInterior interior, List<GoodsDefinition> forbidden, RandomStream random, GameRules rules)
         {
+            Lean wanted = BagContents.LeanGapOf(interior, CaseBuilder.PackBelongings(interior, random, rules), rules);
+            int middleX = interior.Volume.SizeX / 2;
+            int middleZ = interior.Volume.SizeZ / 2;
             foreach (GoodsDefinition contraband in forbidden)
             {
                 foreach (VoxelBox room in interior.HidingRooms)
                 {
-                    PackedItem? hidden = Packer.PackLevel(interior, room, contraband, rules.Desk.Allowances.Lean - 1, rules, random);
+                    if (middleX < room.LowX || middleX >= room.HighX || middleZ < room.LowZ || middleZ >= room.HighZ)
+                    {
+                        continue;
+                    }
+
+                    PackedItem? hidden = Packer.PackForGap(interior, room, contraband, draft.Items, wanted, rules, random);
                     if (hidden != null)
                     {
                         return hidden;
@@ -171,15 +186,6 @@ namespace Halt.Core.Desk.Cases
             }
 
             throw new InvalidOperationException("Nothing forbidden fits into " + interior.Model.Id + ".");
-        }
-
-        /// <summary>True when the last thing packed makes the bag lean by more than the rulebook allows.</summary>
-        private static bool Shows(CaseDraft draft, BagInterior interior, GameRules rules)
-        {
-            Lean with = BagContents.LeanOf(interior, BagContents.MomentOf(interior, draft.Items, rules));
-            Lean without = BagContents.LeanOf(interior, BagContents.MomentOf(interior, draft.Items.GetRange(0, draft.Items.Count - 1), rules));
-            int allowance = rules.Desk.Allowances.Lean;
-            return Math.Abs(with.X - without.X) > allowance || Math.Abs(with.Z - without.Z) > allowance;
         }
     }
 }

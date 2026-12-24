@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Halt.Core.Board;
+using Halt.Core.Desk.Facts;
 using Halt.Core.Randomness;
 
 namespace Halt.Core.Desk.Cases
@@ -15,10 +16,12 @@ namespace Halt.Core.Desk.Cases
 
         /// <param name="verdict">Null when the train left first.</param>
         /// <param name="tells">What the detectors found in the case.</param>
+        /// <param name="rulebook">Of the day the case belongs to.</param>
         public static CaseResult Close(
-            PersonRecord person, Verdict? verdict, IReadOnlyList<Tell> tells, IReadOnlyList<Citation> citations, DeskRules rules, int day, RandomStream random)
+            PersonRecord person, Verdict? verdict, IReadOnlyList<Tell> tells, IReadOnlyList<Fact> rulebook, IReadOnlyList<Citation> citations,
+            DeskRules rules, int day, RandomStream random)
         {
-            Verdict right = RightVerdict(tells);
+            Verdict right = RightVerdict(tells, rulebook);
             bool isRight = verdict == null ? tells.Count == 0 : verdict == right || (verdict == Verdict.Settle && right == Verdict.Pass);
 
             var marked = new List<Tell>();
@@ -77,16 +80,35 @@ namespace Halt.Core.Desk.Cases
             }
         }
 
-        /// <summary>The strictest stamp any tell calls for, or Pass when nothing is wrong.</summary>
-        public static Verdict RightVerdict(IReadOnlyList<Tell> tells)
+        /// <summary>The strictest stamp any tell calls for, by the order in the rulebook. Pass when nothing is wrong.</summary>
+        public static Verdict RightVerdict(IReadOnlyList<Tell> tells, IReadOnlyList<Fact> rulebook)
         {
             var right = Verdict.Pass;
+            int strictest = -1;
             foreach (Tell tell in tells)
             {
-                right = tell.Demands > right ? tell.Demands : right;
+                int strictness = StrictnessOf(tell.Demands, rulebook);
+                if (strictness > strictest)
+                {
+                    right = tell.Demands;
+                    strictest = strictness;
+                }
             }
 
             return right;
+        }
+
+        private static int StrictnessOf(Verdict verdict, IReadOnlyList<Fact> rulebook)
+        {
+            for (int i = 0; i < rulebook.Count; i++)
+            {
+                if (rulebook[i].Ref.Field == FactField.StampOrder && rulebook[i].Value.Number == (int)verdict)
+                {
+                    return i;
+                }
+            }
+
+            throw new InvalidOperationException("The rulebook does not say how strict " + verdict + " is.");
         }
 
         private static bool IsCited(Tell tell, IReadOnlyList<Citation> citations)

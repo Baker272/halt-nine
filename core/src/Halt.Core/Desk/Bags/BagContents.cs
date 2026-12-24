@@ -24,10 +24,8 @@ namespace Halt.Core.Desk.Bags
             for (int i = 0; i < _itemBoxes.Length; i++)
             {
                 PackedItem item = record.Items[i];
-                VoxelVolume turned = rules.Turned(item).Volume;
-                volume.Place(turned, item.X, item.Y, item.Z);
-                _itemBoxes[i] = new VoxelBox(
-                    item.X, item.Y, item.Z, item.X + turned.SizeX, item.Y + turned.SizeY, item.Z + turned.SizeZ);
+                volume.Place(rules.Turned(item).Volume, item.X, item.Y, item.Z);
+                _itemBoxes[i] = BoxAround(item, rules);
                 RefuseOverlap(i);
             }
 
@@ -37,7 +35,7 @@ namespace Halt.Core.Desk.Bags
             MassMoment moment = Balance.Of(volume, rules.Materials);
             Grams = checked((int)moment.Grams(Interior.Model.VoxelMillimetres));
             Lean = LeanOf(Interior, moment);
-            ExpectedLean = LeanOf(Interior, MomentOf(Interior, OpenItems(), rules));
+            ExpectedLean = ExpectedLeanOf(Interior, record.Items, rules);
         }
 
         public BagRecord Record { get; }
@@ -53,7 +51,10 @@ namespace Halt.Core.Desk.Bags
         /// <summary>Which way the bag pulls the scale.</summary>
         public Lean Lean { get; }
 
-        /// <summary>Which way it should pull with nothing in it but the things in the open rooms.</summary>
+        /// <summary>
+        /// Which way it should pull, as a clerk works it out: the empty bag, and each thing in the open
+        /// rooms as if all its weight sat in the middle of its box. Honest bags are off by a little too.
+        /// </summary>
         public Lean ExpectedLean { get; }
 
         /// <summary>The weight of a bag with these things in it, worked out from its parts.</summary>
@@ -68,24 +69,37 @@ namespace Halt.Core.Desk.Bags
             return sum;
         }
 
+        /// <summary>See <see cref="ExpectedLean"/>. Things that lie in no open room are left out.</summary>
+        public static Lean ExpectedLeanOf(BagInterior interior, IReadOnlyList<PackedItem> items, GameRules rules)
+        {
+            MassMoment sum = interior.Moment;
+            foreach (PackedItem item in items)
+            {
+                VoxelBox box = BoxAround(item, rules);
+                if (LiesOpen(interior, box))
+                {
+                    sum = sum.Plus(MassMoment.InTheMiddleOf(box, rules.Turned(item).Moment.Mass));
+                }
+            }
+
+            return LeanOf(interior, sum);
+        }
+
+        /// <summary>How far the scale and the clerk are apart.</summary>
+        public static Lean LeanGapOf(BagInterior interior, IReadOnlyList<PackedItem> items, GameRules rules)
+        {
+            Lean real = LeanOf(interior, MomentOf(interior, items, rules));
+            Lean expected = ExpectedLeanOf(interior, items, rules);
+            return new Lean(real.X - expected.X, real.Z - expected.Z);
+        }
+
         public static Lean LeanOf(BagInterior interior, MassMoment moment) =>
             Balance.Lean(moment, interior.Volume.SizeX, interior.Volume.SizeZ, interior.Model.VoxelMillimetres);
 
         public VoxelBox BoxOf(int item) => _itemBoxes[item];
 
         /// <summary>True when the item, by its place in the record, lies where opening the bag shows it.</summary>
-        public bool LiesOpen(int item)
-        {
-            foreach (VoxelBox room in Interior.Rooms)
-            {
-                if (room.Contains(_itemBoxes[item]))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        public bool LiesOpen(int item) => LiesOpen(Interior, _itemBoxes[item]);
 
         /// <summary>The same bag without its front. What is hidden in the front goes with it unseen.</summary>
         public VoxelVolume Opened(VoxelVolume closed)
@@ -106,6 +120,25 @@ namespace Halt.Core.Desk.Bags
         public bool IsTouchedBy(int item, VoxelBox removed, VoxelVolume before) =>
             before.CountSolid(_itemBoxes[item].ClippedTo(removed)) > 0;
 
+        private static VoxelBox BoxAround(PackedItem item, GameRules rules)
+        {
+            VoxelVolume turned = rules.Turned(item).Volume;
+            return new VoxelBox(item.X, item.Y, item.Z, item.X + turned.SizeX, item.Y + turned.SizeY, item.Z + turned.SizeZ);
+        }
+
+        private static bool LiesOpen(BagInterior interior, VoxelBox box)
+        {
+            foreach (VoxelBox room in interior.Rooms)
+            {
+                if (room.Contains(box))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Being found goes by the box around a thing. If one thing lay inside the box of another,
         /// finding one would find both. Goods hidden in goods need voxels that know their owner first.
@@ -117,17 +150,6 @@ namespace Halt.Core.Desk.Bags
                 if (!_itemBoxes[other].ClippedTo(_itemBoxes[item]).IsEmpty)
                 {
                     throw new InvalidOperationException(Record.Items[item].GoodsId + " lies inside the box of " + Record.Items[other].GoodsId + ".");
-                }
-            }
-        }
-
-        private IEnumerable<PackedItem> OpenItems()
-        {
-            for (int i = 0; i < _itemBoxes.Length; i++)
-            {
-                if (LiesOpen(i))
-                {
-                    yield return Record.Items[i];
                 }
             }
         }

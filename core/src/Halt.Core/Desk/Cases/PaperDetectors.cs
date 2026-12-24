@@ -115,7 +115,10 @@ namespace Halt.Core.Desk.Cases
         }
     }
 
-    /// <summary>Trains here do not go where they want to go. Every paper and word that names the place counts.</summary>
+    /// <summary>
+    /// Trains here do not go where they want to go, or where they say they come from. Every paper and
+    /// word that names the place counts.
+    /// </summary>
     internal sealed class NotOnThisLine : Detector
     {
         public NotOnThisLine()
@@ -125,18 +128,21 @@ namespace Halt.Core.Desk.Cases
 
         public override void Look(Inspection at, List<Tell> found)
         {
-            List<Fact> named = at.OnPapers(FactField.Destination);
-            Fact? said = at.Said(FactField.Destination);
-            if (said != null)
+            foreach (FactField field in new[] { FactField.Destination, FactField.BoardedAt })
             {
-                named.Add(said);
-            }
-
-            foreach (Fact destination in named)
-            {
-                if (at.LineWith(FactField.Stop, destination.Value) == null)
+                List<Fact> named = at.OnPapers(field);
+                Fact? said = at.Said(field);
+                if (said != null)
                 {
-                    found.Add(ReportAlone(at, FactField.StampForPapers, destination));
+                    named.Add(said);
+                }
+
+                foreach (Fact town in named)
+                {
+                    if (at.LineWith(FactField.Stop, town.Value) == null)
+                    {
+                        found.Add(ReportAlone(at, FactField.StampForPapers, town));
+                    }
                 }
             }
         }

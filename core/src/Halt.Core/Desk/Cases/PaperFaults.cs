@@ -64,10 +64,17 @@ namespace Halt.Core.Desk.Cases
                         break;
                     case TellKind.NotOnThisLine:
                         Place place = random.Pick(CaseBuilder.PlacesOf(world, onLine: false));
-                        FactValue destination = FactValue.Of(FactKind.Place, place.Term.Id);
-                        draft.Paper(DocumentKind.TransitCard)[FactField.Destination] = destination;
-                        draft.Paper(draft.ReasonPaper)[FactField.Destination] = destination;
-                        draft.Statement[FactField.Destination] = destination;
+                        FactValue town = FactValue.Of(FactKind.Place, place.Term.Id);
+                        if (random.Range(0, 2) == 0)
+                        {
+                            draft.Paper(DocumentKind.TransitCard)[FactField.BoardedAt] = town;
+                            draft.Statement[FactField.BoardedAt] = town;
+                            break;
+                        }
+
+                        draft.Paper(DocumentKind.TransitCard)[FactField.Destination] = town;
+                        draft.Paper(draft.ReasonPaper)[FactField.Destination] = town;
+                        draft.Statement[FactField.Destination] = town;
                         draft.Statement[FactField.Landmark] = FactValue.Of(FactKind.Landmark, place.Landmark.Id);
                         break;
                     case TellKind.PapersDisagree:

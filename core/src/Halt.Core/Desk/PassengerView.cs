@@ -81,7 +81,8 @@ namespace Halt.Core.Desk
         public LeanView? Lean { get; }
 
         /// <summary>
-        /// How it should stand, going by the bag itself and the things in it that lie open. Null until
+        /// How it should stand, going by the empty bag and the things in it that lie open, each as if
+        /// all its weight sat in the middle of its box. Honest bags are off by a little too. Null until
         /// the bag was both weighed and opened.
         /// </summary>
         public LeanView? ExpectedLean { get; }
@@ -214,6 +215,9 @@ namespace Halt.Core.Desk
 
         /// <summary>The same for <see cref="Opened"/>. Null until the bag was opened.</summary>
         public VoxelBox? ChangedInOpened => _isOpen ? _bag.ChangedByNewest(open: true, _cuts) : (VoxelBox?)null;
+
+        /// <summary>The empty bag of this model, with the panels of its hiding places. The expected lean starts from this.</summary>
+        public MassMoment EmptyBag => _bag.Interior.Moment;
 
         /// <summary>The things found so far.</summary>
         public IReadOnlyList<BagItemView> Items { get; }
