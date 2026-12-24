@@ -8,10 +8,9 @@ namespace Halt.Core.Board
     internal sealed class BoardState
     {
         /// <summary>
-        /// Raise this whenever <see cref="Write"/> or <see cref="FlapStock.Write"/> changes, even
-        /// when the size stays the same.
+        /// Raise this whenever <see cref="Write"/> changes, even when the size stays the same.
         /// </summary>
-        public const ushort LayoutVersion = 2;
+        public const ushort LayoutVersion = 1;
 
         public BoardStage Stage { get; set; }
 

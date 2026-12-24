@@ -47,3 +47,13 @@ class Volume:
                     voxel = self._voxels[x + size_x * (y + size_y * z)]
                     if voxel:
                         yield x, y, z, voxel
+
+    def trimmed(self):
+        """A copy cut tight to the filled voxels, which is how every item is stored."""
+        filled = list(self.solid())
+        low = [min(voxel[axis] for voxel in filled) for axis in range(3)]
+        high = [max(voxel[axis] for voxel in filled) for axis in range(3)]
+        result = Volume(*(high[axis] - low[axis] + 1 for axis in range(3)))
+        for x, y, z, material in filled:
+            result._voxels[result._index(x - low[0], y - low[1], z - low[2])] = material
+        return result

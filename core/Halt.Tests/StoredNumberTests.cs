@@ -9,6 +9,7 @@ using Halt.Core.Board;
 using Halt.Core.Commands;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
+using Halt.Core.State;
 using Xunit;
 
 namespace Halt.Tests
@@ -21,7 +22,7 @@ namespace Halt.Tests
     {
         private static readonly Type[] StoredEnums =
         {
-            typeof(AreaId), typeof(Phase), typeof(Suit), typeof(RollPurpose),
+            typeof(AreaId), typeof(StatePart), typeof(Phase), typeof(Suit), typeof(RollPurpose),
             typeof(BoardStage), typeof(PatternKind), typeof(ScoreStepKind),
         };
 
@@ -41,8 +42,11 @@ namespace Halt.Tests
         }
 
         [Fact]
-        public void Every_roll_purpose_belongs_to_an_area() =>
-            Assert.All(Enum.GetValues<RollPurpose>(), p => Assert.True(Enum.IsDefined(typeof(AreaId), (ushort)((int)p / 100)), p.ToString()));
+        public void Every_roll_purpose_and_state_part_belongs_to_an_area()
+        {
+            IEnumerable<int> numbers = Enum.GetValues<RollPurpose>().Select(p => (int)p).Concat(Enum.GetValues<StatePart>().Select(p => (int)p));
+            Assert.All(numbers, n => Assert.True(Enum.IsDefined(typeof(AreaId), (ushort)(n / 100)), n.ToString()));
+        }
 
         private static IEnumerable<string> Actual()
         {

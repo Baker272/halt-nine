@@ -30,7 +30,7 @@ namespace Halt.Core.Modifiers
             return ResolvedValue.Of(start, modifiers, lowest, highest);
         }
 
-        private static (long Lowest, long Highest) RangeOf(QueryKind kind) => kind switch
+        internal static (long Lowest, long Highest) RangeOf(QueryKind kind) => kind switch
         {
             QueryKind.TrainPressure => (0, MostPressure),
             QueryKind.Duty => (1, Score.Ceiling),
