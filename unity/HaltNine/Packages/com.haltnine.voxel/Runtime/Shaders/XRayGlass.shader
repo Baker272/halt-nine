@@ -1,21 +1,16 @@
 Shader "Halt Nine/X-ray Glass"
 {
-    // Turns density into colour: pale where nothing is in the way, deep teal behind leather and
-    // cloth, amber behind metal. Every pixel of the image keeps its own colour. The grain and the
+    // Turns density into colour, as in the approved picture of the plate: black glass where nothing is
+    // in the way, teal behind cloth, pale behind leather and wood, amber behind metal. Every pixel of the image keeps its own colour. The grain and the
     // falling light at the rim only change how bright it is, and by far less than one step of density.
     Properties
     {
         [HideInInspector] _Image ("Density", 2D) = "black" {}
         [HideInInspector] _Dense ("Dense from", Float) = 840
         [HideInInspector] _Power ("Power", Range(0, 1)) = 1
-        _Clear ("Nothing in the way", Color) = (0.72, 0.88, 0.84, 1)
-        _Soft ("Cloth and paper", Color) = (0.31, 0.65, 0.64, 1)
-        _Deep ("Thick leather and wood", Color) = (0.03, 0.17, 0.21, 1)
-        _Amber ("Metal", Color) = (0.95, 0.4, 0.05, 1)
-        _Hot ("Thick metal", Color) = (1, 0.72, 0.3, 1)
-        _Off ("Dark glass", Color) = (0.05, 0.09, 0.1, 1)
+        _Off ("Dark glass", Color) = (0.02, 0.035, 0.04, 1)
         _Glow ("Glow", Range(0, 4)) = 1.15
-        _HotGlow ("Glow of metal", Range(0, 6)) = 1.7
+        _HotGlow ("Glow of metal", Range(0, 6)) = 1.6
         _Grain ("Grain", Range(0, 0.2)) = 0.045
         _Rim ("Darker rim", Range(0, 1)) = 0.35
     }
@@ -31,11 +26,6 @@ Shader "Halt Nine/X-ray Glass"
         float4 _Image_TexelSize;
 
         CBUFFER_START(UnityPerMaterial)
-            half4 _Clear;
-            half4 _Soft;
-            half4 _Deep;
-            half4 _Amber;
-            half4 _Hot;
             half4 _Off;
             float _Dense;
             half _Power;
@@ -86,27 +76,40 @@ Shader "Halt Nine/X-ray Glass"
                 return frac((p.x + p.y) * p.z);
             }
 
-            // Even steps for the eye, which sees brightness closer to its root.
-            half3 Between(half3 from, half3 to, float part)
+            // The same steps as RAMP in assets-src/hero/plate.py, in linear light. The first number is
+            // the density of a whole plate, where metal begins between 840 and 900.
+            static const int Steps = 9;
+            static const float4 Ramp[Steps] =
             {
-                half3 root = lerp(sqrt(from), sqrt(to), saturate(part));
-                return root * root;
+                float4(0, 0.0015, 0.0033, 0.0052),
+                float4(130, 0.0052, 0.0203, 0.0273),
+                float4(260, 0.0152, 0.0630, 0.0782),
+                float4(480, 0.0782, 0.2384, 0.2542),
+                float4(700, 0.4233, 0.6445, 0.6240),
+                float4(840, 0.7231, 0.8963, 0.8714),
+                float4(900, 0.8714, 0.3515, 0.0144),
+                float4(1100, 0.8714, 0.3515, 0.0144),
+                float4(3000, 0.9216, 0.5029, 0.0802)
+            };
+
+            half3 ColourOf(float density)
+            {
+                float3 colour = Ramp[0].yzw;
+                for (int i = 1; i < Steps; i++)
+                {
+                    colour = lerp(colour, Ramp[i].yzw, saturate((density - Ramp[i - 1].x) / (Ramp[i].x - Ramp[i - 1].x)));
+                }
+
+                return colour;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 int2 voxel = clamp(int2(input.uv * _Image_TexelSize.zw), 0, int2(_Image_TexelSize.zw) - 1);
                 float density = _Image.Load(int3(voxel, 0)) * 65535.0;
-                float amount = density / _Dense;
-
-                // The root spreads out thin things, where the eye has to tell cloth from paper.
-                float depth = sqrt(amount);
-                half3 colour = Between(_Clear.rgb, _Soft.rgb, depth / 0.42);
-                colour = Between(colour, _Deep.rgb, (depth - 0.36) / 0.59);
-                half metal = smoothstep(0.94, 1.04, amount);
-                half thick = saturate((amount - 1.08) / 2.2);
-                colour = lerp(colour, lerp(_Amber.rgb, _Hot.rgb, thick), metal);
-                colour *= lerp(_Glow, _HotGlow, metal);
+                float whole = density * 840.0 / _Dense;
+                half metal = saturate((whole - 840.0) / 60.0);
+                half3 colour = ColourOf(whole) * lerp(_Glow, _HotGlow, metal);
 
                 float2 fromMiddle = input.uv * 2.0 - 1.0;
                 half rim = 1.0 - _Rim * saturate(dot(fromMiddle * fromMiddle, fromMiddle * fromMiddle));
