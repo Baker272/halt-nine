@@ -15,7 +15,6 @@ _DRIFT = (0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1
 def _window(house, left, bottom, wide, high, lit, side="front"):
     """A framed window with a cross bar and snow on the sill."""
     glass = "window_lit" if lit else "window_dark"
-    size_z = house.size[2]
 
     def paint(x0, y0, x1, y1, out, material):
         if side == "front":
@@ -25,7 +24,6 @@ def _window(house, left, bottom, wide, high, lit, side="front"):
             low, high_ = (edge - out, edge + 1) if side == "left" else (edge, edge + 1 + out)
             house.box((low, y0, x0), (high_, y1, x1), material)
 
-    assert size_z > 2 * EAVE
     paint(left - 1, bottom - 1, left + wide + 1, bottom + high + 1, 1, "leather_strap")
     paint(left, bottom, left + wide, bottom + high, 1, glass)
     paint(left + wide // 2, bottom, left + wide // 2 + 1, bottom + high, 1, "leather_strap")
@@ -52,8 +50,8 @@ def house(wide, deep, high, walls="painted_boards", trim="wood", windows=(), doo
     for step in range(rise):
         up = high - 2 + step // 2
         for z in (middle - rise + step, middle + rise - 1 - step):
-            inside = (left, right)
-            model.box((inside[0], min(high, up), z), (inside[1], up + 1, z + 1), walls) if front <= z < back else None
+            if front <= z < back:
+                model.box((left, min(high, up), z), (right, up + 1, z + 1), walls)
             model.box((0, up, z), (model.size[0], up + 2, z + 1), "roof_slate")
             # Snow lies back from the eaves and from the ends,
             if step > 1:

@@ -4,10 +4,8 @@ The picture on the glass is the sum the game makes (Halt.Core.Voxels.XRayPlate):
 front to back through one packed volume. Only the colours are chosen here.
 """
 
-import math
-
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 
 from haltvox.volume import load_materials
 
