@@ -58,6 +58,24 @@ namespace Halt.Tests
             Assert.Equal(Enum.GetValues<TellKind>(), seen.Keys.OrderBy(k => k));
         }
 
+        /// <summary>Decision 52. The scale is silent about them, and something free gives them away.</summary>
+        [Fact]
+        public void One_smuggler_in_three_fools_the_scale()
+        {
+            var careful = new ConcurrentBag<CaseDraft>();
+            Parallel.For(0, Streams, i =>
+            {
+                CaseDraft draft = Draft(PassengerType.Smuggler, i);
+                if (draft.Planted.Contains(TellKind.SomethingHidden) && !draft.Planted.Contains(TellKind.WeightMismatch) &&
+                    !draft.Planted.Contains(TellKind.LeanMismatch))
+                {
+                    careful.Add(draft);
+                }
+            });
+            Assert.InRange(careful.Count, Streams * 28 / 100, Streams * 40 / 100);
+            Assert.All(careful, draft => Assert.Equal(3, draft.Planted.Count));
+        }
+
         /// <summary>The type is only looked at once the honest person is finished, so nothing about them can follow from it.</summary>
         [Fact]
         public void Guilt_never_shows_in_a_name_a_look_an_origin_or_a_kind_of_bag()
@@ -209,6 +227,7 @@ namespace Halt.Tests
                 Assert.Equal(Verdict.Detain, RightFor(PassengerType.Liar));
                 bool isStrict = Draft(PassengerType.Smuggler, i).Items.Any(p => Rules.World.GoodsById(p.GoodsId).Contraband == ContrabandClass.A);
                 Assert.Equal(isStrict ? Verdict.Detain : Verdict.Refuse, RightFor(PassengerType.Smuggler));
+                AssertFreeFindingsNeverMislead(i);
 
                 Verdict RightFor(PassengerType type) => Judge.RightVerdict(TellsOf(Draft(type, i).ToRecord(1), RulebookOf(i)));
             }
@@ -257,6 +276,16 @@ namespace Halt.Tests
                 int z = (box.LowZ + box.HighZ) / 2;
                 return new VoxelBox(x, y, z, x + 1, y + 1, z + 1);
             }
+        }
+
+        /// <summary>
+        /// Whoever finds a paper fault or a false story and stamps by it must be right, even with
+        /// something hidden in the bag. Only goods that nobody has looked at may leave a question open.
+        /// </summary>
+        private static void AssertFreeFindingsNeverMislead(int stream)
+        {
+            IReadOnlyList<Tell> tells = TellsOf(Draft(PassengerType.Smuggler, stream).ToRecord(1), RulebookOf(stream));
+            Assert.All(tells.Where(t => t.Suit != Suit.Goods), t => Assert.Equal(Judge.RightVerdict(tells), t.Demands));
         }
 
         private static IReadOnlyList<Tell> TellsOf(PersonRecord person, IReadOnlyList<Fact> rulebook) =>

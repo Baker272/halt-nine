@@ -125,6 +125,19 @@ def bell_curve(hertz, q, decibels):
     return _biquad((1 + a * g, -2 * c, 1 - a * g), (1 + a / g, -2 * c, 1 - a / g))
 
 
+def shelf_curve(hertz, decibels):
+    """Turns everything well above a pitch up or down by the same amount."""
+    c, a = _angles(hertz, 0.707)
+    g = 10 ** (decibels / 40)
+    r = 2 * np.sqrt(g) * a
+    return _biquad((g * (g + 1 + (g - 1) * c + r), -2 * g * (g - 1 + (g + 1) * c), g * (g + 1 + (g - 1) * c - r)),
+                   (g + 1 - (g - 1) * c + r, 2 * (g - 1 - (g + 1) * c), g + 1 - (g - 1) * c - r))
+
+
+def shelf(sound, hertz, decibels, ring=False):
+    return _apply(sound, shelf_curve(hertz, decibels), ring)
+
+
 def lowpass(sound, hertz, q=0.707, ring=False):
     return _apply(sound, lowpass_curve(hertz, q), ring)
 
@@ -162,6 +175,20 @@ def convolve(sound, other, ring=False):
 def warm(sound, drive):
     """Gentle overload, like an old amplifier or a hard hit on soft wood."""
     return np.tanh(sound * drive) / np.tanh(drive)
+
+
+def cushion(sound, above=-10, ratio=3.0):
+    """Holds back the short spike at the start of a hit, so that its body can be heard at a kind level.
+
+    What rises more than `above` decibels (relative to the loudest moment) is pressed together. It
+    follows the level over 3 ms, slow enough not to bend the wave itself.
+    """
+    window = np.hanning(samples(0.003) + 2)[1:-1]
+    size = len(window)
+    power = np.concatenate([np.zeros(size), sound ** 2, np.zeros(size)])
+    now = np.sqrt(np.maximum(np.convolve(power, window / window.sum(), "same")[size:-size], 0)) + 1e-9
+    limit = now.max() * 10 ** (above / 20)
+    return sound * np.minimum(1.0, (now / limit) ** (1 / ratio - 1))
 
 
 # Things that ring
