@@ -61,6 +61,9 @@ namespace HaltNine.Booth
     {
         public static readonly Vector3 BagPlace = new Vector3(0.3f, 0f, 0.05f);
 
+        /// <summary>The middle of the window, from where on the picture may turn soft.</summary>
+        public static readonly Vector3 OnTheWall = new Vector3(-0.5f, 0.4f, WallFront);
+
         private const float WallFront = 0.33f;
         private const int WallMillimetres = 10;
         private const int GlassWidth = 96;
