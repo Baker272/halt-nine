@@ -50,8 +50,9 @@ namespace HaltNine.Booth
         private const float FastestFlick = 1.6f;
 
         // Papers stay where a finger can reach them in every shot of the desk.
-        private static readonly Rect Reach = Rect.MinMaxRect(-0.46f, -0.36f, 0f, 0.24f);
-        private static readonly Vector2 WindowSill = new Vector2(-0.24f, 0.24f);
+        private static Rect Reach => Places.PaperReach;
+
+        private static Vector2 WindowSill => Places.PaperSill;
 
         private readonly List<Sheet> _sheets = new List<Sheet>();
         private readonly List<Sheet> _leaving = new List<Sheet>();
@@ -278,7 +279,7 @@ namespace HaltNine.Booth
             for (int i = passenger.Documents.Count - 1; i >= 0; i--)
             {
                 float part = passenger.Documents.Count == 1 ? 0.5f : (float)i / (passenger.Documents.Count - 1);
-                var target = new Vector2(Mathf.Lerp(-0.36f, -0.08f, part), Between(random, -0.27f, -0.13f));
+                var target = new Vector2(Mathf.Lerp(Places.PaperFan.xMin, Places.PaperFan.xMax, part), Between(random, Places.PaperFan.yMin, Places.PaperFan.yMax));
                 Sheet sheet = Add(passenger.Documents[i], WindowSill, Between(random, -10f, 10f));
                 Vector2 way = target - WindowSill;
                 sheet.Speed = way.normalized * Mathf.Sqrt(2f * SlideFriction * way.magnitude);
