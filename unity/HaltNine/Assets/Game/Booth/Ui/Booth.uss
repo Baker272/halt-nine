@@ -5,13 +5,13 @@
     --steel: rgb(60, 84, 104);
     --fog: rgb(143, 169, 181);
     /* Paper that lies in the light of a lamp. Ink on it keeps a contrast of at least 7 to 1. */
-    --paper: rgb(219, 210, 186);
-    --paper-worn: rgb(190, 180, 155);
+    --paper: rgb(198, 188, 162);
+    --paper-worn: rgb(178, 168, 142);
     --pale: rgb(233, 237, 230);
     --ink: rgb(27, 36, 48);
-    --ink-soft: rgb(56, 60, 62);
-    --ink-red: rgb(116, 32, 16);
-    --ink-green: rgb(38, 62, 28);
+    --ink-soft: rgb(40, 44, 46);
+    --ink-red: rgb(92, 22, 10);
+    --ink-green: rgb(26, 46, 18);
     --lamp: rgb(242, 184, 75);
     --red: rgb(196, 81, 45);
     --verdigris: rgb(94, 127, 75);
@@ -61,6 +61,10 @@
 .dock { background-color: var(--night-soft); flex-grow: 1; flex-basis: 0; }
 
 .layout-cover .case-panel { height: 34%; min-height: 326px; }
+/* Folded, only the tabs are left. A card that is shorter than its place gives the rest to the booth. */
+.layout-cover .folded { height: auto; min-height: 0; }
+.layout-cover .fits { height: auto; min-height: 0; max-height: 42%; }
+.layout-cover .fits > .page { flex-grow: 0; flex-shrink: 1; flex-basis: auto; }
 .layout-inner > .frame { flex-direction: row; }
 .layout-inner .half { flex-grow: 1; flex-basis: 0; }
 /* The room goes on behind the papers. Every word has a sheet, a tab or a strip of its own under it. */
@@ -431,3 +435,4 @@
 .text-160 .step-total, .text-200 .step-total { width: 42%; }
 .text-160 .suit, .text-200 .suit { flex-basis: 30%; }
 .text-160 .photo-words > .field, .text-200 .photo-words > .field { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; }
+.text-160.layout-cover .folded, .text-200.layout-cover .folded { min-height: 0; flex-grow: 0; flex-basis: auto; }

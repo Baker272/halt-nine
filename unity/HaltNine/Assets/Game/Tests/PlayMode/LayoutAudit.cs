@@ -44,7 +44,9 @@ internal static class LayoutAudit
 
         foreach (ScrollView page in root.Query<ScrollView>(className: "page").ToList())
         {
-            if (page.worldBound.height < SmallestPage)
+            // A short page may be low when all of it shows.
+            bool showsAll = page.contentContainer.worldBound.height <= page.worldBound.height + Rounding;
+            if (page.worldBound.height < SmallestPage && !showsAll)
             {
                 problems.Add("page " + page.name + " is only " + page.worldBound.height.ToString("0") + " high");
             }
