@@ -627,7 +627,7 @@ public sealed class DayTests
         for (int cell = 0; cell < shown.Length; cell++)
         {
             CellFlap scored = best.Result.Cells[cell];
-            Assert.That(shown[cell], Is.SameAs(Day.Booth.Board.MeshOf(scored.Flap, scored.IsPinned, false)), "cell " + cell);
+            Assert.That(shown[cell], Is.SameAs(Day.Booth.Board.MeshOf(scored.Flap, scored.IsPinned, cell == best.Carrier?.Cell)), "cell " + cell);
         }
 
         VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;

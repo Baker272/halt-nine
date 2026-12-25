@@ -183,6 +183,9 @@ namespace HaltNine.Booth
             HangTags(0);
             if (best.Carrier is { } carrier)
             {
+                // The brass rim that otherwise says that a flap is kept.
+                CellFlap shown = best.Result.Cells[carrier.Cell];
+                _flaps[carrier.Cell].sharedMesh = MeshOf(shown.Flap, shown.IsPinned, isLocked: true);
                 _raise[carrier.Cell].Target = RaisedBy;
             }
         }
