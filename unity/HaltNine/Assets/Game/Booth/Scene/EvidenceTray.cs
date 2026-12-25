@@ -78,6 +78,16 @@ namespace HaltNine.Booth
             _hasShown = true;
         }
 
+        /// <summary>The desk was hit, and what lies in the tray rattles.</summary>
+        /// <param name="strength">From 0 to 1, and up to 2 when the Board overloads.</param>
+        public void Jolt(float strength, System.Random random)
+        {
+            foreach (Piece piece in _pieces)
+            {
+                piece.Drop.Kick(strength * (0.35f + (0.3f * (float)random.NextDouble())));
+            }
+        }
+
         public void Finish()
         {
             for (int i = 0; i < _pieces.Count; i++)
