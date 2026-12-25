@@ -148,6 +148,54 @@ namespace Halt.Tests
             Assert.True(hiddenClaims > 0 && lower > 0);
         }
 
+        /// <summary>Otherwise guessing two claims for everybody pays half of what a full check does.</summary>
+        [Fact]
+        public void A_wrong_claim_cancels_a_right_one()
+        {
+            var text = new GameText(PlayedText.Content);
+            NumberRange values = Rules.Desk.EvidenceValue;
+            int provenTwice = 0;
+            for (int stream = 0; stream < 200; stream++)
+            {
+                PersonRecord person = CaseTests.Smuggler(stream, out IReadOnlyList<Tell> tells, out IReadOnlyList<Fact> rulebook);
+                Verdict right = Judge.RightVerdict(tells, rulebook);
+                Citation proof = CaseTests.ProofOf(tells[0]);
+                var wrong = new Citation(rulebook[0].Ref, rulebook[1].Ref);
+                Assert.DoesNotContain(tells, t => t.IsProvenBy(wrong.First, wrong.Second));
+
+                foreach (Citation[] claims in new[] { new[] { proof, wrong }, new[] { wrong, proof } })
+                {
+                    CaseResult cancelled = Close(right, claims);
+                    Assert.True(cancelled.WasRight && cancelled.WasProofCancelled);
+                    Assert.Equal(new[] { new Flap(Suit.Goods, values.Low) }, cancelled.Flaps);
+                    Assert.Contains(cancelled.Tells, t => t.WasFound);
+                    Assert.EndsWith("Right stamp, but a wrong claim cancelled the right one.", text.Summary(cancelled).Headline.ToString());
+
+                    CaseResult mistake = Close(Verdict.Pass, claims);
+                    Assert.Equal(new[] { Flap.Soot }, mistake.Flaps);
+                    Assert.StartsWith("A wrong claim cancelled the right one.", Assert.Single(text.Summary(mistake).Earned).ToString());
+                }
+
+                // Two ways to prove one thing are no wrong claim, and a wrong claim alone cancels nothing.
+                Tell? shownTwice = tells.FirstOrDefault(t => t.Against.Count > 1);
+                if (shownTwice != null)
+                {
+                    CaseResult twice = Close(right, shownTwice.Against.Take(2).Select(f => new Citation(shownTwice.Fact.Ref, f.Ref)).ToArray());
+                    Assert.Equal((2, false), (twice.Flaps.Count, twice.WasProofCancelled));
+                    provenTwice++;
+                }
+
+                CaseResult onlyWrong = Close(right, wrong);
+                Assert.Equal(new[] { new Flap(Suit.Goods, values.Low) }, onlyWrong.Flaps);
+                Assert.False(onlyWrong.WasProofCancelled);
+
+                CaseResult Close(Verdict stamp, params Citation[] claims) =>
+                    Judge.Close(person, stamp, tells, rulebook, claims, Rules.Desk, 1, RandomStream.Create((ulong)stream, 1));
+            }
+
+            Assert.True(provenTwice > 0);
+        }
+
         [Fact]
         public void Goods_in_plain_sight_were_not_hidden()
         {

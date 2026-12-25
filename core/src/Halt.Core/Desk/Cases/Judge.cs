@@ -38,6 +38,10 @@ namespace Halt.Core.Desk.Cases
                 }
             }
 
+            // A claim that proves nothing takes a proven tell away, the best paid ones last. Guessing must not pay.
+            int wrongClaims = citations.Count(citation => !tells.Any(tell => tell.IsProvenBy(citation.First, citation.Second)));
+            List<Tell> counted = proven.OrderBy(tell => tell.WasHidden ? 0 : 1).Take(Math.Max(0, proven.Count - wrongClaims)).ToList();
+
             int bonus = rules.ValueBonusOnDay(day);
             var flaps = new List<Flap>();
             if (verdict == Verdict.Seal)
@@ -52,26 +56,28 @@ namespace Halt.Core.Desk.Cases
             {
                 flaps.Add(new Flap(Suit.Coin, rules.CoinValue.Roll(random) + bonus));
             }
-            else if (isRight && proven.Count == 0)
+            else if (isRight && counted.Count == 0)
             {
                 // Right by luck or by elimination. Evidence is what somebody showed, so this pays little.
                 flaps.Add(new Flap(SuitOf(person.Type), rules.EvidenceValue.Low + bonus));
             }
-            else if (proven.Count > 0)
+            else if (counted.Count > 0)
             {
-                PayFor(proven, isRight ? FlapsForGuilty : FlapsForMistake);
+                PayFor(isRight ? FlapsForGuilty : FlapsForMistake);
             }
             else
             {
                 AddSoot(SootForMistake);
             }
 
-            return new CaseResult(person.Id, person.Name, person.Type, verdict, right, isRight, flaps, marked, person.Documents.Select(d => d.Kind).ToArray());
+            return new CaseResult(
+                person.Id, person.Name, person.Type, verdict, right, isRight, proven.Count > 0 && counted.Count == 0, flaps, marked,
+                person.Documents.Select(d => d.Kind).ToArray());
 
             // A flap for each claim, hidden things first in line. What is left over goes to the first claim's suit.
-            void PayFor(List<Tell> claims, int count)
+            void PayFor(int count)
             {
-                List<Tell> paid = claims.Where(t => t.WasHidden).Concat(claims.Where(t => !t.WasHidden)).Take(count).OrderBy(claims.IndexOf).ToList();
+                List<Tell> paid = counted.Take(count).OrderBy(proven.IndexOf).ToList();
                 foreach (Tell tell in paid)
                 {
                     int value = tell.WasHidden ? rules.EvidenceValue.High : rules.EvidenceValue.Roll(random);

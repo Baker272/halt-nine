@@ -3,6 +3,7 @@
   "section.today.note": "All papers must agree on the name, the town and the stay.",
   "tally.rule.counts": "The conductor's tally counts wrong papers, wrong bags and wrong stories.",
   "tally.rule.right": "It is always right. Somebody with two kinds of trouble counts in both.",
+  "claims.rule.wrong": "A claim that proves nothing cancels one that does.",
   "section.dates": "Dates",
   "section.dates.note": "Written as day, month, year. A paper is still good on the last day.",
   "section.region": "Passports: {region}",

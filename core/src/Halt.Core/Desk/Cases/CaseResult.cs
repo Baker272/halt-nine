@@ -9,7 +9,7 @@ namespace Halt.Core.Desk.Cases
     /// <summary>How one case ended, with everything that was wrong in it. This is public because the case is closed.</summary>
     public sealed class CaseResult
     {
-        internal const int SmallestStoredSize = (5 * sizeof(int)) + (4 * sizeof(byte));
+        internal const int SmallestStoredSize = (5 * sizeof(int)) + (5 * sizeof(byte));
 
         internal CaseResult(
             int personId,
@@ -18,6 +18,7 @@ namespace Halt.Core.Desk.Cases
             Verdict? verdict,
             Verdict rightVerdict,
             bool wasRight,
+            bool wasProofCancelled,
             IReadOnlyList<Flap> flaps,
             IReadOnlyList<Tell> tells,
             IReadOnlyList<DocumentKind> documents)
@@ -28,6 +29,7 @@ namespace Halt.Core.Desk.Cases
             Verdict = verdict;
             RightVerdict = rightVerdict;
             WasRight = wasRight;
+            WasProofCancelled = wasProofCancelled;
             Flaps = flaps;
             Tells = tells;
             Documents = documents;
@@ -47,6 +49,9 @@ namespace Halt.Core.Desk.Cases
         public Verdict RightVerdict { get; }
 
         public bool WasRight { get; }
+
+        /// <summary>True when a wrong claim cancelled the right one, so the stamp paid as if nothing was shown.</summary>
+        public bool WasProofCancelled { get; }
 
         /// <summary>What it earned. Soot is the price of a mistake.</summary>
         public IReadOnlyList<Flap> Flaps { get; }
@@ -88,6 +93,7 @@ namespace Halt.Core.Desk.Cases
             writer.WriteByte(Verdict == null ? (byte)0 : (byte)Verdict.Value);
             writer.WriteByte((byte)RightVerdict);
             writer.WriteBool(WasRight);
+            writer.WriteBool(WasProofCancelled);
             writer.WriteInt(Flaps.Count);
             foreach (Flap flap in Flaps)
             {
@@ -115,6 +121,7 @@ namespace Halt.Core.Desk.Cases
             byte verdict = reader.ReadByte();
             var rightVerdict = (Verdict)reader.ReadByte();
             bool wasRight = reader.ReadBool();
+            bool wasProofCancelled = reader.ReadBool();
             if (verdict > (byte)Cases.Verdict.Seal)
             {
                 throw new DataFormatException("Unknown stamp " + verdict + ".");
@@ -139,7 +146,7 @@ namespace Halt.Core.Desk.Cases
             }
 
             return new CaseResult(
-                personId, name, type, verdict == 0 ? (Verdict?)null : (Verdict)verdict, rightVerdict, wasRight, flaps, tells, documents);
+                personId, name, type, verdict == 0 ? (Verdict?)null : (Verdict)verdict, rightVerdict, wasRight, wasProofCancelled, flaps, tells, documents);
         }
     }
 }

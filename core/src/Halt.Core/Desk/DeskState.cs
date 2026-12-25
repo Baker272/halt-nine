@@ -14,7 +14,7 @@ namespace Halt.Core.Desk
     internal sealed class DeskState
     {
         /// <summary>Raise this whenever <see cref="Write"/> changes, even when the size stays the same.</summary>
-        public const ushort LayoutVersion = 4;
+        public const ushort LayoutVersion = 5;
 
         private readonly Dictionary<int, IReadOnlyList<Tell>> _tells = new Dictionary<int, IReadOnlyList<Tell>>();
         private readonly Dictionary<int, ClosedCaseView> _closedCases = new Dictionary<int, ClosedCaseView>();
