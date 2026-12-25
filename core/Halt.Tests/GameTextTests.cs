@@ -214,7 +214,7 @@ namespace Halt.Tests
             Assert.Equal(new[] { false }, Shown(TellKind.ForbiddenGoods, TellKind.SomethingHidden));
             Assert.Equal(new[] { true }, Shown(TellKind.SomethingHidden, TellKind.SomethingHidden));
             Assert.Equal(new[] { false }, Shown(TellKind.SomethingHidden));
-            Assert.Equal("Not filed", Text.Summary(WithClaims()).Findings[0].Label);
+            Assert.Equal("Not claimed", Text.Summary(WithClaims()).Findings[0].Label);
 
             IEnumerable<bool> Shown(TellKind kind, params TellKind[] claimed) =>
                 Text.Summary(WithClaims(claimed)).Findings.Where(f => f.Kind == kind).Select(f => f.WasFound);

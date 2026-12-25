@@ -25,7 +25,7 @@ namespace Halt.Content
                 .OrderBy(tell => tell.WasFound ? 0 : 1)
                 .Select(tell => Describe(tell, result))
                 .ToArray();
-            return new CaseSummary(Headline(result), result.Flaps.Select(Earned).ToArray(), findings);
+            return new CaseSummary(Headline(result), result.Flaps.Select(flap => Earned(flap, result)).ToArray(), findings);
         }
 
         /// <summary>What hangs on the wall at Dawn.</summary>
@@ -105,20 +105,30 @@ namespace Halt.Content
             }
 
             bool letGo = stamp == Verdict.Pass || stamp == Verdict.Settle;
+            if (result.WasRight && !isClean && !result.Tells.Any(tell => tell.WasFound))
+            {
+                return _table.Line("case.unproven." + TextTable.KeyOf(stamp), name);
+            }
+
+            if (result.WasRight && result.WasProofCancelled)
+            {
+                return _table.Line("case.cancelled." + TextTable.KeyOf(stamp), name);
+            }
+
             string group = result.WasRight ? "case.right." : isClean ? "case.innocent." : "case.missed.";
             return !result.WasRight && !isClean && !letGo
                 ? _table.Line("case.other_stamp", name, new Slot("stamp", NameOf(result.RightVerdict)))
                 : _table.Line(group + TextTable.KeyOf(stamp), name);
         }
 
-        private TextLine Earned(Flap flap) => flap.Suit == Suit.Soot
-            ? _table.Line("case.earned.soot")
+        private TextLine Earned(Flap flap, CaseResult result) => flap.Suit == Suit.Soot
+            ? _table.Line(result.WasProofCancelled ? "case.earned.soot.cancelled" : "case.earned.soot")
             : _table.Line("case.earned.flap", new Slot("suit", NameOf(flap.Suit)), new Slot("number", flap.Value));
 
         private CaseFinding Describe(Tell tell, CaseResult result) => new CaseFinding(
             tell.Kind,
             tell.WasFound,
-            _table.Text(tell.WasFound ? "case.found" : "case.not_filed"),
+            _table.Text(tell.WasFound ? "case.found" : "case.not_claimed"),
             NameOf(tell.Kind),
             WhatWasWrong(tell, result.Documents),
             Rule(tell.Rule),

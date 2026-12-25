@@ -1,4 +1,5 @@
 #nullable enable
+using Halt.Core.Board;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 
@@ -19,6 +20,9 @@ namespace Halt.Bots.Solver
 
         /// <summary>The solver's own name for it. The game may see it differently, and then the audit says so.</summary>
         public TellKind Kind { get; }
+
+        /// <summary>Whether it is about the papers, the bag or the story.</summary>
+        public Suit Suit => Kind >= TellKind.WrongStay ? Suit.Word : Kind >= TellKind.WeightMismatch ? Suit.Goods : Suit.Paper;
 
         /// <summary>The stamp the rulebook asks for because of this.</summary>
         public Verdict CallsFor { get; }

@@ -21,6 +21,7 @@ namespace Halt.Core.Desk
             Passenger = desk.Knowledge == null
                 ? null
                 : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules));
+            Tally = desk.Tally(rules);
             Results = desk.Results.ToArray();
             ClosedCases = desk.ClosedCases(rules);
         }
@@ -39,6 +40,9 @@ namespace Halt.Core.Desk
 
         /// <summary>Null when nobody stands at the desk.</summary>
         public PassengerView? Passenger { get; }
+
+        /// <summary>How many passengers have something wrong, by kind. Null from Dawn until the train arrives.</summary>
+        public TallyView? Tally { get; }
 
         /// <summary>How today's cases ended, until the next Dawn.</summary>
         public IReadOnlyList<CaseResult> Results { get; }
