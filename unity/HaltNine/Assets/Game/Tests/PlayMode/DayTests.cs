@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
@@ -471,6 +472,59 @@ public sealed class DayTests
 
         Assert.That(told, Is.EqualTo(new[] { Day.Now.Board.DutyMet ? "board.duty_met" : "board.duty_missed" }));
         Debug.Log("MEASURED day at the Board, seed " + seed + ": " + told[0]);
+    }
+
+    [UnityTest]
+    public IEnumerator CrossingTheDutyIsAMomentOfItsOwn()
+    {
+        yield return AtTheBoard();
+        PullScored? best = null;
+        while (Day.Now.Board.Stage != BoardStage.Closed)
+        {
+            Must(Day.Do(new PullLever()));
+            CommandResult scored = Day.Do(new ScoreBoard());
+            Must(scored);
+            PullScored pull = scored.Events.OfType<PullScored>().Single();
+            best = best == null || pull.Result.Sheet.Total.Value > best.Result.Sheet.Total.Value ? pull : best;
+        }
+
+        // The same pull on a day whose Duty it reaches halfway through.
+        Day.FinishMotion();
+        var easy = new PullScored(best!.Pull, best.Result, best.Result.Sheet.Total, best.Result.Sheet.Total.Value * 2 / 3);
+        var told = new List<string>();
+        Day.Sounds.Due += id => told.Add(id);
+        bool films = Rehearsal.FrameFolder != null;
+        if (films)
+        {
+            _rehearsal.StartFilm("duty");
+        }
+
+        Day.Shows.Count(easy, new BoardClosed(true));
+        Assert.That(told, Has.No.Member("board.duty_met"));
+        bool toldWhileCounting = false;
+        for (float waited = 0f; waited < 12f && Day.IsShowing; waited += Time.deltaTime)
+        {
+            if (films)
+            {
+                yield return _rehearsal.Film(1);
+            }
+
+            yield return null;
+            toldWhileCounting |= Day.IsShowing && told.Contains("board.duty_met");
+        }
+
+        Assert.That(toldWhileCounting, "it is told where the line is crossed and not at the end");
+        Assert.That(told.Count(id => id == "board.duty_met"), Is.EqualTo(1));
+        if (films)
+        {
+            _rehearsal.EndFilm();
+        }
+
+        // Skipping the count still tells it, once.
+        told.Clear();
+        Day.Shows.Count(easy, new BoardClosed(true));
+        Day.FinishMotion();
+        Assert.That(told.Count(id => id == "board.duty_met"), Is.EqualTo(1));
     }
 
     [UnityTest]
