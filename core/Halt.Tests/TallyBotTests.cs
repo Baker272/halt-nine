@@ -35,7 +35,7 @@ namespace Halt.Tests
             Assert.All(hunt, c => Assert.True(c.Result.WasRight));
 
             // The tally cannot save anything on the one who got on after the count.
-            Assert.True(hunt.Average(c => c.Spent) < sweep.Average(c => c.Spent) - 0.8);
+            Assert.True(hunt.Average(c => c.Spent) < sweep.Average(c => c.Spent) - 0.9);
             Assert.True(hunt.Average(c => c.Checks) < sweep.Average(c => c.Checks) / 1.5);
         }
 
