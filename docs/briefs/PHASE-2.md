@@ -25,7 +25,7 @@ These start at once. They share no files, so they run side by side.
 | D. Models: shutter, Kiosk trolley, felt tray, coin, two timetables, three presses, in this order | W6 | Sonnet 5.6, Medium | Cloud | `SCENES-phase2.md` |
 | E. Sounds: coins, press, trolley, seal on felt, shutter | W8 | Sonnet 5.6, Medium | Cloud | `SCENES-phase2.md` |
 
-A is what everybody else waits for. It is one small pull request and goes first in review. A, B and C all raise the rules version, C because a few finds come from cloth inside a box today and will take a closer look. Whoever is merged later takes the next number. The first of them to be merged ends the runs on the phone anyway, so W4's darker linen goes in right after it (decision 131).
+A is what everybody else waits for. It is one small pull request and goes first in review. A, B and C all raise the rules version, C because a few finds come from cloth inside a box today and will take a closer look. Whoever is merged later takes the next number.
 
 **C in short.** `Cutter` and the voxel volume say for each voxel which packed thing it came from, also after a cut and after a save. It is worked out from the record of the bag and its cuts and never stored, so the save format stays as it is. A thing counts as found when its own voxels show, not when anything in its box does. No new way of hiding comes with it. W1 uses it later for goods inside goods. It stays in `core/src/Halt.Core/Voxels` with its tests. The one place in `Desk/Bags` that asks what is found changes in a second pull request after B is merged. That one says how many solver cases changed, and has a test that every kind of goods can show 8 of its own voxels through one hole. The Reviewer reads both, because this decides what counts as found.
 
