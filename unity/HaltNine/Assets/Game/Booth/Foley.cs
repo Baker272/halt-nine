@@ -8,6 +8,7 @@ using Halt.Core.Events;
 using Halt.Core.Flow;
 using Halt.Core.Voxels;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace HaltNine.Booth
 {
@@ -119,6 +120,21 @@ namespace HaltNine.Booth
             }
 
             Haptics.Play(Pulse.Click);
+        }
+
+        /// <summary>
+        /// Something flat was tapped. What moves something in the booth has a sound of its own and gets none here.
+        /// </summary>
+        public void Tapped(VisualElement what)
+        {
+            if (what.ClassListContains("tab"))
+            {
+                _sounds.Play("paper.slide", 0.6f);
+            }
+            else if (!what.ClassListContains("tool") && !what.ClassListContains("stamp") && !what.ClassListContains("main"))
+            {
+                _sounds.Play(Sounds.Tap);
+            }
         }
 
         public void StampRaised() => _sounds.Play("stamp.windup");

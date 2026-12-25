@@ -29,6 +29,11 @@ play_day() {
     local code=$?
     cat "$out/day/day.txt" 2>/dev/null || echo "The day did not end."
     [[ $code -eq 0 ]] || failed=1
+
+    # The Editor has every shader. A build can lose one without any error, and then it only looks worse.
+    if grep "has been stripped from the build" "$out/day/log.txt"; then
+        failed=1
+    fi
 }
 
 kill_at() {
