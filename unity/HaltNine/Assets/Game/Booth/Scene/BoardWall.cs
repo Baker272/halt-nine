@@ -47,6 +47,7 @@ namespace HaltNine.Booth
         private readonly Turning?[] _turning = new Turning?[BoardGrid.Cells];
         private readonly System.Random _random = new System.Random(5);
         private readonly Spring _gauge = new Spring(3f, 0.8f, 0.002f);
+        private readonly List<GameObject> _tags = new List<GameObject>();
         private Transform _gaugeFill = null!;
         private float _slap = float.MaxValue;
         private bool _isWaving;
@@ -100,6 +101,7 @@ namespace HaltNine.Booth
             }
 
             FillGauge(board.Total.Value, board.Duty, atOnce);
+            HangTags(board.ExhibitsLeft);
             for (int cell = 0; cell < BoardGrid.Cells; cell++)
             {
                 CellView view = board.Cells[cell];
@@ -295,6 +297,36 @@ namespace HaltNine.Booth
                         Passed?.Invoke(column * BoardGrid.Rows);
                     }
                 }
+            }
+        }
+
+        /// <summary>One paper tag on the left rail for each Exhibit that is still free.</summary>
+        private void HangTags(int exhibits)
+        {
+            const int Most = 4;
+            const int Highest = 128;
+            const int Step = 32;
+            while (_tags.Count < exhibits && _tags.Count < Most)
+            {
+                var tag = new VoxelVolume(11, 26, 1);
+                byte paper = _shelf.Material(Ink);
+                byte ink = _shelf.Material("leather_oxblood");
+                tag.Fill(new VoxelBox(0, 0, 0, 11, 20, 1), ink);
+                tag.Fill(new VoxelBox(2, 20, 0, 9, 22, 1), ink);
+                tag.Fill(new VoxelBox(1, 1, 0, 10, 19, 1), paper);
+                tag.Fill(new VoxelBox(3, 19, 0, 8, 21, 1), paper);
+                tag[5, 18, 0] = VoxelVolume.Air;
+                tag.Fill(new VoxelBox(5, 19, 0, 6, 26, 1), _shelf.Material("tarnished_brass"));
+                tag.Fill(new VoxelBox(3, 11, 0, 8, 13, 1), ink);
+                tag.Fill(new VoxelBox(3, 7, 0, 8, 9, 1), ink);
+                VoxelProp hung = _shelf.Put(
+                    "Exhibit Tag", tag, 5, Vector3.zero, transform, new Vector3(1f, Highest - (_tags.Count * Step), 0f) * Shelf.Voxel);
+                _tags.Add(hung.gameObject);
+            }
+
+            for (int i = 0; i < _tags.Count; i++)
+            {
+                _tags[i].SetActive(i < exhibits);
             }
         }
 
