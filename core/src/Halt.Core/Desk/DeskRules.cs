@@ -12,6 +12,7 @@ namespace Halt.Core.Desk
     {
         private readonly int[] _passengersByCircuit;
         private readonly int[] _valueBonusByCircuit;
+        private readonly bool[] _isInUse;
 
         public DeskRules(
             int pressurePerPassenger,
@@ -24,7 +25,8 @@ namespace Halt.Core.Desk
             NumberRange belongings,
             NumberRange evidenceValue,
             NumberRange coinValue,
-            IReadOnlyList<int> valueBonusByCircuit)
+            IReadOnlyList<int> valueBonusByCircuit,
+            IReadOnlyList<Verdict> stampsInUse)
         {
             if (pressurePerPassenger < 1)
             {
@@ -42,6 +44,16 @@ namespace Halt.Core.Desk
             Belongings = belongings;
             EvidenceValue = evidenceValue;
             CoinValue = coinValue;
+            _isInUse = new bool[(int)Verdict.Seal + 1];
+            foreach (Verdict stamp in stampsInUse)
+            {
+                _isInUse[(int)stamp] = true;
+            }
+
+            if (!IsInUse(Verdict.Pass) || !IsInUse(Verdict.Refuse) || !IsInUse(Verdict.Detain))
+            {
+                throw new ArgumentException("The rulebook calls for PASS, REFUSE and DETAIN from the first day.", nameof(stampsInUse));
+            }
         }
 
         public int PressurePerPassenger { get; }
@@ -69,6 +81,9 @@ namespace Halt.Core.Desk
 
         /// <summary>How much more flaps are worth later in the run.</summary>
         public int ValueBonusOnDay(int day) => _valueBonusByCircuit[RunLayout.CircuitOfDay(day) - 1];
+
+        /// <summary>False for a stamp that nothing in the game needs yet.</summary>
+        public bool IsInUse(Verdict stamp) => _isInUse[(int)stamp];
 
         private static int[] OnePerCircuit(IReadOnlyList<int> values, int lowest, string name)
         {

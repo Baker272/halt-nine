@@ -25,6 +25,8 @@ namespace HaltNine.Voxel.Baked
         private static readonly int LampColourId = Shader.PropertyToID("_HaltLightLampColour");
         private static readonly int StillColourId = Shader.PropertyToID("_HaltLightStillColour");
 
+        private static readonly int LampBounceId = Shader.PropertyToID("_LampBounce");
+
         private static BakedLight? _shown;
 
         private readonly uint[][] _numbers;
@@ -162,6 +164,20 @@ namespace HaltNine.Voxel.Baked
             bool isLit = lamp.isActiveAndEnabled;
             Shader.SetGlobalVector(LampColourId, isLit ? lamp.color.linear * lamp.intensity : Color.clear);
             Shader.SetGlobalVector(StillColourId, cold.linear * coldStrength);
+        }
+
+        /// <summary>
+        /// Draws one thing without the bounced light of the lamp. The points of the baked light stand
+        /// 8 cm apart, so light from under a thin lamp shade leaks through to its outside. The cold
+        /// light and the real lamp still reach it, and nothing else in the scene changes.
+        /// </summary>
+        /// <param name="thing">One made of voxels. Other properties set on its renderer stay.</param>
+        public static void SkipLamp(Renderer thing, bool skip = true)
+        {
+            var properties = new MaterialPropertyBlock();
+            thing.GetPropertyBlock(properties);
+            properties.SetFloat(LampBounceId, skip ? 0f : 1f);
+            thing.SetPropertyBlock(properties);
         }
 
         /// <summary>

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Content;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Commands;
@@ -396,6 +397,24 @@ namespace Halt.Tests
             FlapsView after = run.Observe().Flaps;
             Assert.Equal(before.Evidence.Count + (isRight ? count : 0), after.Evidence.Count);
             Assert.Equal(before.Pool.Count + (isRight ? 0 : count), after.Pool.Count);
+        }
+
+        /// <summary>SETTLE waits for the town and SEAL for Hollows. What is on the desk but does nothing only confuses.</summary>
+        [Fact]
+        public void A_stamp_that_nothing_needs_yet_is_refused_with_its_reason()
+        {
+            GameRules rules = RealContent.Rules;
+            Verdict[] unused = { Verdict.Settle, Verdict.Seal };
+            Simulation run = TestRules.AtTheDesk(4, rules);
+            AssertRefused(run, new Stamp(Verdict.Seal), Rejection.NobodyAtTheDesk);
+            run.Execute(new CallNextPassenger());
+
+            Assert.Equal(Enum.GetValues<Verdict>().Select(v => (v, !unused.Contains(v))), run.Observe().Desk.Stamps.Select(s => (s.Verdict, s.IsInUse)));
+            Assert.All(unused, stamp => AssertRefused(run, new Stamp(stamp), Rejection.StampNotInUse));
+            Assert.Equal(new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain }, run.LegalCommands().OfType<Stamp>().Select(s => s.Verdict));
+            var text = new GameText(PlayedText.Content);
+            Assert.Equal(2, unused.Select(text.WhyNotInUse).Distinct().Count());
+            Assert.All(text.Rulebook(run.Observe().Desk.Rulebook), section => Assert.DoesNotContain("SETTLE", section.Note ?? ""));
         }
 
         [Fact]

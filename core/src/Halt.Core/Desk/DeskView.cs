@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
@@ -22,6 +23,7 @@ namespace Halt.Core.Desk
                 ? null
                 : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules));
             Tally = desk.Tally(rules);
+            Stamps = Array.ConvertAll(DeskArea.Verdicts, verdict => new StampView(verdict, rules.Desk.IsInUse(verdict)));
             Results = desk.Results.ToArray();
             ClosedCases = desk.ClosedCases(rules);
         }
@@ -40,6 +42,9 @@ namespace Halt.Core.Desk
 
         /// <summary>Null when nobody stands at the desk.</summary>
         public PassengerView? Passenger { get; }
+
+        /// <summary>All five, always in the same order. Not every one of them is in use.</summary>
+        public IReadOnlyList<StampView> Stamps { get; }
 
         /// <summary>How many passengers have something wrong, by kind. Null from Dawn until the train arrives.</summary>
         public TallyView? Tally { get; }

@@ -60,6 +60,7 @@ namespace HaltNine.Booth
         private readonly List<Sheet> _sheets = new List<Sheet>();
         private readonly List<Sheet> _leaving = new List<Sheet>();
         private Shelf _shelf = null!;
+        private Portrait _portraits = null!;
         private Sheet? _held;
         private Vector2 _finger;
         private Vector2 _grip;
@@ -70,12 +71,13 @@ namespace HaltNine.Booth
 
         public bool IsStill => _held == null && _leaving.Count == 0 && _sheets.All(s => s.IsStill);
 
-        public static Papers Create(Shelf shelf, Transform parent)
+        public static Papers Create(Shelf shelf, Portrait portraits, Transform parent)
         {
             var holder = new GameObject("Papers");
             holder.transform.SetParent(parent, false);
             var papers = holder.AddComponent<Papers>();
             papers._shelf = shelf;
+            papers._portraits = portraits;
             return papers;
         }
 
@@ -270,7 +272,7 @@ namespace HaltNine.Booth
             {
                 foreach (LyingPaper paper in lying!.OrderBy(p => p.Order))
                 {
-                    Add(passenger.Documents[paper.Document], new Vector2(paper.X, paper.Z) / 1000f, paper.Turn / 1024f * 360f);
+                    Add(passenger, passenger.Documents[paper.Document], new Vector2(paper.X, paper.Z) / 1000f, paper.Turn / 1024f * 360f);
                 }
 
                 Pose();
@@ -283,7 +285,7 @@ namespace HaltNine.Booth
             {
                 float part = passenger.Documents.Count == 1 ? 0.5f : (float)i / (passenger.Documents.Count - 1);
                 var target = new Vector2(Mathf.Lerp(Places.PaperFan.xMin, Places.PaperFan.xMax, part), Between(random, Places.PaperFan.yMin, Places.PaperFan.yMax));
-                Sheet sheet = Add(passenger.Documents[i], WindowSill, Between(random, -10f, 10f));
+                Sheet sheet = Add(passenger, passenger.Documents[i], WindowSill, Between(random, -10f, 10f));
                 Vector2 way = target - WindowSill;
                 sheet.Speed = way.normalized * Mathf.Sqrt(2f * SlideFriction * way.magnitude);
                 sheet.Spin = Options.ReducedMotion ? 0f : Between(random, -120f, 120f);
@@ -293,9 +295,9 @@ namespace HaltNine.Booth
             Pose();
         }
 
-        private Sheet Add(DocumentView document, Vector2 place, float turn)
+        private Sheet Add(PassengerView passenger, DocumentView document, Vector2 place, float turn)
         {
-            VoxelVolume drawing = PaperDrawing.Of(document.Kind, _shelf);
+            VoxelVolume drawing = PaperDrawing.Of(document, passenger.BodyId, _shelf, _portraits);
             VoxelProp prop = _shelf.Put(
                 document.Kind.ToString(), drawing, PaperMillimetres, new Vector3(drawing.SizeX / 2f, 0f, drawing.SizeZ / 2f), transform, Vector3.zero);
             prop.gameObject.layer = StageLayers.Paper;
@@ -431,9 +433,9 @@ namespace HaltNine.Booth
     internal static class PaperDrawing
     {
         /// <summary>The model stands and is read from the front. Here it lies on its back.</summary>
-        public static VoxelVolume Of(DocumentKind kind, Shelf shelf)
+        public static VoxelVolume Of(DocumentView document, string body, Shelf shelf, Portrait portraits)
         {
-            VoxelVolume standing = shelf.Model(ModelOf(kind)).Volume;
+            VoxelVolume standing = shelf.Model(ModelOf(document.Kind)).Volume;
             var lying = new VoxelVolume(standing.SizeX, standing.SizeZ, standing.SizeY);
             for (int x = 0; x < standing.SizeX; x++)
             {
@@ -446,8 +448,76 @@ namespace HaltNine.Booth
                 }
             }
 
+            RectInt field = PhotoOf(document.Kind);
+            if (Portrait.FaceIn(document.Facts) is { } face)
+            {
+                byte[] photo = portraits.Draw(body, face.Hat, face.Scar, field.width, field.height);
+                for (int i = 0; i < photo.Length; i++)
+                {
+                    lying[field.x + (i % field.width), standing.SizeZ - 1, field.y + (i / field.width)] = photo[i];
+                }
+            }
+            else
+            {
+                Clear(field);
+            }
+
+            // The marks at the corners of the seal are for an empty form.
+            RectInt seal = SealOn(document.Kind);
+            Clear(seal);
+            if (document.Facts.FirstOrDefault(fact => fact.Ref.Field == FactField.SealShape) is { } shape)
+            {
+                // A sign keeps the outermost of its 16 dots free.
+                Texture2D sign = Signs.OfSeal(shape.Value.Text);
+                byte ink = shelf.Material("leather_oxblood");
+                for (int x = 0; x < seal.width; x++)
+                {
+                    for (int y = 0; y < seal.height; y++)
+                    {
+                        if (Signs.HasDot(sign, x + 1, y + 1))
+                        {
+                            lying[seal.x + x, standing.SizeZ - 1, seal.y + y] = ink;
+                        }
+                    }
+                }
+            }
+
             return lying;
+
+            // An empty frame would look like something that is missing. The back of the sheet is plain.
+            void Clear(RectInt part)
+            {
+                for (int x = part.xMin - 1; x <= part.xMax; x++)
+                {
+                    for (int y = part.yMin - 1; y <= part.yMax; y++)
+                    {
+                        lying[x, standing.SizeZ - 1, y] = standing[x, y, standing.SizeZ - 1];
+                    }
+                }
+            }
         }
+
+        /// <summary>The field each model leaves for a photograph. The numbers are those of assets-src/haltvox/papers.py.</summary>
+        private static RectInt PhotoOf(DocumentKind kind) => kind switch
+        {
+            DocumentKind.Passport => new RectInt(6, 12, 18, 22),
+            DocumentKind.TransitCard => new RectInt(4, 8, 15, 19),
+            DocumentKind.WorkOrder => new RectInt(30, 38, 13, 17),
+            DocumentKind.InvitationLetter => new RectInt(6, 36, 13, 17),
+            DocumentKind.FreightWaybill => new RectInt(58, 22, 11, 14),
+            _ => new RectInt(4, 30, 13, 17),
+        };
+
+        /// <summary>The same for the seal.</summary>
+        private static RectInt SealOn(DocumentKind kind) => kind switch
+        {
+            DocumentKind.Passport => new RectInt(48, 6, 14, 14),
+            DocumentKind.TransitCard => new RectInt(40, 5, 13, 13),
+            DocumentKind.WorkOrder => new RectInt(28, 6, 14, 14),
+            DocumentKind.InvitationLetter => new RectInt(29, 7, 14, 14),
+            DocumentKind.FreightWaybill => new RectInt(56, 4, 14, 14),
+            _ => new RectInt(23, 5, 14, 14),
+        };
 
         private static string ModelOf(DocumentKind kind) => kind switch
         {

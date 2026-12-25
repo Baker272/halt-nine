@@ -57,7 +57,7 @@ namespace Halt.Tests
             foreach (PassengerType type in Enum.GetValues<PassengerType>())
             {
                 Verdict?[] stamps = _played.Results.Where(r => r.Type == type).Select(r => r.Verdict).Distinct().ToArray();
-                Assert.Equal(Enum.GetValues<Verdict>().Length + 1, stamps.Length);
+                Assert.Equal(Enum.GetValues<Verdict>().Count(PlayedText.Content.Rules.Desk.IsInUse) + 1, stamps.Length);
             }
 
             IEnumerable<Type> events = typeof(GameEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract);
