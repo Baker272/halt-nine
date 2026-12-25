@@ -480,8 +480,17 @@ namespace HaltNine.Booth
             _booth.Person.ReducedMotion = Options.ReducedMotion;
             PassengerView? person = Now.Desk.Passenger;
             _booth.Show(person, View, atOnce);
-            _booth.Board.Show(Now.Board, CellsThatScore(), atOnce);
+            if (Now.DayEnd?.BestPull is { } best && Now.Phase != Phase.Board)
+            {
+                _booth.Board.ShowBest(Now.Board, best);
+            }
+            else
+            {
+                _booth.Board.Show(Now.Board, CellsThatScore(), atOnce);
+            }
+
             _booth.Outside.Show(Now, atOnce);
+            _booth.Slate.Show(Now.Desk.Tally);
             _booth.Tray.Show(Now.Flaps.Evidence, Now.Board, atOnce);
             FrameBooth(atOnce);
         }
@@ -507,6 +516,7 @@ namespace HaltNine.Booth
         {
             _ when _shows.IsAtTheBoard => Shot.Board,
             Phase.Board => Now.Board.Stage == BoardStage.Pinning ? Shot.Lever : Shot.Board,
+            _ when Now.DayEnd?.BestPull != null => Shot.Board,
             Phase.Train when Now.Desk.Passenger == null => Shot.Desk,
             Phase.Train when View.IsPrying => Shot.Bag,
             Phase.Train when View.Page == Pages.Plate => Shot.Plate,

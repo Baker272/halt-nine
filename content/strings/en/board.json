@@ -14,6 +14,23 @@
   "pattern.clean_sheet": "Clean Sheet",
   "pattern.crossing": "Crossing",
 
+  "row.top": "top",
+  "row.middle": "middle",
+  "row.bottom": "bottom",
+
+  "seal_today.suit_flaps": "{suit} is worth more today, wherever it scores.",
+  "seal_today.suit_pins": "File Evidence as {suit} today. It pays more.",
+  "seal_today.any_pins": "Pins that score count for more today.",
+  "seal_today.any_pattern": "All patterns weigh more today, shabby or not.",
+  "seal_today.pattern": "Go for a {pattern} today. Any suit will do.",
+  "seal_today.suit_patterns": "Patterns of {suit} weigh more today.",
+  "seal_today.pattern_in_suit": "Go for a {pattern} of {suit} today.",
+  "seal_today.row": "Keep your patterns in the {row} row today.",
+  "seal_today.suit_in_row": "{suit} belongs in the {row} row today.",
+  "seal_today.many_suits": "Mix suits today: at least {number} should score.",
+  "seal_today.pins_in_rows": "Let your pins score in {number} rows today.",
+  "seal_today.one_pull": "Save the good Evidence for pull {number} today.",
+
   "flap.value": "{suit} {number}",
 
   "step.pattern": "{pattern}: +{proof} Proof, +{weight} Weight.",

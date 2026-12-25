@@ -96,6 +96,13 @@
 .steam-full { background-color: var(--fog); }
 .steam-rest { height: 100%; background-color: var(--steel); }
 
+.tally { position: absolute; right: 6px; top: 6px; flex-direction: row; padding: 3px 6px; border-radius: 6px; background-color: var(--night-soft); }
+.tally-row { flex-direction: row; align-items: center; margin: 0 4px; }
+.tally-sign { width: 20px; height: 20px; margin-right: 4px; }
+.tally-left { font-size: var(--text-value); -unity-font-style: bold; color: var(--pale); }
+.tally-done > .tally-left { color: var(--fog); -unity-font-style: normal; }
+.tally-done > .tally-sign { opacity: 0.5; }
+
 /* Tabs and pages */
 .tabs { flex-direction: row; padding: 4px 4px 0 4px; flex-shrink: 0; }
 .tabs-sliding { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
@@ -307,6 +314,8 @@
 .tell { flex-direction: row; margin-top: 6px; margin-bottom: 4px; }
 .tell-mark { width: 100px; padding-right: 8px; flex-shrink: 0; font-size: var(--text-body); color: var(--ink-red); -unity-font-style: bold; }
 .tell-found > .tell-mark { color: var(--ink-green); }
+.moment { flex-direction: row; align-items: center; }
+.moment > .grow { margin-left: 8px; }
 .tell-name { font-size: var(--text-value); -unity-font-style: bold; }
 .earned { margin-top: 6px; }
 .earned-line { flex-direction: row; align-items: center; }
@@ -355,8 +364,12 @@
 .suit.armed { border-color: var(--lamp); }
 .suit-sign { width: 24px; height: 24px; }
 .suit-bonus { font-size: var(--text-small); color: var(--lamp); }
-.seal { padding: 8px 10px; margin: 4px 0; border-radius: 6px; background-color: var(--paper-worn); min-height: 48px; border-width: 1px; border-color: var(--fog); }
+.seal { padding: 5px 10px; margin: 3px 0; justify-content: center; border-radius: 6px; background-color: var(--paper-worn); min-height: 48px; border-width: 1px; border-color: var(--fog); }
 .seal-offer { border-width: 2px; border-color: var(--brass); }
+.seal-head { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.seal-head > .seal-name { margin-right: 8px; }
+.seal-text { font-size: var(--text-body); color: var(--ink); flex-shrink: 1; }
+.seal-plan { color: var(--ink); -unity-font-style: bold; margin-top: 2px; }
 .seal-name { font-size: var(--text-value); -unity-font-style: bold; color: var(--ink); }
 .pattern { flex-direction: row; align-items: center; min-height: 44px; border-top-width: 1px; border-color: var(--paper-worn); }
 .pattern-worth { -unity-text-align: middle-right; }
