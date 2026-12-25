@@ -7,6 +7,7 @@ using System.Linq;
 using Halt.Content;
 using Halt.Core;
 using Halt.Core.Commands;
+using Halt.Core.Desk;
 using Halt.Core.Events;
 using Halt.Core.Flow;
 using Halt.Core.Rules;
@@ -27,6 +28,7 @@ namespace Halt.Cli
             "halt first-days [<days>]        let the solver judge the first days of first runs in the same way\n" +
             "halt tally-report [<runs>]      show what the conductor's tally and the pay for a stamp do to different players\n" +
             "halt duty-report [<runs>]       show how often the first Duties are met with the Evidence of real days at the desk\n" +
+            "halt line-report [<runs>]       show how far one simple line gets at the Board, beside bots that think\n" +
             "halt check-content              load all content and list every mistake\n" +
             "halt pack-content <file>        write all content into one file for the Unity build\n";
 
@@ -35,6 +37,7 @@ namespace Halt.Cli
         private const int DefaultReportCases = 10_000;
         private const int DefaultFirstDays = 1_000;
         private const int DefaultTallyRuns = 100;
+        private const int DefaultLineRuns = 300;
         private const int DefaultDutyRuns = 400;
         private const int FirstDaysPerRun = 10;
 
@@ -76,6 +79,12 @@ namespace Halt.Cli
                         return PrintDuties(DefaultDutyRuns);
                     case "duty-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int dutyRuns) && dutyRuns > 0:
                         return PrintDuties(dutyRuns);
+                    case "line-report" when args.Length == 1:
+                        LineReport.Print(LoadContent().Rules, DefaultLineRuns);
+                        return 0;
+                    case "line-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int lineRuns) && lineRuns >= 10:
+                        LineReport.Print(LoadContent().Rules, lineRuns);
+                        return 0;
                     case "check-content":
                         return CheckContent();
                     case "pack-content" when args.Length == 2:
@@ -162,7 +171,7 @@ namespace Halt.Cli
                 Command? command = desk.Parse(line, session.Observe()) ?? BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => string.Equals(NameOf(c), line, StringComparison.OrdinalIgnoreCase));
                 if (command == null)
                 {
-                    Console.WriteLine("That is not possible now.");
+                    Console.WriteLine(DeskConsole.WhyNot(line, session.Observe()) ?? BoardConsole.WhyNot(line) ?? "There is no command \"" + line + "\". The list below has all that are possible now.");
                     continue;
                 }
 
@@ -170,6 +179,10 @@ namespace Halt.Cli
                 if (!result.Accepted)
                 {
                     Console.WriteLine(text.Refusal(result.Rejection));
+                    if (command is Stamp stamp && result.Rejection == Rejection.StampNotInUse)
+                    {
+                        Console.WriteLine(text.WhyNotInUse(stamp.Verdict));
+                    }
                 }
 
                 foreach (GameEvent gameEvent in result.Events)
@@ -204,6 +217,11 @@ namespace Halt.Cli
             if (now.Phase == Phase.Board)
             {
                 board.Show(now);
+            }
+
+            foreach (TextLine line in text.HintFor(now)?.Lines ?? Array.Empty<TextLine>())
+            {
+                Console.WriteLine("? " + line);
             }
         }
 

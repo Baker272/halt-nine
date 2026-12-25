@@ -28,8 +28,6 @@ namespace Halt.Tests
         /// <summary>Random commands for each passenger, before the stamp.</summary>
         private const int CommandsPerPassenger = 4;
 
-        private static readonly Verdict[] Stamps = Enum.GetValues<Verdict>();
-
         private static readonly Lazy<GameContent> Loaded = new Lazy<GameContent>(
             () => ContentLoader.Load(ContentPack.ReadFolder(Path.Combine(AppContext.BaseDirectory, "content"))));
 
@@ -147,7 +145,8 @@ namespace Halt.Tests
                 person = _run.Observe().Desk.Passenger!;
                 Others.AddRange(person.Facts.Select(fact => (Text.Detail(fact), (IReadOnlyList<Fact>)new[] { fact })));
                 Spoken.AddRange(person.Questions.Select(q => (Text.Reply(now, person.PersonId, q.Answer), (IReadOnlyList<Fact>)new[] { q.Answer })));
-                Verdict stamp = Stamps[_choice.Range(0, Stamps.Length)];
+                Verdict[] stamps = now.Desk.Stamps.Where(s => s.IsInUse).Select(s => s.Verdict).ToArray();
+                Verdict stamp = stamps[_choice.Range(0, stamps.Length)];
                 Do(new Stamp(stamp));
                 Spoken.Add((Text.Reaction(now, person.PersonId, stamp), Array.Empty<Fact>()));
             }

@@ -21,7 +21,7 @@ namespace Halt.Core.Desk
     /// <summary>The train, its passengers and everything done at the desk.</summary>
     internal sealed class DeskArea : Area
     {
-        private static readonly Verdict[] Verdicts = { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };
+        internal static readonly Verdict[] Verdicts = { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };
 
         public override AreaId Id => AreaId.Desk;
 
@@ -139,8 +139,8 @@ namespace Halt.Core.Desk
                     return CheckCite(state, knowledge, cite);
                 case Withdraw withdraw:
                     return withdraw.Index >= 0 && withdraw.Index < knowledge.Citations.Count ? Rejection.None : Rejection.NoSuchCitation;
-                case Stamp _:
-                    return Rejection.None;
+                case Stamp stamp:
+                    return rules.Desk.IsInUse(stamp.Verdict) ? Rejection.None : Rejection.StampNotInUse;
                 default:
                     throw new ArgumentException("This area does not know the command.", nameof(command));
             }

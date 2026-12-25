@@ -90,5 +90,6 @@
   "refusal.no_reflips_left": "No re-flips are left for this pull.",
   "refusal.nothing_to_flip": "Everything is held in place.",
   "refusal.not_on_offer": "That seal is not on offer.",
-  "refusal.nothing_changes": "It is like that already."
+  "refusal.nothing_changes": "It is like that already.",
+  "refusal.stamp_not_in_use": "That stamp is not in use yet."
 }

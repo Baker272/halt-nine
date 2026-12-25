@@ -116,6 +116,8 @@ namespace HaltNine.Booth
 
         void IDesk.Explain(string text) => _screen.Say(text);
 
+        Texture2D IDesk.Photograph(string hat, string scar) => _booth.Portraits.Picture(Now.Desk.Passenger!.BodyId, hat, scar);
+
         void IDesk.StartAgain()
         {
             _run.StartAgain(NewSeed);

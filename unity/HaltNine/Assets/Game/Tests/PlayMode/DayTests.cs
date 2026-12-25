@@ -8,6 +8,7 @@ using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Flow;
+using Halt.Core.Saves;
 using Halt.Core.Voxels;
 using HaltNine.Booth;
 using HaltNine.Voxel;
@@ -666,6 +667,92 @@ public sealed class DayTests
             using ClickEvent click = ClickEvent.GetPooled();
             click.target = what;
             what.SendEvent(click);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator ThePhotographShowsWhatThePaperSays()
+    {
+        yield return AtTheDesk();
+        Portrait portraits = Day.Booth.Portraits;
+        string body = Day.Now.Desk.Passenger!.BodyId;
+        string[] hats = Day.Rules.World.People.Hats.Select(hat => hat.Id).ToArray();
+        string[] scars = Day.Rules.World.People.Scars.Select(scar => scar.Id).ToArray();
+        foreach ((int width, int height) in new[] { (18, 22), (Portrait.Width, Portrait.Height) })
+        {
+            var known = new Dictionary<string, string>();
+            foreach (string hat in hats)
+            {
+                foreach (string scar in scars)
+                {
+                    string picture = System.Convert.ToBase64String(portraits.Draw(body, hat, scar, width, height));
+                    Assert.That(known.ContainsKey(picture), Is.False, hat + " with " + scar + " looks like " + (known.TryGetValue(picture, out string other) ? other : ""));
+                    known.Add(picture, hat + " with " + scar);
+                }
+            }
+        }
+
+        int same = 0;
+        int different = 0;
+        for (ulong seed = 60; seed < 90; seed++)
+        {
+            GameSession run = GameSession.Start(seed, Day.Rules);
+            run.Execute(new OpenPlatform());
+            while (run.Execute(new CallNextPassenger()).Accepted)
+            {
+                PassengerView person = run.Observe().Desk.Passenger!;
+                (string Hat, string Scar) face = Portrait.FaceIn(person.Face)!.Value;
+                Assert.That(face, Is.EqualTo((person.HatId, person.ScarId)), "the person at the window is drawn from the same");
+                foreach (DocumentView paper in person.Documents)
+                {
+                    if (Portrait.FaceIn(paper.Facts) is not { } photo)
+                    {
+                        continue;
+                    }
+
+                    bool isSame = portraits.Draw(person.BodyId, photo.Hat, photo.Scar).SequenceEqual(portraits.Draw(person.BodyId, face.Hat, face.Scar));
+                    Assert.That(isSame, Is.EqualTo(photo == face));
+                    same += isSame ? 1 : 0;
+                    different += isSame ? 0 : 1;
+                }
+
+                run.Execute(new Stamp(Verdict.Pass));
+            }
+        }
+
+        Debug.Log($"MEASURED photographs: {same} like the face, {different} not");
+        Assert.That(same, Is.GreaterThan(0));
+        Assert.That(different, Is.GreaterThan(0));
+    }
+
+    [UnityTest]
+    public IEnumerator EverySealHasAPictureOfItsOwn()
+    {
+        yield return AtTheDesk();
+        var known = new HashSet<string>();
+        foreach (var region in Day.Rules.World.Regions)
+        {
+            Texture2D sign = Signs.OfSeal(region.SealShape.Id);
+            string dots = "";
+            for (int i = 0; i < 256; i++)
+            {
+                bool isInk = Signs.HasDot(sign, i % 16, i / 16);
+                dots += isInk ? "#" : ".";
+                Assert.That(isInk && (i % 16 is 0 or 15 || i / 16 is 0 or 15), Is.False, region.SealShape.Id + " needs its rim free, or a paper cuts it off");
+            }
+
+            Assert.That(dots, Does.Contain("#"));
+            Assert.That(known.Add(dots), region.SealShape.Id + " looks like another one");
+        }
+
+        // The chapters of the rulebook that name the seals, for a look with one's own eyes.
+        for (int region = 0; region < Day.Rules.World.Regions.Count; region++)
+        {
+            const int BeforeRegions = 2;
+            Day.View.Chapters.Clear();
+            Day.View.Chapters.Add(BeforeRegions + region);
+            Day.Change(view => view.Page = Pages.Rules);
+            yield return _rehearsal.Frames("32-seal" + region, ScreenLayout.Cover);
         }
     }
 

@@ -19,6 +19,12 @@ namespace HaltNine.Booth
 
         public static Texture2D Of(Suit suit) => Get("suit_" + suit.ToString().ToLowerInvariant());
 
+        /// <summary>The picture of a seal, from what a fact says, such as shape.bell.</summary>
+        public static Texture2D OfSeal(string shape) => Get("seal_" + shape.Substring(shape.IndexOf('.') + 1));
+
+        /// <summary>Whether a sign has ink at this dot, counted from its lower left corner.</summary>
+        public static bool HasDot(Texture2D sign, int x, int y) => sign.GetPixel(x * PixelsPerDot, y * PixelsPerDot).a > 0.5f;
+
         public static Texture2D Get(string name)
         {
             if (!Loaded.TryGetValue(name, out Texture2D? sign) || sign == null)

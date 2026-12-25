@@ -2,6 +2,7 @@
 using System;
 using Halt.Core.Board;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Voxels;
 using Halt.Core.World;
 
@@ -54,7 +55,8 @@ namespace Halt.Core.Rules
                     new NumberRange(1, 3),
                     new NumberRange(4, 7),
                     new NumberRange(4, 6),
-                    new[] { 0, 0, 1, 1, 2, 2 }),
+                    new[] { 0, 0, 1, 1, 2, 2 },
+                    new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal }),
                 World(goods),
                 new BoardRules(
                     3,
