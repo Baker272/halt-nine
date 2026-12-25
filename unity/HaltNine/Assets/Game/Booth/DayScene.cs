@@ -319,6 +319,7 @@ namespace HaltNine.Booth
         {
             if (paused && _run != null)
             {
+                _touch?.Forget();
                 WriteLog();
                 SaveView();
             }
@@ -328,6 +329,7 @@ namespace HaltNine.Booth
         {
             if (!focused)
             {
+                _touch?.Forget();
                 SaveView();
             }
         }

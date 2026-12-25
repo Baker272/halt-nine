@@ -382,6 +382,44 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator ATouchThatNeverEndsBlocksNothing()
+    {
+        yield return AtTheDesk();
+        DeskPhase.PickUpPryBar(Day);
+        Day.FinishMotion();
+        yield return null;
+        int Cuts() => Day.Now.Desk.Passenger!.Bag.Cuts.Count;
+        Vector2 at = OnPanel(GameObject.Find("Bag").transform.position + (Vector3.up * 0.12f));
+
+        // The app loses the screen with a finger on it, and the end of that touch never comes.
+        Day.Touch.Down(5, at);
+        Day.SendMessage("OnApplicationFocus", false);
+        Day.SendMessage("OnApplicationFocus", true);
+        TapBag();
+        Assert.That(Cuts(), Is.EqualTo(1), "the first tap after coming back");
+        Day.FinishMotion();
+        yield return null;
+
+        // Even when nobody says that the screen was gone, it works again after a moment.
+        DeskPhase.PickUpPryBar(Day);
+        Day.FinishMotion();
+        yield return null;
+        Day.Touch.Down(5, at);
+        yield return new WaitForSecondsRealtime(1.7f);
+        IDesk desk = Day;
+        int before = Cuts();
+        Vector2 paper = OnPanel(Day.Booth.transform.TransformPoint(Day.Booth.Papers.StampPlace()));
+        desk.Change(view => view.LetGo());
+        Day.FinishMotion();
+        yield return null;
+        Day.View.Page = Pages.Said;
+        Day.Touch.Down(1, paper);
+        Day.Touch.Up(1, paper);
+        Assert.That(Day.View.Page, Is.Not.EqualTo(Pages.Said), "a tap on the papers opens one");
+        Assert.That(Cuts(), Is.EqualTo(before));
+    }
+
+    [UnityTest]
     public IEnumerator OnlyACleanTapCuts()
     {
         yield return AtTheDesk();

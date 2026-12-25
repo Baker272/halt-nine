@@ -12,6 +12,9 @@ namespace HaltNine.Booth
         private const float LongestTap = 0.6f;
         private const float FullPull = 130f;
 
+        /// <summary>A finger that has done nothing for this long does not keep the next one from working.</summary>
+        private const float Forgotten = 1.5f;
+
         private readonly VisualElement _stage;
         private readonly BoothSet _booth;
         private readonly Func<Vector2, Ray> _rayThrough;
@@ -19,6 +22,7 @@ namespace HaltNine.Booth
         private Vector2 _from;
         private Ray _ray;
         private float _since;
+        private float _lastHeard;
         private bool _canBeTap;
         private bool _holdsLever;
 
@@ -47,8 +51,25 @@ namespace HaltNine.Booth
 
         public Action? LeverPulled { get; set; }
 
+        /// <summary>
+        /// Lets go of everything, as when a call comes in or the phone is folded with a finger on it. The
+        /// end of such a touch may never arrive.
+        /// </summary>
+        public void Forget()
+        {
+            if (_pointer is { } pointer)
+            {
+                LetGo(pointer);
+            }
+        }
+
         internal void Down(int pointer, Vector2 at)
         {
+            if (pointer == _pointer || Time.unscaledTime - _lastHeard > Forgotten)
+            {
+                Forget();
+            }
+
             if (_pointer != null)
             {
                 // A second finger means that this is no tap.
@@ -60,6 +81,7 @@ namespace HaltNine.Booth
             _from = at;
             _ray = _rayThrough(at);
             _since = Time.unscaledTime;
+            _lastHeard = _since;
             _canBeTap = !IsBlocked();
             if (!_canBeTap)
             {
@@ -80,6 +102,7 @@ namespace HaltNine.Booth
                 return;
             }
 
+            _lastHeard = Time.unscaledTime;
             if (_holdsLever)
             {
                 float pull = (at.y - _from.y) / FullPull;
