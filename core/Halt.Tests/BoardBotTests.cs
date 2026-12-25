@@ -2,9 +2,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using Halt.Bots.Board;
+using Halt.Bots.Solver;
 using Halt.Content;
 using Halt.Core;
 using Halt.Core.Board;
+using Halt.Core.Desk;
+using Halt.Core.Flow;
 using Halt.Core.Randomness;
 using Halt.Core.Rules;
 using Xunit;
@@ -66,6 +69,31 @@ namespace Halt.Tests
                 bot(seed).Play(run);
                 return run.Observe().Board.DutyMet;
             });
+        }
+
+        /// <summary>From the desk to the last pull, with a save in between.</summary>
+        [Fact]
+        public void A_player_who_hunts_makes_no_mistake_and_brings_extra_pins()
+        {
+            var hunter = new CaseSolver(new Catalogue(Real), Care.WithTally, plan: new BagPlan(search: 0, hunt: 0, plate: 0));
+            int fullPulls = 0;
+            for (ulong seed = 0; seed < 40; seed++)
+            {
+                Simulation run = Simulation.StartRun(seed, Real);
+                run.Execute(new OpenPlatform());
+                IReadOnlyList<SolvedCase> cases = hunter.PlayTrain(run);
+                Assert.All(cases, c => Assert.True(c.Result.WasRight));
+                run.Execute(new SendTrain());
+                run = Simulation.FromSnapshot(run.TakeSnapshot(), Real);
+
+                BoardView board = run.Observe().Board;
+                Assert.Equal(cases.Count(c => Exhibit.IsEarnedBy(c.Result)), board.ExhibitsLeft);
+                Assert.Equal(3 + System.Math.Min(2, board.ExhibitsLeft), board.PinsAllowed);
+                new CasualBot(seed).Play(run);
+                fullPulls += run.Observe().Board.Results.Count(r => r.Cells.Count(c => c.IsPinned) > 3);
+            }
+
+            Assert.InRange(fullPulls, 5, 40);
         }
 
         [Fact]

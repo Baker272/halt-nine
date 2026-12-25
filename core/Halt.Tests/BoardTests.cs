@@ -204,6 +204,9 @@ namespace Halt.Tests
             Assert.False(Exhibit.IsEarnedBy(Case(TellKind.ForbiddenGoods, wasRight: false)));
             Assert.False(Exhibit.IsEarnedBy(Case(TellKind.ForbiddenGoods, wasCancelled: true)));
             Assert.False(Exhibit.IsEarnedBy(Case(TellKind.WeightMismatch)));
+
+            // With a third claim, one on goods could be cancelled while another still counts. Then the case has to say which.
+            Assert.Equal(2, Cite.MostForOneCase);
         }
 
         [Fact]
