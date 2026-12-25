@@ -32,9 +32,9 @@ Material:
     - _Dense: 840
     - _Glow: 1.15
     - _Grain: 0.045
-    - _HotGlow: 1.7
+    - _HotGlow: 2.3
     - _Power: 1
-    - _Rim: 0.35
+    - _Rim: 0.2
     m_Colors:
     - _Amber: {r: 0.95, g: 0.39999998, b: 0.049999982, a: 1}
     - _Clear: {r: 0.72, g: 0.88, b: 0.8399999, a: 1}
