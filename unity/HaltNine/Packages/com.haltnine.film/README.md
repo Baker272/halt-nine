@@ -4,7 +4,7 @@ What Blender works out for the game ahead of time. Every file here is built from
 
 | Folder | What it holds |
 |---|---|
-| `Resources/HaltLight` | `booth`, the baked light of the booth |
+| `Resources/HaltLight` | The baked light of the booth: `booth` for the day, `dawn` and `evening` |
 | `Resources/HaltFilm` | Ten short films, one sheet each, and `films.json`, the list that says how to play them |
 | `Tests/Light` | A tiny example of the same format with the right answers in it |
 
@@ -106,6 +106,31 @@ python3 assets-src/light/build.py              (about three minutes, and only wh
 ### The example
 
 `Tests/Light/example` is a made-up box of 2 by 3 by 4 points. Its header has one more field, `answers`: spots and normals with the right number for each layer. A reader is right when it finds all of them to within 0.01.
+
+### Dawn, day and evening
+
+| File | What comes through the window |
+|---|---|
+| `HaltLight/dawn` | A low sun from the left, in soft beams over the scale, the papers and the stamps, and pale rosy air |
+| `HaltLight/booth` | The cold snow light of the approved picture. It is the light of the whole working day |
+| `HaltLight/evening` | Deep blue, with a little of the last glow from the right. The desk lamp carries the room |
+
+All three have the same box, the same points and the same two layers, so each one can be loaded and shown just like the day. They also share **one cold colour and one strength**, `#8FB4CC` at 1.2: the bake has already taken that colour out of the pink and the blue. The `lamp` layer is the same in all of them, byte for byte, so one copy on the graphics card is enough.
+
+Compared with a path traced picture, `dawn` is 0.44 off and `evening` 0.29, where one flat colour is 0.72 and 0.66 off. The sun's warm patches lie where they should, but with 8 cm between two points the thin shadows of the window bars become soft and pale.
+
+**To blend** from one time to the next, a shader needs the `still` layers of both and one number from 0 to 1: `still = lerp(still of the first, still of the second, part)`, before colour and strength. Halfway between two files is a believable light, because light adds up.
+
+A few things outside the bake change with it. These are the numbers of the compare picture, as a start:
+
+| | Dawn | Day | Evening |
+|---|---|---|---|
+| Desk lamp and its bulb, compared with the day | 0.8 | 1 | 1 |
+| Cold light on the platform, compared with the day | 1.2 | 1 | 0.45 |
+| Haze at its foot, linear | (0.230, 0.170, 0.160) | (0.077, 0.128, 0.160) | (0.036, 0.052, 0.100) |
+| Haze at its top, linear | (0.130, 0.092, 0.098) | (0.018, 0.037, 0.058) | (0.016, 0.018, 0.042) |
+
+The light may follow the clock and the phase of the day and nothing else. It never depends on who stands at the window or on how a case went. Under reduced motion it still changes, but slowly and never while a case is open.
 
 `build.py --check` compares the stored files with their recipes. It needs no Blender, and only says so when the booth's bake is older than its models. `sample()` in `assets-src/light/field.py` is the lookup above in Python.
 

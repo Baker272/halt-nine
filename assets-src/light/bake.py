@@ -10,9 +10,10 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from hero.stage import Stage
+from hero.stage import Stage, linear
 
 from .field import SIDES
+from .times import COLD
 
 # A Blender lamp of this many watts is as bright as a URP lamp of strength 1.
 WATTS_PER_STRENGTH = 4 * math.pi**2
@@ -23,10 +24,27 @@ def to_blender(spot):
     return Vector((spot[0], spot[2], spot[1]))
 
 
+def shine(stage, time, share=1.0, without=None):
+    """Puts up the light from outside at one time of day. `without` is a colour to divide out of it."""
+
+    def tinted(colour):
+        found = np.array(linear(colour)[:3])
+        return (*(found / np.array(linear(without)[:3]) if without else found), 1)
+
+    background = stage.scene.world.node_tree.nodes["Background"]
+    background.inputs[0].default_value = tinted(time.sky[0])
+    background.inputs[1].default_value = time.sky[1] * share
+    for light in time.lights:
+        made = stage.light(light.kind, light.power * share, "#FFFFFF", light.place, light.towards, *(light.size if light.kind == "AREA" else ()))
+        made.data.color = tinted(light.colour)[:3]
+        if light.kind == "SUN":
+            made.data.angle = math.radians(light.size[0])
+
+
 class Room:
     """The booth in Blender, lit by one layer of light."""
 
-    def __init__(self, things, layer, lamp):
+    def __init__(self, things, layer, lamp, time=None):
         self.stage = Stage()
         meshes = {}
         for thing in things:
@@ -37,7 +55,10 @@ class Room:
         # Things that glow are for the eye. In the bake only the lamps give light.
         for material in bpy.data.materials:
             material.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0
-        getattr(self, f"_light_{layer}")(lamp)
+        if layer == "lamp":
+            self._light_lamp(lamp)
+        else:
+            shine(self.stage, time, without=COLD)
         scene = self.stage.scene
         scene.render.engine = "CYCLES"
         scene.cycles.seed = 9
@@ -69,13 +90,6 @@ class Room:
         square.inputs[1].default_value = 2
         links.new(inside.outputs["Result"], square.inputs[0])
         links.new(square.outputs[0], nodes["Emission"].inputs["Strength"])
-
-    def _light_still(self, _):
-        # Dusk through the window, the weak light of the room behind the player, and a little from all around,
-        # in the shares of the approved picture.
-        self.stage.sky("#FFFFFF", 0.05)
-        self.stage.light("AREA", 40, "#FFFFFF", (-0.5, 0.83, 0.81), (-0.04, 0.03, 0.06), 1.0, 0.8)
-        self.stage.light("AREA", 26, "#FFFFFF", (-1.7, -2.2, 1.6), (0, 0, 0), 1.8)
 
     def arriving(self, spots, sides, across, samples, indirect_only):
         """The light on a small card at every spot, as an array of spots x 3.

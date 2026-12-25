@@ -26,8 +26,11 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("--frame", choices=FRAMES + OTHERS)
     parser.add_argument("--size", choices=("inner", "cover", "half", "mac"))
+    parser.add_argument("--time", choices=("dawn", "day", "evening"), help="for the frame game")
     parser.add_argument("--draft", action="store_true")
     asked = parser.parse_args()
+    if asked.time and asked.frame != "game":
+        parser.error("only the frame game has times")
 
     from hero.stage import Stage
 
@@ -39,10 +42,10 @@ def main():
             parser.error(f"{frame} has no size {asked.size}")
         for size in [asked.size] if asked.size else sizes:
             stage = Stage()
-            scene.build(stage, size)
+            scene.build(stage, size, **({"time": asked.time} if asked.time else {}))
             width, height = sizes[size]
             pixels = (width // 3, height // 3) if asked.draft else (width, height)
-            target = asked.folder / f"{frame}_{size}.png"
+            target = asked.folder / f"{'_'.join(filter(None, (frame, asked.time, size)))}.png"
             stage.render(target, pixels, 24 if asked.draft else scene.SAMPLES, **scene.GRADE)
             print(target, flush=True)
     return 0
