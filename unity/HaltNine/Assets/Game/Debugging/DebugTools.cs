@@ -129,7 +129,7 @@ namespace HaltNine.Debugging
             _tag.style.position = Position.Absolute;
             _tag.style.left = 12f;
             _tag.style.top = 0f;
-            _tag.style.color = new Color32(242, 184, 75, 255);
+            _tag.style.color = (Color)new Color32(242, 184, 75, 255);
             _day.Root.Holding(_tag, Panel.Element);
             DrawTag();
             string[] arguments = Environment.GetCommandLineArgs();
