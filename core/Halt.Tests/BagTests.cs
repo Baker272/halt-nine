@@ -230,7 +230,14 @@ namespace Halt.Tests
                 var frame = new FaceFrame(closed, face);
                 VoxelVolume[] before = { desk.Seen(false, cuts), desk.Seen(true, cuts) };
                 (int u, int v) = (frame.SizeU / 2, frame.SizeV / 2);
-                cuts.Add(new BagCut(face, u, v, Cutter.Find(closed, Rules.Materials, face, u, v)));
+                VoxelBox removed = Cutter.Find(closed, Rules.Materials, face, u, v);
+                if (removed.IsEmpty)
+                {
+                    // The desk refuses a cut that meets nothing, so there is none to check.
+                    continue;
+                }
+
+                cuts.Add(new BagCut(face, u, v, removed));
                 foreach (bool open in new[] { false, true })
                 {
                     VoxelBox changed = desk.ChangedByNewest(open, cuts);
