@@ -28,11 +28,11 @@ The desk and the Board get fixed. We do not add content to cover them.
 
 **What it is.** When the train pulls in, the player is told how many passengers have something wrong in their papers, in their bag and in their story. "Papers 2, bags 1, stories 0." It is always right. Looking for something is detective work, looking just in case is homework.
 
-1. When the train arrives, and after every case has passed `Fairness`, count for Paper, Goods and Word the passengers with at least one tell of that suit. The tells come from the detectors, as the judge gets them, never from the generator's list (decision 24).
+1. When the train arrives, and after every case has passed `Fairness`, count for Paper, Goods and Word the passengers with at least one tell of that suit. The tells come from the detectors, as the judge gets them, never from the generator's list (decision 24). Only tells that today's tools can find count. In Phase 1 the player owns every tool, so this changes nothing yet, but later a count must never promise a hunt that cannot succeed.
 2. Somebody with tells in two suits counts once in each. There is no total of guilty people, and nothing says that two counts belong to one person.
 3. All counts can be seen from the arrival on, zeros included.
 4. "Left" is the same count over the people whose case is not closed. It changes only when a case closes, by a stamp or because the train leaves. The result card shows every tell of that person at the same moment, so it gives away nothing new. No tool, question or claim ever changes it, and no refusal mentions it.
-5. It is worked out, never stored: `DeskView.Tally`, in the fixed order of the suits. No new command, no new state, no change to saves. The arrival event carries it for the animation.
+5. It is worked out, never stored: `DeskView.Tally`, in the fixed order of the suits. No new command, no new state, no change to saves. The arrival event carries it for the animation. If the tells are kept in memory for speed, they belong to one run and one train and are worked out again on every load.
 6. The rulebook says under "Today": "The conductor's tally counts the passengers with something wrong in their papers, their bag or their story. It is always right."
 7. The generator, the fairness check, the costs and the stamps stay as they are.
 
@@ -50,6 +50,9 @@ The desk and the Board get fixed. We do not add content to cover them.
 - 10,000 cases still settle, and the tally equals the detectors on 2,000 trains, before and after a save.
 - A solver that skips papers, bag or story when that count is at zero: no wrong stamp at 11 Pressure, and how much it spends (today 5.9).
 - A bot that reads nothing and stamps by elimination: it has to earn less than half the flaps of the solver.
+- A bot that only calls people, reads nothing and claims two facts at random within a suit whose count is not zero: it has to earn less than half the flaps of the solver too. If it earns more, a wrong claim cancels a right one, and W1 builds that before the tally is merged. Until then a wrong claim stays free, because it mostly hits people who made an honest mistake.
+- Coin flaps for honest people count in all of these comparisons, with one line on how many more there are each day. Passing the rest unread once every count is zero is allowed.
+- The tally is the same after loading a save and after loading a backup.
 - `board-report` before and after: the first three Duties move by less than three points, or W2 says what to change.
 
 ## The first day's cast
