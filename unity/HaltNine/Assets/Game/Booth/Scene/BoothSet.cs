@@ -184,6 +184,7 @@ namespace HaltNine.Booth
             _needle.Finish();
             _lever.Finish();
             _surge.Finish();
+            Find.Finish();
             Pose(1f);
         }
 

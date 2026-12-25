@@ -317,14 +317,24 @@ namespace HaltNine.Booth
             card.pickingMode = PickingMode.Ignore;
             foreach (TallyRow row in tally.Rows)
             {
-                VisualElement kind = Make.Box("tally-row").When(row.Left == 0, "tally-done");
-                kind.pickingMode = PickingMode.Ignore;
-                Label left = Make.Text(row.Left.ToString(CultureInfo.InvariantCulture), "tally-left");
-                left.pickingMode = PickingMode.Ignore;
-                card.Add(kind.Holding(Make.Sign(Signs.Of(row.Suit), "tally-sign"), left));
+                card.Add(Mark(Signs.Of(row.Suit), row.Left));
+            }
+
+            if (tally.HasUncounted)
+            {
+                card.Add(Mark(Signs.Late, tally.IsUncountedLeft ? 1 : 0));
             }
 
             Stage.Add(card);
+        }
+
+        private static VisualElement Mark(Texture2D sign, int left)
+        {
+            VisualElement kind = Make.Box("tally-row").When(left == 0, "tally-done");
+            kind.pickingMode = PickingMode.Ignore;
+            Label number = Make.Text(left.ToString(CultureInfo.InvariantCulture), "tally-left");
+            number.pickingMode = PickingMode.Ignore;
+            return kind.Holding(Make.Sign(sign, "tally-sign"), number);
         }
 
         private void AddPressure(int pressure)
