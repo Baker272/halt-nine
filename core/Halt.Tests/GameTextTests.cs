@@ -141,6 +141,25 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void Every_seal_says_what_it_changes_today()
+        {
+            string[] lines = PlayedText.Content.Rules.Seals.Select(Text.Today).ToArray();
+            CheckSentences(lines);
+            Assert.Equal(lines.Length, lines.Distinct().Count());
+
+            SealEffect[] effects =
+            {
+                new ProofPerFlap(Suit.Body, 1), new ProofPerPinnedFlap(Suit.Body, 1), new PinnedValueAgain(1),
+                new WeightPerPattern(null, 1), new WeightPerPattern(PatternKind.ThroughLine, 1),
+                new WeightPerPattern(null, 1, Suit.Body), new WeightPerPattern(PatternKind.ThroughLine, 1, Suit.Body),
+                new WeightPerPatternInRow(1, 1), new WeightPerPatternInRow(1, 1, Suit.Body),
+                new TimesIfSuitsScore(3, 1), new TimesIfPinsScoreInRows(3, 1), new TimesOnPull(3, 1),
+            };
+            Assert.Equal(Enum.GetValues<SealAskKind>(), effects.Select(e => e.Ask.Kind));
+            CheckSentences(effects.Select(e => Text.Today(new SealDefinition("seal.x", "X", "X", 1, "common", new[] { e }, null, false))));
+        }
+
+        [Fact]
         public void Every_hiding_place_has_a_name()
         {
             foreach (ModelDefinition bag in PlayedText.Content.Rules.Bags)

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using Halt.Content;
 using Halt.Core;
+using Halt.Core.Desk;
 using Halt.Core.Flow;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -120,6 +121,7 @@ namespace HaltNine.Booth
             Remember(_case);
             Remember(_dock);
             DrawTop();
+            DrawTally();
             DrawPages(content);
             _bottom.Clear();
             _strip.Clear();
@@ -271,6 +273,29 @@ namespace HaltNine.Booth
                 _top.Add(Counter(words.Ui("duty.made"), Words.Number(now.Board.Total.Value)));
                 _top.Add(Counter(words.Game.NameOf(GameWord.Duty), Words.Number(now.Board.Duty)));
             }
+        }
+
+        /// <summary>The slate by the window in small, because the camera does not always see it.</summary>
+        private void DrawTally()
+        {
+            Stage.Clear();
+            if (_desk.Now.Phase != Phase.Train || _desk.Now.Desk.Tally is not { } tally)
+            {
+                return;
+            }
+
+            VisualElement card = Make.Box("tally");
+            card.pickingMode = PickingMode.Ignore;
+            foreach (TallyRow row in tally.Rows)
+            {
+                VisualElement kind = Make.Box("tally-row").When(row.Left == 0, "tally-done");
+                kind.pickingMode = PickingMode.Ignore;
+                Label left = Make.Text(row.Left.ToString(CultureInfo.InvariantCulture), "tally-left");
+                left.pickingMode = PickingMode.Ignore;
+                card.Add(kind.Holding(Make.Sign(Signs.Of(row.Suit), "tally-sign"), left));
+            }
+
+            Stage.Add(card);
         }
 
         private void AddPressure(int pressure)

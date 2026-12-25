@@ -91,7 +91,7 @@ namespace Halt.Cli
         {
             for (int i = 0; i < board.Offer.Count; i++)
             {
-                Console.WriteLine("  Seal " + i + ": " + board.Offer[i].Name + ". " + board.Offer[i].Text);
+                Console.WriteLine("  Seal " + i + ": " + board.Offer[i].Name + ". " + board.Offer[i].Text + " " + _text.Today(board.Offer[i]));
             }
         }
 

@@ -42,6 +42,9 @@ namespace HaltNine.Booth
         /// <summary>The middle of the window's lower edge.</summary>
         public static readonly Vector3 Window = new Vector3(-0.5f, 0.06f, WallFront + 0.005f);
         public static readonly Vector3 Clock = new Vector3(0.12f, 0.66f, 0.28f);
+
+        /// <summary>The lower left corner of the slate, on the free wall between the window and the lamp.</summary>
+        public static readonly Vector3 Slate = new Vector3(0f, 0.31f, WallFront - 0.02f);
         public static readonly Vector3 Rail = new Vector3(0.1f, 1.5f, 0.32f);
 
         /// <summary>The lower left corner of the Board's frame.</summary>

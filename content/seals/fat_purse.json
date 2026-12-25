@@ -1,11 +1,11 @@
 {
   "id": "seal.fat_purse",
   "name": "Fat Purse",
-  "text": "+10 Proof each time a pinned flap filed as Coin scores.",
+  "text": "+16 Proof each time a pinned flap filed as Coin scores.",
   "price": 4,
   "rarity": "common",
   "effects": [
-    { "kind": "proof_per_pinned_flap", "suit": "coin", "proof": 10 }
+    { "kind": "proof_per_pinned_flap", "suit": "coin", "proof": 16 }
   ],
   "unlock": null,
   "tested": true
