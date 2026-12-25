@@ -327,6 +327,16 @@ namespace HaltNine.Booth
 
         private void OnApplicationFocus(bool focused)
         {
+            // Whatever finger was down when the screen went away is not there any more. Without this the
+            // first tap after coming back is taken for the end of the old one.
+            foreach (InputDevice device in InputSystem.devices)
+            {
+                if (device is Touchscreen)
+                {
+                    InputSystem.ResetDevice(device);
+                }
+            }
+
             if (!focused)
             {
                 _touch?.Forget();

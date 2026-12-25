@@ -329,6 +329,18 @@ namespace HaltNine.Booth
             }
 
             VisualElement built = open.Build();
+            if (_desk.Words.Game.HintFor(_desk.Now) is { } hint)
+            {
+                // Only in a first run. It follows from what is on the desk, so nobody has to remember it.
+                VisualElement card = Make.Box("hint-card");
+                foreach (TextLine line in hint.Lines)
+                {
+                    card.Add(Make.Text(line.ToString(), "body"));
+                }
+
+                built = Make.Box().Holding(card, built);
+            }
+
             if (content.Claims != null && Options.HasBigText)
             {
                 built = Make.Box().Holding(content.Claims, built);

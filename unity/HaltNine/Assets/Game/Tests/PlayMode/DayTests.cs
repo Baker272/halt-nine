@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Content;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Desk;
@@ -336,6 +337,93 @@ public sealed class DayTests
         yield return new WaitForSecondsRealtime(0.4f);
         DeskPhase.Press(Day, Verdict.Pass);
         Assert.That(Day.Now.Desk.Passenger, Is.Null);
+    }
+
+    [UnityTest]
+    public IEnumerator AStampNobodyNeedsSaysWhy()
+    {
+        yield return AtTheDesk();
+        foreach (StampView stamp in Day.Now.Desk.Stamps)
+        {
+            Day.Change(view => view.LetGo());
+            DeskPhase.Press(Day, stamp.Verdict);
+            Assert.That(Day.View.Stamp, Is.EqualTo(stamp.IsInUse ? stamp.Verdict : (Verdict?)null), stamp.Verdict.ToString());
+            if (!stamp.IsInUse)
+            {
+                Label said = Day.GetComponent<UIDocument>().rootVisualElement.Q<Label>(className: "toast");
+                Assert.That(said.text, Is.EqualTo(Day.Words.Game.WhyNotInUse(stamp.Verdict)));
+            }
+        }
+
+        yield return _rehearsal.Frames("33-locked", ScreenLayout.Cover, ScreenLayout.Inner);
+    }
+
+    [UnityTest]
+    public IEnumerator TheFirstRunExplainsItself([Values(100, 200)] int textSize)
+    {
+        Options.TextSize = textSize;
+        var seen = new List<HintKind>();
+        var problems = new SortedSet<string>();
+        yield return _rehearsal.Open(21, isFirstRun: true);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        yield return Look();
+        while (Day.Now.Phase == Phase.Train)
+        {
+            if (Day.Now.Desk.Passenger != null)
+            {
+                Must(Day.Do(new Stamp(Verdict.Pass)));
+            }
+
+            Must(Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain ? Day.Do(new CallNextPassenger()) : Day.Do(new SendTrain()));
+        }
+
+        Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+        yield return Look();
+        if (Day.Now.Flaps.Evidence.Count > 0)
+        {
+            Day.Change(view => view.Evidence = 0);
+            BoardPhase.TapCell(Day, 7);
+            yield return Look();
+        }
+
+        Must(Day.Do(new PullLever()));
+        yield return Look();
+        BoardPhase.TapCell(Day, 0);
+        yield return Look();
+        while (Day.Now.Board.ReflipsLeft > 0)
+        {
+            Must(Day.Do(new Reflip()));
+        }
+
+        yield return Look();
+        Must(Day.Do(new ScoreBoard()));
+        yield return Look();
+        _rehearsal.EndFilm();
+        Assert.That(seen, Is.SupersetOf(new[] { HintKind.Pressure, HintKind.Pull, HintKind.Lock, HintKind.Reflip, HintKind.Score }));
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+
+        IEnumerator Look()
+        {
+            Day.FinishMotion();
+            Hint? hint = Day.Words.Game.HintFor(Day.Now);
+            if (hint != null)
+            {
+                seen.Add(hint.Kind);
+            }
+
+            foreach (ScreenLayout layout in (ScreenLayout[])System.Enum.GetValues(typeof(ScreenLayout)))
+            {
+                yield return _rehearsal.LayOut(layout);
+                VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+                Assert.That(root.Query(className: "hint-card").ToList().Count, Is.EqualTo(hint == null ? 0 : 1));
+                problems.UnionWith(LayoutAudit.Of(root).Select(problem => layout + ", " + (hint?.Kind.ToString() ?? "no hint") + ": " + problem));
+            }
+
+            Day.Pretend(null);
+            _rehearsal.EndFilm();
+            yield return _rehearsal.Frames("34-hint-" + textSize + "-" + (hint?.Kind.ToString() ?? "none"), ScreenLayout.Cover);
+        }
     }
 
     [UnityTest]
