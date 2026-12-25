@@ -76,7 +76,7 @@ def problems():
             if ((places > face_low) & (places < face_high)).all(1).any():
                 found.append(f"{size}: {thing.name} stands in front of the face")
         # Papers are flat, so only their nearest edge can disappear behind the stamps.
-        (from_x, from_z), (to_x, to_z) = layout.PAPERS["from"], layout.PAPERS["to"]
+        (from_x, from_z), to_x = layout.PAPERS["from"], layout.PAPERS["to"][0]
         nearest = _on(size, ((from_x, 0, from_z), (to_x, 0, from_z)))[0][1]
         for name in TAPPED[:5]:
             low, high = _on(size, boxes[name])

@@ -41,10 +41,12 @@ The box and the pitch go into `FrameOf`, now for each of the four layouts. `View
 
 | Screen | Low | High | Pitch | View |
 |---|---|---|---|---|
-| Closed Fold | (-0.6, 0, -0.64) | (0.65, 0.72, 0.33) | 28 | 40 |
-| Open Fold | (-0.61, 0, -0.64) | (0.66, 0.95, 0.33) | 33 | 48 |
+| Closed Fold | (-0.6, 0, -0.64) | (0.65, 0.72, 2) | 28 | 40 |
+| Open Fold | (-0.61, 0, -0.64) | (0.66, 0.95, 2) | 33 | 48 |
 | Half open | (-1, 0, -0.66) | (1.3, 0.82, 0.33) | 25 | 30 |
-| Mac | (-0.61, 0, -0.64) | (0.66, 0.72, 0.33) | 28 | 40 |
+| Mac | (-0.61, 0, -0.64) | (0.66, 0.72, 1.5) | 28 | 40 |
+
+Three of the boxes reach far behind the wall. That lifts the view off the front of the desk and keeps everything the same size. `Aim` measures the fog from the middle of the box, so measure it from the bag instead.
 
 **The camera should draw only into the hole.** Set `Camera.rect` to `OpenPart()`, the field of view to `View` and call `Fit` with the full rect and the aspect of the hole. Today the camera draws the whole screen with 28 degrees, so the hole sees only about 13 of them on the closed Fold and the booth looks flat. It also draws what the panels cover, so this should save work on the phone, which nobody has measured. The rays for touch then have to start from the hole. If `Camera.rect` is not possible, the boxes and pitches still work with 28 degrees, only flatter.
 
@@ -67,6 +69,7 @@ The holes were estimated from `Booth.uss` and a frame of the game: width to heig
 | Lamp (key) | (0, 0.95, -0.42) | (0.2, 0.08, 0) | Cone 58, core 8. It has to match, because its bounce is baked |
 | Bulb | (0.61, 0.2, 0.125) | | 0.11 of the lamp's strength |
 | Baked cold light | | | `#8FB4CC`, start from strength 1.2. The scale stands nearer to the window now and glares at 1.7 |
+| Shade of the lamp | | | Without the baked `lamp` layer, which leaks through its thin metal |
 | Board, cabinet and plate lights | | | Move them along with their things: Board (-0.08, -0.03, 0), cabinet (-0.08, 0, 0) |
 
 ## Haze outside

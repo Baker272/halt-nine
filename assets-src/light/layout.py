@@ -40,12 +40,13 @@ HOLES = {
 }
 
 # The resting shot: the box to show (low, high), how far the camera looks down, and how tall its view is, both
-# in degrees. The view is that of the hole alone.
+# in degrees. The view is that of the hole alone. The box may reach far behind the wall: that lifts the view off the
+# front of the desk and changes nothing about its size.
 SHOTS = {
-    "cover": ((-0.60, 0.0, -0.64), (0.65, 0.72, 0.33), 28, 40),
-    "inner": ((-0.61, 0.0, -0.64), (0.66, 0.95, 0.33), 33, 48),
+    "cover": ((-0.60, 0.0, -0.64), (0.65, 0.72, 2.0), 28, 40),
+    "inner": ((-0.61, 0.0, -0.64), (0.66, 0.95, 2.0), 33, 48),
     "half": ((-1.0, 0.0, -0.66), (1.3, 0.82, 0.33), 25, 30),
-    "mac": ((-0.61, 0.0, -0.64), (0.66, 0.72, 0.33), 28, 40),
+    "mac": ((-0.61, 0.0, -0.64), (0.66, 0.72, 1.5), 28, 40),
 }
 # The shots from close by. The first four fit every hole, the wide ones are for half open.
 CLOSE = {

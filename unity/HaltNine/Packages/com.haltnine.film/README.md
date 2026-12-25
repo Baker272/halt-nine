@@ -94,7 +94,7 @@ Light maps add almost nothing, cannot light moving things and would need a secon
 
 The game's lamp has to hang where `lamp` says, or the light and its bounce tell two stories. Start from cold colour `#8FB4CC` at strength 1.2. The booth is baked for the places in `docs/briefs/LAYOUT-booth.md`, so the two belong together.
 
-Laid over a path traced picture of the same booth, with a bag, the scale and the stamps in it, the baked part is 0.32 off for `lamp` and 0.21 off for `still`. One flat colour is 0.99 and 0.63 off.
+Laid over a path traced picture of the same booth, the baked part is 0.23 off for `lamp` and 0.25 off for `still`, where one flat colour is 0.99 and 0.65 off. Two things are not in these numbers. A bag under the lamp throws its own colour on the desk in front of it, and the bake cannot know which bag that is (0.37 off for `lamp` with the oxblood suitcase). And the lamp's shade is thinner than the space between two points, so light leaks to its outside: draw the shade without the `lamp` layer.
 
 The models and places are in `assets-src/light/room.py`, which follows `BoothSet.cs`. After a change there, or in a model, or in the lamp:
 
