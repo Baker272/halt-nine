@@ -43,7 +43,7 @@ Today `Smuggling` knows four ways: packed so that weight and lean fit, in plain 
 | Two loads that balance: the same forbidden thing in two hiding places | Shows | Passes | Two shadows | A level bag is no proof of an honest one |
 | Lead lining: a thin box of lead around the thing, in the hiding place | Shows, much too heavy | As it falls | One solid block, no shape inside | The plate says where, only the cut says what |
 
-- The lead is real voxels of a new, very dense material (pillar 4). You may add that one material. The plate adds up density, so look whether the shape inside really drowns in it. If it does not, make the box thicker and leave the plate as it is. Lead never lies in an honest bag, and the rulebook says so in one line.
+- The lead is real voxels of a new, very dense material (pillar 4). You may add that one material. The plate adds up density, so look whether the shape inside really drowns in it. If it does not, make the box thicker and leave the plate as it is. The lining is voxels of the hiding place and not a packed thing, or `RefuseOverlap` throws. Lead is soft: at the hardness of steel the solver's two cuts are not enough. It uses the metal sounds. Lead never lies in an honest bag, and the rulebook says so in one line.
 - Both use the tells that exist. A new `TellKind` or tool is not part of this.
 - All five bags have two hiding places or more. When nothing fits or nothing balances, another way is picked, as `Smuggling` does today.
 - Not now: rags, because only Shake would notice them, and goods inside goods, because voxels have to know their owner first (decision 59). W3 builds that beside you.

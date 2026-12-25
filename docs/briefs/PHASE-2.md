@@ -25,9 +25,9 @@ These start on the day the Lead writes that Phase 1 is polished. They share no f
 | D. Models: shutter, Kiosk trolley, felt tray, coin, two timetables, three presses, in this order | W6 | Sonnet 5.6, Medium | Cloud | `SCENES-phase2.md` |
 | E. Sounds: coins, press, trolley, seal on felt, shutter | W8 | Sonnet 5.6, Medium | Cloud | `SCENES-phase2.md` |
 
-A is what everybody else waits for. It is one small pull request and goes first in review. B raises the rules version, and so does A. Whoever is merged second takes the next number.
+A is what everybody else waits for. It is one small pull request and goes first in review. A, B and C all raise the rules version, C because a few finds come from cloth inside a box today and will take a closer look. Whoever is merged later takes the next number.
 
-**C in short.** `Cutter` and the voxel volume say for each voxel which packed thing it came from, also after a cut and after a save. A thing counts as found when its own voxels show, not when anything in its box does. No new way of hiding comes with it. W1 uses it later for goods inside goods. It stays in `core/src/Halt.Core/Voxels` with its tests. The one place in `Desk/Bags` that asks what is found changes in a second pull request after B is merged. The Reviewer reads both, because this decides what counts as found.
+**C in short.** `Cutter` and the voxel volume say for each voxel which packed thing it came from, also after a cut and after a save. It is worked out from the record of the bag and its cuts and never stored, so the save format stays as it is. A thing counts as found when its own voxels show, not when anything in its box does. No new way of hiding comes with it. W1 uses it later for goods inside goods. It stays in `core/src/Halt.Core/Voxels` with its tests. The one place in `Desk/Bags` that asks what is found changes in a second pull request after B is merged. That one says how many solver cases changed, and has a test that every kind of goods can show 8 of its own voxels through one hole. The Reviewer reads both, because this decides what counts as found.
 
 **The second round** starts when A is merged:
 
@@ -36,7 +36,7 @@ A is what everybody else waits for. It is one small pull request and goes first 
 | 24 seals (step 2), then Auditors on the Board (step 3) | W2 | A, then W1's Auditors |
 | Auditors (step 1), then money at the desk (step 2) | W1 | A and B |
 | The booth at Dusk: shutter, trolley, coins, the rack | W4, Mac | A, and D as far as the trolley |
-| Kiosk keeper, Dusk and end of the run in words | W9 | A, and the owner's word on the voice |
+| Kiosk keeper, Dusk and end of the run in words | W9 | A. The owner approved the voice (decision 129) |
 | Seals as stamps, Auditors as rigs, the poster | W6 | D, and the names from W2 and W1 |
 
 ## What is in and what is out
