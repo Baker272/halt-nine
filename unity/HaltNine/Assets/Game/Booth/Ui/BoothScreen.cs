@@ -255,14 +255,29 @@ namespace HaltNine.Booth
                 Make.Text(words.Ui("day", ("day", now.Day)), "top-day"), Make.Text(words.Ui("options"), "counter-label")));
             if (now.Phase == Phase.Train)
             {
-                _top.Add(Counter(words.Game.NameOf(GameWord.Pressure), now.Desk.Pressure.ToString(CultureInfo.InvariantCulture)));
+                AddPressure(now.Desk.Pressure);
                 _top.Add(Counter(words.Ui("train"), words.Ui("part", ("number", now.Desk.PassengersCalled), ("all", now.Desk.PassengersOnTrain))));
             }
             else
             {
+                if (now.Phase == Phase.Board && now.Board.ReflipPrice > 0)
+                {
+                    AddPressure(now.Board.Pressure);
+                }
+
                 _top.Add(Counter(words.Ui("duty.made"), Words.Number(now.Board.Total.Value)));
                 _top.Add(Counter(words.Game.NameOf(GameWord.Duty), Words.Number(now.Board.Duty)));
             }
+        }
+
+        private void AddPressure(int pressure)
+        {
+            if (SteamBar.Of(pressure, _desk.Now.Board.ReflipPrice) is { } bar)
+            {
+                _top.Add(bar);
+            }
+
+            _top.Add(Counter(_desk.Words.Game.NameOf(GameWord.Pressure), pressure.ToString(CultureInfo.InvariantCulture)));
         }
 
         private static VisualElement Counter(string label, string value) =>
