@@ -46,4 +46,4 @@ The table in `docs/PHYSICS.md` 6.3 is the answer to cases that feel alike, and t
 - At most one new rule a day, and never on a morning when somebody has something to say.
 - The bulletin says what changed since yesterday. A rule keeps its number for the whole run, even when it is off for a day.
 
-**Acceptance.** 10,000 cases on normal days and 10,000 under the Smiler, all settled, in under 90 seconds. Nothing in the Observation tells a guilty person from an honest one before the tool that finds it: the Reviewer repeats probe F. A run resumes in the middle of every step.
+**Acceptance.** 10,000 cases on normal days and 10,000 under the Smiler, all settled, in under 90 seconds. Apart from what the conductor's tally allows by elimination (decision 103), nothing in the Observation tells one passenger from another before the tool that finds it: the Reviewer repeats probe F with the tally taken as given. A run resumes in the middle of every step.
