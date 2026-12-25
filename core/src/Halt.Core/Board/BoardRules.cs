@@ -25,14 +25,21 @@ namespace Halt.Core.Board
         private readonly int[] _dutyByCircuit;
         private readonly int[] _dutyByDayOfCircuit;
         private readonly PatternValue[] _patterns;
+        private readonly int[] _firstRunReflips;
 
+        /// <param name="reflipPrice">In Pressure. 0 means that no re-flip can be bought.</param>
+        /// <param name="mostExhibitPins">0 means that finds earn no pins.</param>
+        /// <param name="firstRunReflips">Free re-flips on top for each pull, for the first days of a first run.</param>
         /// <param name="dutyByCircuit">The Duty of a Local train.</param>
         /// <param name="dutyByDayOfCircuit">In thousandths of the Local Duty, for each day of a circuit.</param>
         /// <param name="patterns">One per <see cref="PatternKind"/>, in the order of their numbers.</param>
         public BoardRules(
             int pullsPerTrain,
             int reflipsPerPull,
+            int reflipPrice,
+            IReadOnlyList<int> firstRunReflips,
             int pinsPerPull,
+            int mostExhibitPins,
             int trueSuitBonus,
             int sealsOffered,
             int rackSlots,
@@ -40,14 +47,22 @@ namespace Halt.Core.Board
             IReadOnlyList<int> dutyByDayOfCircuit,
             IReadOnlyList<PatternValue> patterns)
         {
-            if (pullsPerTrain < 1 || reflipsPerPull < 0 || pinsPerPull < 0 || trueSuitBonus < 0 || sealsOffered < 0 || rackSlots < 0)
+            if (pullsPerTrain < 1 || reflipsPerPull < 0 || reflipPrice < 0 || pinsPerPull < 0 || mostExhibitPins < 0 || trueSuitBonus < 0 || sealsOffered < 0 || rackSlots < 0)
             {
                 throw new ArgumentException("The Board has impossible numbers.");
             }
 
             PullsPerTrain = pullsPerTrain;
             ReflipsPerPull = reflipsPerPull;
+            ReflipPrice = reflipPrice;
             PinsPerPull = pinsPerPull;
+            MostExhibitPins = mostExhibitPins;
+            _firstRunReflips = new int[firstRunReflips.Count];
+            for (int i = 0; i < _firstRunReflips.Length; i++)
+            {
+                _firstRunReflips[i] = firstRunReflips[i] >= 0 ? firstRunReflips[i] : throw new ArgumentOutOfRangeException(nameof(firstRunReflips));
+            }
+
             TrueSuitBonus = trueSuitBonus;
             SealsOffered = sealsOffered;
             RackSlots = rackSlots;
@@ -67,9 +82,16 @@ namespace Halt.Core.Board
 
         public int PullsPerTrain { get; }
 
+        /// <summary>The free ones.</summary>
         public int ReflipsPerPull { get; }
 
+        /// <summary>The Pressure for a re-flip once the free ones of a pull are used. 0 when none can be bought.</summary>
+        public int ReflipPrice { get; }
+
         public int PinsPerPull { get; }
+
+        /// <summary>How many pins a pull can get on top from <see cref="Exhibit"/>s.</summary>
+        public int MostExhibitPins { get; }
 
         /// <summary>Added to the value of Evidence that is filed under its true suit.</summary>
         public int TrueSuitBonus { get; }
@@ -81,6 +103,10 @@ namespace Halt.Core.Board
         public int RackSlots { get; }
 
         public PatternValue ValueOf(PatternKind kind) => _patterns[(int)kind - 1];
+
+        /// <summary>Free re-flips for each pull before anything changes them.</summary>
+        public int FreeReflipsOn(int day, bool isFirstRun) =>
+            ReflipsPerPull + (isFirstRun && day <= _firstRunReflips.Length ? _firstRunReflips[day - 1] : 0);
 
         /// <summary>The Duty before anything changes it.</summary>
         public int DutyOnDay(int day)

@@ -43,7 +43,11 @@ namespace Halt.Core.Board
             Total = board.Total;
             PullsAllowed = BoardArea.PullsAllowed(state, rules);
             PinsAllowed = BoardArea.PinsAllowed(state, rules);
-            ReflipsLeft = Stage == BoardStage.Flipping ? Math.Max(0, BoardArea.ReflipsAllowed(state, rules) - board.ReflipsUsed) : 0;
+            ExhibitsLeft = BoardArea.ExhibitsLeft(state, rules);
+            Pressure = state.Desk.Pressure;
+            ReflipPrice = rules.Board.ReflipPrice;
+            FreeReflipsLeft = Stage == BoardStage.Closed ? 0 : BoardArea.FreeReflipsLeft(state, rules);
+            ReflipsLeft = Stage == BoardStage.Flipping ? FreeReflipsLeft + BoardArea.ReflipsToBuy(state, rules) : 0;
             Results = board.Results.ToArray();
 
             CellFlap[] shown = board.Show(state.Flaps, rules.Board);
@@ -75,10 +79,26 @@ namespace Halt.Core.Board
 
         public int PullsAllowed { get; }
 
-        /// <summary>The Evidence that can be pinned in one pull.</summary>
+        /// <summary>The Evidence that can be pinned in this pull, with the pins that Exhibits add.</summary>
         public int PinsAllowed { get; }
 
-        /// <summary>0 outside a pull.</summary>
+        /// <summary>
+        /// The Exhibits of today that are still free: each lets this or a later pull have one more pin.
+        /// Goes down as soon as a pin needs one, and up again when that pin is taken off before the pull.
+        /// At the desk it shows what today's cases have earned so far.
+        /// </summary>
+        public int ExhibitsLeft { get; }
+
+        /// <summary>What the desk has left. At the Board it pays for re-flips. Gone at the end of the day.</summary>
+        public int Pressure { get; }
+
+        /// <summary>The Pressure for a re-flip once the free ones are used. 0 when none can be bought.</summary>
+        public int ReflipPrice { get; }
+
+        /// <summary>The re-flips of this pull that cost nothing, or of the next pull while none is running. They are used before any is paid for.</summary>
+        public int FreeReflipsLeft { get; }
+
+        /// <summary>All that are possible in this pull, free or paid for. 0 outside a pull.</summary>
         public int ReflipsLeft { get; }
 
         /// <summary>All 15, row by row from the top left.</summary>

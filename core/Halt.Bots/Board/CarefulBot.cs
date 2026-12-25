@@ -19,6 +19,9 @@ namespace Halt.Bots.Board
         private const int LongTries = 48;
         private const int Finalists = 8;
 
+        /// <summary>The re-flips it counts on when it compares pins. More would only take longer.</summary>
+        private const int ReflipsAhead = 2;
+
         private static readonly int[][] Rows = Enumerable.Range(0, 3).Select(r => Enumerable.Range(r * 5, 5).ToArray()).ToArray();
 
         private static readonly int[][] Shapes = Rows
@@ -28,11 +31,11 @@ namespace Halt.Bots.Board
             .Concat(Enumerable.Range(1, 3).Select(c => new[] { c, c + 4, c + 5, c + 6, c + 10 }))
             .ToArray();
 
-        /// <summary>Where up to three pins of one suit can go. Mirrored places are left out.</summary>
+        /// <summary>Where up to five pins of one suit can go, the first three in a pattern. Mirrored places are left out.</summary>
         private static readonly int[][] PinPlaces =
         {
-            new[] { 7, 6, 8 }, new[] { 6, 5, 7 }, new[] { 2, 1, 3 }, new[] { 7, 2, 12 }, new[] { 5, 0, 10 },
-            new[] { 7, 1, 13 }, new[] { 6, 0, 12 }, new[] { 8, 2, 14 },
+            new[] { 7, 6, 8, 5, 9 }, new[] { 6, 5, 7, 8, 9 }, new[] { 2, 1, 3, 0, 4 }, new[] { 7, 2, 12, 6, 8 }, new[] { 5, 0, 10, 6, 7 },
+            new[] { 7, 1, 13, 6, 8 }, new[] { 6, 0, 12, 7, 8 }, new[] { 8, 2, 14, 7, 6 },
         };
 
         private readonly BoardRules _rules;
@@ -113,7 +116,8 @@ namespace Halt.Bots.Board
             long missing = Missing(board);
             CellFlap[] shown = world.Deal(pinned, world.Pool, Luck);
             ScoreSheet sheet = world.Score(shown);
-            for (int i = 0; i < _rules.ReflipsPerPull && sheet.Total.Value < missing; i++)
+            int reflips = Math.Min(ReflipsAhead, board.FreeReflipsLeft + (board.ReflipPrice == 0 ? 0 : board.Pressure / board.ReflipPrice));
+            for (int i = 0; i < reflips && sheet.Total.Value < missing; i++)
             {
                 (CellFlap[] kept, List<Flap> deck) = world.Keep(shown, ScoringCells(sheet));
                 shown = world.Deal(kept, deck, Luck);

@@ -41,12 +41,14 @@ namespace Halt.Core.Board
     /// <summary>Some cells turned over, by the lever or by a re-flip.</summary>
     public sealed class FlapsFlipped : GameEvent
     {
-        public FlapsFlipped(int pull, int reflip, IReadOnlyList<int> cells, IReadOnlyList<Flap?> flaps)
+        public FlapsFlipped(int pull, int reflip, IReadOnlyList<int> cells, IReadOnlyList<Flap?> flaps, int cost, int pressureLeft)
         {
             Pull = pull;
             Reflip = reflip;
             Cells = cells;
             Flaps = flaps;
+            Cost = cost;
+            PressureLeft = pressureLeft;
         }
 
         /// <summary>1 for the first pull of the day.</summary>
@@ -60,6 +62,11 @@ namespace Halt.Core.Board
 
         /// <summary>What each of those cells shows now. Null when the pool had no flap left for it.</summary>
         public IReadOnlyList<Flap?> Flaps { get; }
+
+        /// <summary>The Pressure this re-flip used. 0 for the lever and for a free one.</summary>
+        public int Cost { get; }
+
+        public int PressureLeft { get; }
     }
 
     public sealed class LockChanged : GameEvent

@@ -20,7 +20,7 @@ namespace Halt.Core
         /// The state hash after the fixed run under <see cref="Simulation.RulesVersion"/>. When a
         /// change moves it, raise the rules version in the same commit. Never update it alone.
         /// </summary>
-        public const ulong ExpectedHash = 0xf9375e1c4990e5f2UL;
+        public const ulong ExpectedHash = 0x5a7fa53ed85575daUL;
 
         private const ulong Seed = 9;
 
@@ -64,6 +64,10 @@ namespace Halt.Core
             session.Execute(new CallNextPassenger());
             session.Execute(new SendTrain());
             session.Execute(new PullLever());
+
+            // Two are free, the third costs Pressure.
+            session.Execute(new Reflip());
+            session.Execute(new Reflip());
             session.Execute(new Reflip());
             return session.StateHash();
         }

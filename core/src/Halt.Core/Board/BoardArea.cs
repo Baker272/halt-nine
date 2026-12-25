@@ -27,11 +27,36 @@ namespace Halt.Core.Board
         public static int PullsAllowed(RunState state, GameRules rules) =>
             (int)Queries.Resolve(new Query(QueryKind.PullsPerTrain), rules.Board.PullsPerTrain, state, rules).Value;
 
-        public static int ReflipsAllowed(RunState state, GameRules rules) =>
-            (int)Queries.Resolve(new Query(QueryKind.ReflipsPerPull), rules.Board.ReflipsPerPull, state, rules).Value;
+        /// <summary>The free ones of each pull, with those from seals.</summary>
+        public static int FreeReflips(RunState state, GameRules rules) =>
+            (int)Queries.Resolve(new Query(QueryKind.ReflipsPerPull), rules.Board.FreeReflipsOn(state.Flow.Day, state.Options.IsFirstRun), state, rules).Value;
 
-        public static int PinsAllowed(RunState state, GameRules rules) =>
-            (int)Queries.Resolve(new Query(QueryKind.PinsPerPull), rules.Board.PinsPerPull, state, rules).Value;
+        /// <summary>The next re-flips of this pull that cost nothing. They are always used first.</summary>
+        public static int FreeReflipsLeft(RunState state, GameRules rules) =>
+            Math.Max(0, FreeReflips(state, rules) - state.Board.ReflipsUsed);
+
+        /// <summary>How many re-flips the Pressure that the desk left over still pays for.</summary>
+        public static int ReflipsToBuy(RunState state, GameRules rules) =>
+            rules.Board.ReflipPrice == 0 ? 0 : state.Desk.Pressure / rules.Board.ReflipPrice;
+
+        /// <summary>The pins of this pull, with those that Exhibits add.</summary>
+        public static int PinsAllowed(RunState state, GameRules rules)
+        {
+            int always = PinsWithoutExhibits(state, rules);
+            return always + Math.Min(rules.Board.MostExhibitPins, Exhibit.LeftAfter(state.Desk.Results, state.Board.Results, always));
+        }
+
+        /// <summary>The Exhibits that neither a scored pull nor the pins on the Board use.</summary>
+        public static int ExhibitsLeft(RunState state, GameRules rules)
+        {
+            if (rules.Board.MostExhibitPins == 0)
+            {
+                return 0;
+            }
+
+            int always = PinsWithoutExhibits(state, rules);
+            return Exhibit.LeftAfter(state.Desk.Results, state.Board.Results, always) - Math.Max(0, state.Board.PinsUsed - always);
+        }
 
         public static bool CanFileUnder(Suit suit) => suit >= Suit.Paper && suit <= Suit.Coin;
 
@@ -110,7 +135,7 @@ namespace Halt.Core.Board
                 case SetLock setLock:
                     return CheckLock(state, rules, setLock);
                 case Reflip _:
-                    return !HasReflip(state, rules) ? Rejection.NoReflipsLeft
+                    return !HasReflip(state, rules) ? WhyNoReflip(rules)
                         : !Array.Exists(board.Cells, cell => !cell.StaysPut && !cell.IsEmpty) ? Rejection.NothingToFlip : Rejection.None;
                 case FileIntoPool file:
                     return IsEvidence(state, file.EvidenceIndex) ? Rejection.None : Rejection.NoSuchEvidence;
@@ -142,8 +167,10 @@ namespace Halt.Core.Board
                     events.Add(new LockChanged(setLock.Cell, setLock.Locked));
                     break;
                 case Reflip _:
+                    int price = FreeReflipsLeft(state, rules) > 0 ? 0 : rules.Board.ReflipPrice;
+                    state.Desk.Pressure -= price;
                     board.ReflipsUsed++;
-                    Flip(state, rules, events);
+                    Flip(state, rules, events, price);
                     break;
                 case ScoreBoard _:
                     ScorePull(state, rules, events);
@@ -327,13 +354,19 @@ namespace Halt.Core.Board
                 return Rejection.NothingChanges;
             }
 
-            return HasReflip(state, rules) ? Rejection.None : Rejection.NoReflipsLeft;
+            return HasReflip(state, rules) ? Rejection.None : WhyNoReflip(rules);
         }
 
         private static bool IsEvidence(RunState state, int index) => index >= 0 && index < state.Flaps.Evidence.Count;
 
         private static bool HasReflip(RunState state, GameRules rules) =>
-            state.Board.ReflipsUsed < ReflipsAllowed(state, rules);
+            FreeReflipsLeft(state, rules) > 0 || ReflipsToBuy(state, rules) > 0;
+
+        private static Rejection WhyNoReflip(GameRules rules) =>
+            rules.Board.ReflipPrice == 0 ? Rejection.NoReflipsLeft : Rejection.NotEnoughPressure;
+
+        private static int PinsWithoutExhibits(RunState state, GameRules rules) =>
+            (int)Queries.Resolve(new Query(QueryKind.PinsPerPull), rules.Board.PinsPerPull, state, rules).Value;
 
         private static List<int> FlippingCells(BoardState board)
         {
@@ -353,7 +386,7 @@ namespace Halt.Core.Board
         /// Puts the flipping flaps back, shuffles everything that is not held by a lock and deals
         /// again. When the pool runs short, the last cells stay empty until the next flip.
         /// </summary>
-        private static void Flip(RunState state, GameRules rules, List<GameEvent> events)
+        private static void Flip(RunState state, GameRules rules, List<GameEvent> events, int price = 0)
         {
             BoardState board = state.Board;
             List<int> cells = FlippingCells(board);
@@ -394,7 +427,7 @@ namespace Halt.Core.Board
                 shown[i] = dealt.Show(state.Flaps, rules.Board).Flap;
             }
 
-            events.Add(new FlapsFlipped(pull, board.ReflipsUsed, cells.AsReadOnly(), shown));
+            events.Add(new FlapsFlipped(pull, board.ReflipsUsed, cells.AsReadOnly(), shown, price, state.Desk.Pressure));
         }
 
         private static void ScorePull(RunState state, GameRules rules, List<GameEvent> events)

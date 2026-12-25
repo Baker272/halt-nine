@@ -32,6 +32,7 @@
   "case.earned.flap.cancelled": "You earn a {suit} flap worth {number}. The right claim alone would have paid two flaps.",
   "case.earned.soot": "A Soot flap goes into your pool.",
   "case.earned.soot.cancelled": "A wrong claim cancelled the right one. A Soot flap goes into your pool.",
+  "case.exhibit": "That is an Exhibit: one more pin at the Board today.",
   "case.found": "Found",
   "case.not_claimed": "Not claimed",
 

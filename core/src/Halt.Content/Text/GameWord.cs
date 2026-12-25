@@ -20,5 +20,6 @@ namespace Halt.Content
         Evidence,
         Seal,
         Rack,
+        Exhibit,
     }
 }

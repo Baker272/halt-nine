@@ -73,20 +73,22 @@
   "word.evidence": "Evidence",
   "word.seal": "Seal",
   "word.rack": "Rack",
+  "word.exhibit": "Exhibit",
 
-  "about.word.pressure": "The steam the train has left, which every action uses up and reading never does.",
+  "about.word.pressure": "The steam the train has left, which tools and questions use up and re-flips are paid with.",
   "about.word.citation": "What you say is wrong, written down before the stamp to earn Evidence in its suit.",
   "about.word.duty": "The score that today's pulls have to reach together.",
   "about.word.proof": "What patterns and their flaps are worth before the Weight multiplies it.",
   "about.word.weight": "What the Proof is multiplied by, and every pattern adds some.",
   "about.word.score": "Proof times Weight, and then whatever your seals make of it.",
   "about.word.pull": "The lever fills every cell that has no Evidence pinned to it.",
-  "about.word.reflip": "Turns over every flap that is not locked or pinned.",
+  "about.word.reflip": "Turns over every flap that is not locked or pinned, for {price} Pressure unless it is free.",
   "about.word.pin": "Puts a flap of Evidence on the Board, where it stays for the whole pull.",
   "about.word.lock": "Keeps a flap where it is when the others turn over.",
   "about.word.file": "You choose the suit of pinned Evidence, and its true suit adds {bonus} to its value.",
   "about.word.pool": "All the flaps that the lever can bring up.",
   "about.word.evidence": "Flaps you earned at the desk, each good for one pin.",
   "about.word.seal": "Bends the rules of the Board in your favour for as long as you own it.",
-  "about.word.rack": "Where your seals hang, and they multiply from left to right."
+  "about.word.rack": "Where your seals hang, and they multiply from left to right.",
+  "about.word.exhibit": "Forbidden goods you found, claimed and stamped right, each good for one more pin that day."
 }
