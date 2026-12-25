@@ -140,6 +140,8 @@ namespace Halt.Tests
             Assert.Contains(" " + board.ReflipPrice + " Pressure", Lines(run).Last());
             run.Execute(new SendTrain());
             run.Execute(new PullLever());
+            board = run.Observe().Board;
+            Assert.Equal(board.FreeReflipsLeft == 0, Lines(run).Contains("A re-flip costs " + board.ReflipPrice + " Pressure, and you have " + board.Pressure + " left."));
             run.Execute(new SetLock(1, true));
             while (run.Observe().Board.ReflipsLeft > 0)
             {

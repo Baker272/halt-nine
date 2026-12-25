@@ -15,8 +15,8 @@
   "hint.reflip.many": "Re-flip the rest or score as it is. {number} free re-flips are left for this pull.",
   "hint.reflip.then_paid": "After the free ones, a re-flip costs {price} Pressure of what the desk left over.",
   "hint.reflip.paid": "Re-flip the rest for {price} Pressure or score as it is. You have {pressure} Pressure left.",
+  "hint.reflip.price": "A re-flip costs {price} Pressure, and you have {pressure} left.",
   "hint.reflip.keep": "What you keep can pay for a re-flip in a later pull today.",
-  "hint.score.no_pressure": "A re-flip costs {price} Pressure, and you have {pressure} left.",
   "hint.score": "Score to end this pull. All pulls of a day count together, and they stop when the Duty is met.",
 
   "hint.missed_duty": "A missed Duty costs you nothing yet. The run goes on, and tomorrow has a Duty of its own.",

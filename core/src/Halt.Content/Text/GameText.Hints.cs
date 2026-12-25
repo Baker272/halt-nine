@@ -67,7 +67,7 @@ namespace Halt.Content
             if (board.ReflipsLeft == 0)
             {
                 return board.ReflipPrice > 0
-                    ? Say(HintKind.Score, _table.Line("hint.score.no_pressure", Price(now), PressureLeft(now)), _table.Line("hint.score"))
+                    ? Say(HintKind.Score, _table.Line("hint.reflip.price", Price(now), PressureLeft(now)), _table.Line("hint.score"))
                     : Say(HintKind.Score, _table.Line("hint.score"));
             }
 
@@ -84,7 +84,14 @@ namespace Halt.Content
                     new Slot("pattern", NameOf(pattern.Pattern!.Value)),
                     new Slot("proof", pattern.Proof),
                     new Slot("weight", pattern.Weight));
-            return new Hint(HintKind.Lock, new[] { first, _table.Line("hint.lock.how") }, pattern?.Cells ?? Array.Empty<int>());
+            var lines = new List<TextLine> { first, _table.Line("hint.lock.how") };
+            if (board.FreeReflipsLeft == 0)
+            {
+                // Somebody who locks nothing pays as well.
+                lines.Add(_table.Line("hint.reflip.price", Price(now), PressureLeft(now)));
+            }
+
+            return new Hint(HintKind.Lock, lines, pattern?.Cells ?? Array.Empty<int>());
         }
 
         private IEnumerable<TextLine> AboutReflips(Observation now)
