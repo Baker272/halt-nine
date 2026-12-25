@@ -11,6 +11,9 @@ namespace Halt.Content
         /// <summary>How many versions of each line a manner has.</summary>
         public const int Versions = 4;
 
+        /// <summary>How many lines a manner has about each day theme.</summary>
+        public const int ThemeVersions = 2;
+
         private static readonly string[] Manners =
         {
             "tired", "chatty", "formal", "cheerful", "clipped", "dreamy", "nervous", "grumpy",
@@ -28,6 +31,9 @@ namespace Halt.Content
 
         /// <summary>As keys spell it.</summary>
         public string Manner { get; }
+
+        /// <summary>From 1. Two people with the same manner on one train come from rounds that follow each other, so they never say the same.</summary>
+        public int ThemeVersion => (_round % ThemeVersions) + 1;
 
         /// <summary>
         /// In every round of eight people each manner comes up once. An odd factor puts them in another

@@ -66,6 +66,10 @@
   "paper.medical_slip": "medical slip",
 
   "space.false_bottom": "false bottom",
+  "space.crown_pad": "crown padding",
+  "space.double_lid": "double lid",
+  "space.hollow_handle": "hollow handle",
+  "space.base_padding": "base padding",
   "space.back_wall": "back wall",
   "space.front_pocket": "front pocket",
   "space.lining_floor": "floor lining",

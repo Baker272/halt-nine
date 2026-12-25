@@ -30,6 +30,8 @@ namespace Halt.Tests
                 [20] = 0xf9375e1c4990e5f2UL,
                 [21] = 0x5a7fa53ed85575daUL,
                 [22] = 0x4dee09cd3b669345UL,
+                [23] = 0x4dee09cd3b669345UL,
+                [24] = 0x837702b786f55b12UL,
             };
             Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
         }
@@ -40,7 +42,7 @@ namespace Halt.Tests
             // A world without purposes stands in for a bug that throws after the phase has changed.
             GameRules good = TestRules.Default();
             WorldDefinition world = good.World;
-            var empty = new WorldDefinition(world.Regions, world.Places, new Purpose[0], world.People, world.Goods);
+            var empty = new WorldDefinition(world.Regions, world.Places, new Purpose[0], world.People, world.Goods, world.Themes);
             var broken = new GameRules(good.Desk, empty, good.Board, good.Materials, good.Models, good.Seals, good.ContentHash);
             Simulation run = Simulation.StartRun(1, broken);
             Assert.Throws<ArgumentOutOfRangeException>(() => run.Execute(new OpenPlatform()));

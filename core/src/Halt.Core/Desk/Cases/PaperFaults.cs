@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Halt.Core.Desk.Facts;
@@ -150,7 +151,7 @@ namespace Halt.Core.Desk.Cases
                 Place? to = stops.Find(s => s.Term.Id == sheet[FactField.Destination].Text);
                 if (to != null && random.Range(0, 2) == 0)
                 {
-                    sheet[FactField.Destination] = FactValue.Of(FactKind.Place, PickOther(stops, to, random).Term.Id);
+                    sheet[FactField.Destination] = FactValue.Of(FactKind.Place, PickOther(stops, to, draft.Theme.Destinations, stop => stop.Term.Id, random).Term.Id);
                 }
                 else
                 {
@@ -189,6 +190,15 @@ namespace Halt.Core.Desk.Cases
             return random.Pick(others);
         }
 
+        /// <summary>Any entry but this one, as likely as the day makes it.</summary>
+        public static T PickOther<T>(IReadOnlyList<T> list, T not, Odds odds, Func<T, string> idOf, RandomStream random)
+            where T : class
+        {
+            var others = new List<T>(list);
+            others.Remove(not);
+            return odds.Pick(others, idOf, random);
+        }
+
         private static Region RegionOf(CaseDraft draft, WorldDefinition world)
         {
             foreach (Region region in world.Regions)
@@ -206,7 +216,7 @@ namespace Halt.Core.Desk.Cases
         {
             foreach (FamilyName family in people.FamilyNames)
             {
-                if (name.Text.EndsWith(" " + family.Name, System.StringComparison.Ordinal))
+                if (name.Text.EndsWith(" " + family.Name, StringComparison.Ordinal))
                 {
                     return FactValue.Of(FactKind.Name, name.Text.Substring(0, name.Text.Length - family.Name.Length) + family.Slip);
                 }

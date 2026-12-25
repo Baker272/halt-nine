@@ -36,7 +36,7 @@ namespace HaltNine.Booth
         // People stand on a step nobody sees, or only their hats would show over the sill.
         private const float FigureGround = -1.6f;
         private const float CoachLength = 9.1f;
-        private const float CoachGlow = 1.1f;
+        private const float CoachGlow = 1.8f;
         private static readonly int GlowStrength = Shader.PropertyToID("_GlowStrength");
 
         private static readonly (string Rig, Vector3 Place, float Turn)[] Figures =

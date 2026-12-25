@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using Halt.Content;
 using Halt.Core;
+using Halt.Core.Desk;
 using Halt.Core.Flow;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -37,6 +38,7 @@ namespace HaltNine.Booth
         private readonly Dictionary<string, Vector2> _scrolled = new Dictionary<string, Vector2>();
         private ScreenShape _shape;
         private float _tabsOffset;
+        private string _openPage = "";
         private bool _optionsOpen;
         private bool _sureToStartOver;
 
@@ -76,6 +78,15 @@ namespace HaltNine.Booth
 
         /// <summary>Something from outside lies over the whole screen and takes all taps and keys.</summary>
         public bool IsHeldBack { get; set; }
+
+        private bool HasNews => !_optionsOpen && _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
+
+        /// <summary>
+        /// On a closed phone the page gives its room to the booth when the player folds it, and by itself
+        /// while a stamp or the pry bar is in hand, because then nobody reads.
+        /// </summary>
+        private bool IsFolded => _shape.Layout == ScreenLayout.Cover && !_optionsOpen && !HasNews && _desk.Now.Phase == Phase.Train &&
+            _desk.Now.Desk.Passenger != null && (_desk.View.IsFolded || _desk.View.IsPrying || _desk.View.Stamp != null);
 
         /// <summary>The part of the screen that shows the booth. It takes the taps on the scene.</summary>
         public VisualElement Stage { get; } = Make.Box("stage");
@@ -120,11 +131,14 @@ namespace HaltNine.Booth
             Remember(_case);
             Remember(_dock);
             DrawTop();
+            DrawTally();
+            _case.EnableInClassList("folded", IsFolded);
+            _case.EnableInClassList("fits", _shape.Layout == ScreenLayout.Cover && !_optionsOpen && !Options.HasBigText &&
+                (HasNews || (_desk.Now.Phase == Phase.Train && (_desk.Now.Desk.Passenger == null || _desk.View.Page is Pages.Bag or Pages.Scale or Pages.Plate))));
             DrawPages(content);
             _bottom.Clear();
             _strip.Clear();
-            bool hasNews = !_optionsOpen && _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
-            if (hasNews)
+            if (HasNews)
             {
                 _bottom.Add(Make.Box("controls").Holding(Make.Button(_desk.Words.Ui("go_on"), () => _desk.Change(view => view.ResultsSeen++), "main")));
                 return;
@@ -206,6 +220,23 @@ namespace HaltNine.Booth
             side.style.height = Length.Percent((bottom - top) * 100f);
         }
 
+        /// <summary>A tap on the open page folds it away. Any tab brings a page back.</summary>
+        internal void TapTab(string page)
+        {
+            bool wasFolded = IsFolded;
+            bool isOpen = page == _openPage;
+            _desk.Change(view =>
+            {
+                view.Page = page;
+                view.IsFolded = isOpen && !wasFolded && _shape.Layout == ScreenLayout.Cover;
+                if (wasFolded)
+                {
+                    view.Stamp = null;
+                    view.IsPrying = false;
+                }
+            });
+        }
+
         internal void ShowOptions(bool open)
         {
             _optionsOpen = open;
@@ -273,6 +304,29 @@ namespace HaltNine.Booth
             }
         }
 
+        /// <summary>The slate by the window in small, because the camera does not always see it.</summary>
+        private void DrawTally()
+        {
+            Stage.Clear();
+            if (_desk.Now.Phase != Phase.Train || _desk.Now.Desk.Tally is not { } tally)
+            {
+                return;
+            }
+
+            VisualElement card = Make.Box("tally");
+            card.pickingMode = PickingMode.Ignore;
+            foreach (TallyRow row in tally.Rows)
+            {
+                VisualElement kind = Make.Box("tally-row").When(row.Left == 0, "tally-done");
+                kind.pickingMode = PickingMode.Ignore;
+                Label left = Make.Text(row.Left.ToString(CultureInfo.InvariantCulture), "tally-left");
+                left.pickingMode = PickingMode.Ignore;
+                card.Add(kind.Holding(Make.Sign(Signs.Of(row.Suit), "tally-sign"), left));
+            }
+
+            Stage.Add(card);
+        }
+
         private void AddPressure(int pressure)
         {
             if (SteamBar.Of(pressure, _desk.Now.Board.ReflipPrice) is { } bar)
@@ -312,6 +366,8 @@ namespace HaltNine.Booth
             }
 
             Page open = pages.FirstOrDefault(p => p.Id == _desk.View.Page) ?? pages[0];
+            _openPage = open.Id;
+            bool isFolded = IsFolded;
             if (pages.Count > 1)
             {
                 // One row that slides. The rulebook keeps its place at the right end.
@@ -325,7 +381,7 @@ namespace HaltNine.Booth
                 VisualElement? openTab = null;
                 foreach (Page page in pages)
                 {
-                    VisualElement tab = Make.Tap(() => _desk.Change(view => view.Page = page.Id), "tab").When(page == open, "tab-open").Grained(page == open ? Grain.Paper : Grain.Wood);
+                    VisualElement tab = Make.Tap(() => TapTab(page.Id), "tab").When(page == open && !isFolded, "tab-open").Grained(page == open && !isFolded ? Grain.Paper : Grain.Wood);
                     if (page.Sign != null)
                     {
                         tab.Add(Make.Sign(page.Sign, "tab-sign"));
@@ -358,6 +414,12 @@ namespace HaltNine.Booth
                 });
                 sliding.horizontalScroller.valueChanged += offset => _tabsOffset = offset;
                 _case.Add(tabs);
+            }
+
+            if (isFolded)
+            {
+                DrawDock(content);
+                return;
             }
 
             VisualElement built = open.Build();

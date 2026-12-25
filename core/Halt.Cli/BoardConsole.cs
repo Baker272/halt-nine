@@ -91,7 +91,7 @@ namespace Halt.Cli
         {
             for (int i = 0; i < board.Offer.Count; i++)
             {
-                Console.WriteLine("  Seal " + i + ": " + board.Offer[i].Name + ". " + board.Offer[i].Text);
+                Console.WriteLine("  Seal " + i + ": " + board.Offer[i].Name + ". " + board.Offer[i].Text + " " + _text.Today(board.Offer[i]));
             }
         }
 
@@ -121,6 +121,10 @@ namespace Halt.Cli
             if (now.Flaps.Evidence.Count > 0)
             {
                 Console.WriteLine("  Evidence: " + string.Join(", ", now.Flaps.Evidence.Select((flap, i) => i + ": " + _text.NameOf(flap))));
+                if (board.Stage == BoardStage.Closed)
+                {
+                    Console.WriteLine("  You may file one flap into your pool for good. " + _text.NameOf(GameWord.Pool) + ": " + _text.About(GameWord.Pool));
+                }
             }
         }
 

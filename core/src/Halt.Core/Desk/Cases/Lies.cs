@@ -51,7 +51,7 @@ namespace Halt.Core.Desk.Cases
                     break;
                 case TellKind.WrongDestination:
                     Place real = stops.Find(s => s.Term.Id == draft.Statement[FactField.Destination].Text)!;
-                    Place claimed = PaperFaults.PickOther(stops, real, random);
+                    Place claimed = PaperFaults.PickOther(stops, real, draft.Theme.Destinations, stop => stop.Term.Id, random);
                     draft.Statement[FactField.Destination] = FactValue.Of(FactKind.Place, claimed.Term.Id);
                     draft.Statement[FactField.Landmark] = FactValue.Of(FactKind.Landmark, claimed.Landmark.Id);
                     break;
@@ -68,7 +68,7 @@ namespace Halt.Core.Desk.Cases
                 case TellKind.WrongPurpose:
                     var purposes = new List<Purpose>(world.Purposes);
                     purposes.RemoveAll(p => p.Term.Id == draft.Statement[FactField.Purpose].Text);
-                    draft.Statement[FactField.Purpose] = FactValue.Of(FactKind.Purpose, random.Pick(purposes).Term.Id);
+                    draft.Statement[FactField.Purpose] = FactValue.Of(FactKind.Purpose, draft.Theme.Purposes.Pick(purposes, purpose => purpose.Term.Id, random).Term.Id);
                     break;
             }
         }

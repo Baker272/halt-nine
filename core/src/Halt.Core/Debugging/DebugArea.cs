@@ -16,6 +16,7 @@ using Halt.Core.Randomness;
 using Halt.Core.Rules;
 using Halt.Core.Serialization;
 using Halt.Core.State;
+using Halt.Core.World;
 
 namespace Halt.Core.Debugging
 {
@@ -218,11 +219,12 @@ namespace Halt.Core.Debugging
             DeskState desk = state.Desk;
             int id = desk.NextPersonId++;
             string name = new NameList(state.Rolls, rules.World.People).Of(id);
+            DayTheme theme = ThemeOfDay.Of(state.Flow.Day, state.Rolls, rules.World.Themes) ?? DayTheme.Ordinary;
             DeskCosts costs = DeskArea.CostsNow(state, rules);
             for (int attempt = 0; attempt < MostTries; attempt++)
             {
                 RandomStream random = state.Rolls.For(RollPurpose.DebugCase, state.Flow.Day, (id * StreamsPerPerson) + attempt);
-                CaseDraft draft = CaseBuilder.Build(bring.Type, name, desk.Context.Rulebook, random, rules);
+                CaseDraft draft = CaseBuilder.Build(bring.Type, name, theme, desk.Context.Rulebook, random, rules);
                 if (bring.Fault is { } fault && !draft.Planted.Contains(fault))
                 {
                     continue;
