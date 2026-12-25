@@ -163,12 +163,41 @@ namespace Halt.Bots.Solver
         }
 
         /// <summary>All that a guesser knows when it stamps.</summary>
-        /// <param name="Left">People whose case is open, with the one at the desk.</param>
-        /// <param name="Tally">Empty when it does not look at it.</param>
-        /// <param name="Seen">What the free look calls for.</param>
-        private sealed record Situation(int Left, string Tally, Verdict Seen);
+        private readonly struct Situation : IEquatable<Situation>
+        {
+            private readonly (int Left, string Tally, Verdict Seen) _all;
 
-        private sealed record Lesson(
-            Situation Situation, Verdict Right, List<((Suit, FactField, FactSource?, FactField?) Shape, bool IsTrue)> Claims);
+            /// <param name="left">People whose case is open, with the one at the desk.</param>
+            /// <param name="tally">Empty when it does not look at it.</param>
+            /// <param name="seen">What the free look calls for.</param>
+            public Situation(int left, string tally, Verdict seen)
+            {
+                _all = (left, tally, seen);
+            }
+
+            public Verdict Seen => _all.Seen;
+
+            public bool Equals(Situation other) => _all.Equals(other._all);
+
+            public override bool Equals(object? obj) => obj is Situation other && Equals(other);
+
+            public override int GetHashCode() => _all.GetHashCode();
+        }
+
+        private sealed class Lesson
+        {
+            public Lesson(Situation situation, Verdict right, List<((Suit, FactField, FactSource?, FactField?) Shape, bool IsTrue)> claims)
+            {
+                Situation = situation;
+                Right = right;
+                Claims = claims;
+            }
+
+            public Situation Situation { get; }
+
+            public Verdict Right { get; }
+
+            public List<((Suit, FactField, FactSource?, FactField?) Shape, bool IsTrue)> Claims { get; }
+        }
     }
 }

@@ -14,6 +14,8 @@
   "ui.call.first": "Call the first passenger",
   "ui.call.next": "Call the next passenger",
   "ui.send_train": "Send the train off",
+  "ui.send_train.again.one": "Tap again, 1 person is still waiting",
+  "ui.send_train.again.many": "Tap again, {number} people are still waiting",
   "ui.go_on": "Go on",
   "ui.next_day": "Go to sleep",
   "ui.new_run": "Start a new run",

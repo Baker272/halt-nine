@@ -49,7 +49,8 @@ namespace HaltNine.Booth
             }
 
             // Leaving someone unchecked is allowed, but it should not be the big button.
-            content.Controls.Add(Make.Button(desk.Words.Ui("send_train"), () => desk.Do(new SendTrain()), canCall ? "quiet" : "main"));
+            string send = !desk.View.IsSendingTrain || left == 0 ? "send_train" : left == 1 ? "send_train.again.one" : "send_train.again.many";
+            content.Controls.Add(Make.Button(desk.Words.Ui(send, ("number", left)), () => SendOff(desk), canCall && !desk.View.IsSendingTrain ? "quiet" : "main"));
         }
 
         private static void AddPassenger(IDesk desk, PassengerView person, PhaseContent content)
@@ -58,7 +59,7 @@ namespace HaltNine.Booth
             foreach (DocumentView paper in person.Documents)
             {
                 content.Pages.Add(new Page(
-                    Pages.OfPaper(paper.Index), words.Game.NameOf(paper.Kind), () => FactViews.Sheet(desk, words.Game.NameOf(paper.Kind), paper.Facts)));
+                    Pages.OfPaper(paper.Index), words.Game.NameOf(paper.Kind), () => FactViews.Sheet(desk, words.Game.NameOf(paper.Kind), paper.Facts, "paper-" + paper.Kind.ToString().ToLowerInvariant())));
             }
 
             content.Pages.Add(new Page(Pages.Said, words.Ui("page.said"), () => Said(desk, person)));
@@ -311,6 +312,28 @@ namespace HaltNine.Booth
             view.LetGo();
             view.IsPrying = take;
         });
+
+        /// <summary>With people still waiting the first tap only asks, because the train does not come back.</summary>
+        public static void SendOff(IDesk desk)
+        {
+            DeskView now = desk.Now.Desk;
+            if (now.PassengersOnTrain == now.PassengersCalled)
+            {
+                desk.Do(new SendTrain());
+            }
+            else if (!desk.View.IsSendingTrain)
+            {
+                desk.Change(view =>
+                {
+                    view.LetGo();
+                    view.IsSendingTrain = true;
+                });
+            }
+            else if (desk.IsStampSteady)
+            {
+                desk.Do(new SendTrain());
+            }
+        }
 
         /// <summary>The first tap picks the stamp up, the second one brings it down.</summary>
         public static void Press(IDesk desk, Verdict verdict)

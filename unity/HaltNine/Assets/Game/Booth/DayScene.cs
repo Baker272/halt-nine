@@ -185,12 +185,18 @@ namespace HaltNine.Booth
         {
             _shows.Skip();
             Verdict? stampBefore = View.Stamp;
+            bool wasSending = View.IsSendingTrain;
             bool wasLinked = View.Second != null;
             change(View);
             if (View.Stamp != stampBefore && View.Stamp != null)
             {
                 _stampRaisedAt = Time.unscaledTime;
                 _foley.StampRaised();
+            }
+            else if (View.IsSendingTrain && !wasSending)
+            {
+                // The second tap of a hasty double tap must not answer the question.
+                _stampRaisedAt = Time.unscaledTime;
             }
 
             View.ThreadIsNew = View.Second != null && !wasLinked;

@@ -337,6 +337,27 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator TheTrainAsksOnceWhilePeopleWait()
+    {
+        yield return AtTheDesk();
+        Must(Day.Do(new Stamp(Verdict.Pass)));
+        Day.FinishMotion();
+        Assert.That(Day.Now.Desk.PassengersOnTrain, Is.GreaterThan(Day.Now.Desk.PassengersCalled));
+        DeskPhase.SendOff(Day);
+        DeskPhase.SendOff(Day);
+        Assert.That(Day.Now.Phase, Is.EqualTo(Phase.Train), "a double tap only asks");
+        yield return new WaitForSecondsRealtime(0.4f);
+        Must(Day.Do(new CallNextPassenger()));
+        Assert.That(Day.View.IsSendingTrain, Is.False, "calling somebody takes the question back");
+        Must(Day.Do(new Stamp(Verdict.Pass)));
+        Day.FinishMotion();
+        DeskPhase.SendOff(Day);
+        yield return new WaitForSecondsRealtime(0.4f);
+        DeskPhase.SendOff(Day);
+        Assert.That(Day.Now.Phase, Is.EqualTo(Phase.Board));
+    }
+
+    [UnityTest]
     public IEnumerator OnlyACleanTapCuts()
     {
         yield return AtTheDesk();
@@ -591,6 +612,16 @@ public sealed class DayTests
             Options.TextSize = 200;
             yield return AtTheDesk();
             yield return _rehearsal.Frames("20-big-passport", ScreenLayout.Cover, ScreenLayout.Inner);
+            foreach (ScreenLayout layout in new[] { ScreenLayout.Cover, ScreenLayout.Inner })
+            {
+                yield return _rehearsal.LayOut(layout);
+                VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+                Rect page = root.Q<ScrollView>("paper0").worldBound;
+                int whole = root.Q<ScrollView>("paper0").Query(className: "field").ToList().Count(f => f.worldBound.yMin >= page.yMin - 1f && f.worldBound.yMax <= page.yMax + 1f);
+                Assert.That(whole, Is.GreaterThanOrEqualTo(4), $"whole fields of the passport in {layout}");
+            }
+
+            _rehearsal.EndFilm();
             Day.Change(view => view.Stamp = Verdict.Detain);
             yield return _rehearsal.Frames("21-big-stamp", ScreenLayout.Cover);
             Must(Day.Do(new Stamp(Verdict.Detain)));
