@@ -200,6 +200,7 @@ namespace Halt.Cli
                 Citation citation = person.Citations[i];
                 Console.WriteLine("  " + _text.NameOf(GameWord.Citation) + " " + i + ": " + Known(citation.First) +
                     (citation.Second == null ? "" : " | " + Known(citation.Second.Value)));
+                Console.WriteLine("    " + _text.Claim(now, citation.First, citation.Second));
             }
 
             TextLine Known(FactRef reference) =>
