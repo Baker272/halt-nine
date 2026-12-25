@@ -32,22 +32,24 @@ namespace Halt.Cli
             {
                 ("Solver without the tally", new CaseSolver(catalogue, Care.Sensible)),
                 ("Solver that skips what is at zero", new CaseSolver(catalogue, Care.WithTally)),
-                ("The same, one claim a passenger", new CaseSolver(catalogue, Care.WithTally, mostCitations: 1)),
-                ("The same, no claims", new CaseSolver(catalogue, Care.WithTally, mostCitations: 0)),
-                ("Reads papers and story, guesses the bag", Taught(Hints.Papers)),
-                ("The same with the tally", Taught(Hints.Papers | Hints.Tally)),
-                ("Looks at nothing", Taught(Hints.None)),
-                ("The same with the tally", Taught(Hints.Tally)),
+                ("That solver, one claim a passenger", new CaseSolver(catalogue, Care.WithTally, mostCitations: 1)),
+                ("That solver, no claims", new CaseSolver(catalogue, Care.WithTally, mostCitations: 0)),
+                ("Reads papers and story, no tools", Guesser(Hints.Papers)),
+                ("Reads papers and story, no tools, tally", Guesser(Hints.Papers | Hints.Tally)),
+                ("Looks at nothing", Guesser(Hints.None)),
+                ("Looks at nothing, tally", Guesser(Hints.Tally)),
+                ("Looks at nothing, tally, random claims", Guesser(Hints.Tally, ClaimHabit.Random)),
+                ("Looks at nothing, tally, likeliest claims", Guesser(Hints.Tally, ClaimHabit.BestOdds)),
             };
             PrintDesk();
             PrintDuties();
 
-            Guesser Taught(Hints hints) => Guesser.Taught(rules, runs * Lessons, days, options, hints);
+            IDeskPlayer Guesser(Hints hints, ClaimHabit claims = ClaimHabit.Honest) => new Guesser(rules, runs * Lessons, days, options, hints, claims);
 
             void PrintDesk()
             {
-                Console.WriteLine("| At the desk | Cases | Wrong stamps | Checks for each passenger | Pressure for each passenger | Evidence a day | Its value | Beside the solver | Soot a day |");
-                Console.WriteLine("|---|---|---|---|---|---|---|---|---|");
+                Console.WriteLine("| At the desk | Cases | Wrong stamps | Checks for each passenger | Pressure for each passenger | Evidence a day | Coin in it | Its value | Beside the solver | Soot a day |");
+                Console.WriteLine("|---|---|---|---|---|---|---|---|---|---|");
                 double solver = 0;
                 foreach ((string name, IDeskPlayer player) in players)
                 {
@@ -56,7 +58,7 @@ namespace Halt.Cli
                     double evidence = PerDay(flaps.Count(f => f.Suit != Suit.Soot));
                     solver = solver == 0 ? evidence : solver;
                     Console.WriteLine("| " + string.Join(" | ", name, played.Count, Text(100.0 * played.Count(c => !c.Result.WasRight) / played.Count) + "%",
-                        Text(played.Average(c => c.Checks)), Text(played.Average(c => c.Spent)), Text(evidence), Text(PerDay(flaps.Sum(f => f.Value))),
+                        Text(played.Average(c => c.Checks)), Text(played.Average(c => c.Spent)), Text(evidence), Text(PerDay(flaps.Count(f => f.Suit == Suit.Coin))), Text(PerDay(flaps.Sum(f => f.Value))),
                         Text(100 * evidence / solver) + "%", Text(PerDay(flaps.Count(f => f.Suit == Suit.Soot)))) + " |");
                 }
 

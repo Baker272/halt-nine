@@ -91,7 +91,6 @@ namespace Halt.Cli
         private static int PrintTally(int runs)
         {
             GameRules rules = LoadContent().Rules;
-            Halt.Bots.Solver.TrainTally.StandInRules = rules;
             Console.WriteLine("## Whole runs\n");
             TallyReport.Print(rules, runs, isFirstDay: false);
             Console.WriteLine("## The first day of first runs\n");

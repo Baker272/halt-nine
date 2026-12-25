@@ -78,7 +78,7 @@ namespace Halt.Bots.Solver
 
             // Whoever comes later must get a fair look too, so nobody may use more than their share.
             int keep = before.Desk.Pressure - ((before.Desk.Pressure - untouched) / left);
-            TrainTally? tally = _care == Care.WithTally ? TrainTally.Of(run) : (TrainTally?)null;
+            TallyView? tally = _care == Care.WithTally ? before.Desk.Tally : null;
             Do(run, new CallNextPassenger());
             LookAround();
 
@@ -124,7 +124,7 @@ namespace Halt.Bots.Solver
                 }
             }
 
-            bool IsWorthALook(Suit suit) => tally == null || tally.Value.Left(suit) > 0;
+            bool IsWorthALook(Suit suit) => tally == null || tally.Rows.Any(r => r.Suit == suit && r.Left > 0);
 
             // Leaves out what the tally made it skip, so that a skipped fault really stays unseen.
             IReadOnlyList<Finding> ReadNow() =>

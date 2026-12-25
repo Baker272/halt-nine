@@ -77,16 +77,17 @@ namespace Halt.Bots.Solver
             }).ToList();
 
         /// <summary>True when the game accepts these facts as proof of that tell.</summary>
-        public static bool Proves(Finding finding, Tell tell)
+        public static bool Proves(Finding finding, Tell tell) => Proves(finding.Wrong, finding.Against, tell);
+
+        internal static bool Proves(FactRef wrong, FactRef? against, Tell tell)
         {
-            if (finding.Against == null)
+            if (against == null)
             {
-                return tell.EnoughAlone && finding.Wrong.Equals(tell.Fact.Ref);
+                return tell.EnoughAlone && wrong.Equals(tell.Fact.Ref);
             }
 
-            FactRef against = finding.Against.Value;
-            return (finding.Wrong.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(against))) ||
-                (against.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(finding.Wrong)));
+            return (wrong.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(against.Value))) ||
+                (against.Value.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(wrong)));
         }
 
         private static FairnessAudit Joined(IEnumerable<FairnessAudit> runs)
