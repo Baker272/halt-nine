@@ -267,7 +267,7 @@ namespace HaltNine.Booth
                 return;
             }
 
-            _screen = new BoothScreen(document.rootVisualElement, this);
+            _screen = new BoothScreen(document.rootVisualElement, this, what => _foley.Tapped(what));
             Sounds = Sounds.Create(transform);
             _foley = new Foley(Sounds, _booth, Rules.Materials);
             _shows = new Shows(_booth, _screen, _foley, Words, () => _screen.Draw(), () => Draw(atOnce: false));
