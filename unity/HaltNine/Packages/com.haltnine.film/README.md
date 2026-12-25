@@ -5,9 +5,9 @@ What Blender works out for the game ahead of time. Every file here is built from
 | Folder | What it holds |
 |---|---|
 | `Resources/HaltLight` | `booth`, the baked light of the booth |
+| `Resources/HaltFilm` | Ten short films, one sheet each, and `films.json`, the list that says how to play them |
 | `Tests/Light` | A tiny example of the same format with the right answers in it |
 
-The film loops follow.
 
 ## Baked light
 
@@ -108,3 +108,44 @@ python3 assets-src/light/build.py              (about three minutes, and only wh
 `Tests/Light/example` is a made-up box of 2 by 3 by 4 points. Its header has one more field, `answers`: spots and normals with the right number for each layer. A reader is right when it finds all of them to within 0.01.
 
 `build.py --check` compares the stored files with their recipes. It needs no Blender, and only says so when the booth's bake is older than its models. `sample()` in `assets-src/light/field.py` is the lookup above in Python.
+
+## Films
+
+Steam, dust, snow, breath and splinters. The steam and the dust are a small wind tunnel in three dimensions, the splinters are real blocks that turn and fall. One texel is a small block of the voxel world, so play them with hard texels.
+
+| Film | What it shows |
+|---|---|
+| `kettle.steam` | Steam over a spout, on and on |
+| `lamp.dust` | Dust drifting through the light under the desk lamp, on and on |
+| `snow.near`, `snow.middle`, `snow.far` | Three tiles that move past the window at their own speeds |
+| `glass.breath` | Breath that comes and dries on a pane, once |
+| `bag.dust`, `stamp.dust` | Dust pressed out from under a bag or a stamp, once |
+| `cut.splinters`, `cut.lint` | What flies out of a cut in something hard or in cloth, once |
+
+`films.json` has one entry for each:
+
+| Field | Meaning |
+|---|---|
+| `id` | The name to play it by |
+| `sheet` | Load with `Resources.Load<Texture2D>(sheet)` |
+| `width`, `height` | One frame in texels |
+| `frames`, `columns` | How many frames, and how many lie side by side. The first is at the upper left, then row by row |
+| `fps` | Frames per second |
+| `loop` | It runs on without a seam |
+| `smooth` | Fade from frame to frame. Without it, jump |
+| `texel_mm` | The size of a texel in the scene |
+| `anchor` | The texel that lies on the place, counted from the lower left |
+| `scroll` | Metres per second to the right and up. The tile repeats |
+| `use` | Where it belongs |
+
+**Colour.** A sheet holds light, not colour, so that the films belong to the room they play in: red is how much lamp light reaches the spot, green how much cold light, alpha how much it covers. Blue is empty. The numbers are linear.
+
+```
+colour = own colour * (red * lamp light at this place + green * cold light at this place)
+```
+
+The cold light at a place comes from the baked light above. The own colour of dust is that of the desk, for splinters and lint it is the `middle` tone of what was cut, and for steam, snow and breath it is white.
+
+**Rules.** A film never says more than the rules know. The landing dust uses the same strength for every bag until it was weighed. Splinters depend only on the material that everybody sees being cut. Breath stays below the chin, so that no face is hidden. Under reduced motion play none of them, except snow at a standstill. Phone Battery may drop all of them.
+
+`python3 assets-src/film/build.py` makes the sheets and `--check` compares them, in about a minute. It needs only numpy.

@@ -38,7 +38,7 @@ namespace HaltNine.Voxel
                         Surface = new Color32(
                             material.Smoothness, material.Metallic, material.Glow, (byte)Mathf.RoundToInt(open * 255f)),
                         Light = ToColour(material.Light),
-                        Kind = KindOf(material.SoundSet),
+                        Kind = KindOf(material),
                     };
                 }
             }
@@ -56,19 +56,39 @@ namespace HaltNine.Voxel
             }
         }
 
-        /// <summary>What sounds like wood looks like wood. Sound sets that nobody thought of stay smooth.</summary>
-        private static SurfaceKind KindOf(string soundSet) => soundSet switch
+        /// <summary>
+        /// What sounds like wood looks like wood, with a few exceptions. Paint and enamel cover what is
+        /// under them, skin is no cloth, and straw and bristles are not woven. Sound sets that nobody
+        /// thought of stay smooth.
+        /// </summary>
+        internal static SurfaceKind KindOf(VoxelMaterial material)
         {
-            "wood" => SurfaceKind.Wood,
-            "cloth" => SurfaceKind.Cloth,
-            "metal" => SurfaceKind.Metal,
-            "paper" => SurfaceKind.Paper,
-            "leather" => SurfaceKind.Leather,
-            "stone" => SurfaceKind.Rough,
-            "bread" => SurfaceKind.Rough,
-            "snow" => SurfaceKind.Rough,
-            _ => SurfaceKind.Plain,
-        };
+            foreach (string smooth in new[] { "skin_", "scar_", "painted_", "enamel_" })
+            {
+                if (material.Key.StartsWith(smooth, StringComparison.Ordinal))
+                {
+                    return SurfaceKind.Plain;
+                }
+            }
+
+            if (material.Key == "straw" || material.Key == "bristle_horsehair" || material.Key == "moth_scale")
+            {
+                return SurfaceKind.Rough;
+            }
+
+            return material.SoundSet switch
+            {
+                "wood" => SurfaceKind.Wood,
+                "cloth" => SurfaceKind.Cloth,
+                "metal" => SurfaceKind.Metal,
+                "paper" => SurfaceKind.Paper,
+                "leather" => SurfaceKind.Leather,
+                "stone" => SurfaceKind.Rough,
+                "bread" => SurfaceKind.Rough,
+                "snow" => SurfaceKind.Rough,
+                _ => SurfaceKind.Plain,
+            };
+        }
 
         private static Color32 ToColour(Rgb colour) => new Color32(colour.Red, colour.Green, colour.Blue, 255);
     }

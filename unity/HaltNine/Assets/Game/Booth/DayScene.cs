@@ -509,10 +509,9 @@ namespace HaltNine.Booth
             _framedAspect = _shape.Aspect;
             _framedFor = open;
             _framedShot = shot;
-            bool isWide = _shape.Layout == ScreenLayout.Mac || _shape.Layout == ScreenLayout.HalfOpen;
-            (Bounds box, float pitch) = BoothSet.FrameOf(shot, isWide);
+            (Bounds box, float pitch) = Places.FrameOf(shot, _shape.Layout);
             _camera.Aim(box, pitch, open, _shape.Aspect, jump);
-            _focus.Set(_camera.DistanceTo(BoothSet.OnTheWall));
+            _focus.Set(_camera.DistanceTo(Places.Window));
         }
 
         private Ray RayThrough(Vector2 panel)
