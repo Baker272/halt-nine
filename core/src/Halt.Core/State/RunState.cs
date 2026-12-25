@@ -15,6 +15,10 @@ namespace Halt.Core.State
     /// </summary>
     internal sealed class RunState
     {
+#if HALT_DEBUG || UNITY_EDITOR
+        private const ushort DebugLayoutVersion = 1;
+
+#endif
         private RunState(ulong seed, RunOptions options, FlowState flow, DeskState desk, FlapStock flaps, BoardState board)
         {
             Seed = seed;
@@ -39,6 +43,11 @@ namespace Halt.Core.State
 
         public BoardState Board { get; }
 
+#if HALT_DEBUG || UNITY_EDITOR
+        /// <summary>True for a run that debug commands may change. It never goes back.</summary>
+        public bool IsDebugRun { get; set; }
+#endif
+
         public static RunState New(ulong seed, RunOptions? options = null) =>
             new RunState(seed, options ?? RunOptions.Default, FlowState.New(), new DeskState(), FlapStock.New(), new BoardState());
 
@@ -50,6 +59,12 @@ namespace Halt.Core.State
             WriteSection(writer, StatePart.Desk, DeskState.LayoutVersion, Desk.Write);
             WriteSection(writer, StatePart.Flaps, FlapStock.LayoutVersion, Flaps.Write);
             WriteSection(writer, StatePart.Board, BoardState.LayoutVersion, Board.Write);
+#if HALT_DEBUG || UNITY_EDITOR
+            if (IsDebugRun)
+            {
+                WriteSection(writer, StatePart.Debug, DebugLayoutVersion, _ => { });
+            }
+#endif
         }
 
         public static RunState Read(StateReader reader)
@@ -73,6 +88,9 @@ namespace Halt.Core.State
             DeskState desk = ReadSection(sections, StatePart.Desk, DeskState.LayoutVersion, DeskState.Read);
             FlapStock flaps = ReadSection(sections, StatePart.Flaps, FlapStock.LayoutVersion, FlapStock.Read);
             BoardState board = ReadSection(sections, StatePart.Board, BoardState.LayoutVersion, part => BoardState.Read(part, flaps));
+#if HALT_DEBUG || UNITY_EDITOR
+            bool isDebugRun = sections.ContainsKey(StatePart.Debug) && ReadSection(sections, StatePart.Debug, DebugLayoutVersion, _ => true);
+#endif
             if (sections.Count > 0)
             {
                 throw new DataFormatException("The state has a part that nothing reads.");
@@ -83,7 +101,11 @@ namespace Halt.Core.State
                 throw new DataFormatException("The Board does not fit the phase.");
             }
 
-            return new RunState(seed, options, flow, desk, flaps, board);
+            var state = new RunState(seed, options, flow, desk, flaps, board);
+#if HALT_DEBUG || UNITY_EDITOR
+            state.IsDebugRun = isDebugRun;
+#endif
+            return state;
         }
 
         private static void WriteSection(StateWriter writer, StatePart id, ushort layoutVersion, Action<StateWriter> write)

@@ -20,6 +20,7 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 | Flow | `Flow` | 100 to 199 | W1 |
 | Desk | `Desk` | 200 to 299 | W1 |
 | Board | `Board` | 300 to 399 | W2 |
+| Debug | `Debugging` | 9000 to 9099 | Only in test builds |
 
 - An area changes only its own state. It may read the others.
 - `FlapStock` is shared. The Desk adds flaps after a verdict, the Board uses them.
@@ -89,3 +90,18 @@ Things that only the view knows, such as where papers lie, go into `SaveSlot.Sav
 - `GameContent.Rigs` joins models into things that move, such as people and the lever. A part's corner sits at its parent's corner + joint - pivot, and it turns around the pivot. Angles have the signs Unity uses: positive X tips the top away from the viewer, positive Y takes the back to the right, positive Z lifts the right side. Only the view uses rigs.
 - Models in the rules are shared and frozen. `Clone` a volume to change it.
 - Never write whole volumes into the state. Store what to build and which boxes were cut.
+
+## Debug tools
+
+`Debugging` in the core has commands for tests, from number 9001. `Halt.Debugging` turns typed lines into them, and the menu in the game only types such lines. In the terminal:
+
+```
+halt debug "run 34" "jump 3 train" "bring something-hidden" "truth" "solve" "win"
+```
+
+Without lines it reads what you type, and `help` lists everything. A test makes a `DebugConsole` for a `DebugRuns` and uses the same words.
+
+- They work only in a run with `IsDebugRun`. The console copies the open run first, so the real one stays as it was. `SaveSlot` refuses to save or load one kind of run in a slot for the other.
+- `GameSession.Truth()` shows open cases as they are. It is not in the `Observation`, and a test keeps it out.
+- `DebugArea` is the one area that changes the state of others. When a state class gets a field that a jump or a skipped passenger should reset, reset it there.
+- All of it is inside `#if HALT_DEBUG || UNITY_EDITOR`. `python3 tools/check_release.py` builds the core without it and fails if anything is left.

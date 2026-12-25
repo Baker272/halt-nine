@@ -8,7 +8,7 @@ using Halt.Core.Serialization;
 namespace Halt.Core.Saves
 {
     /// <summary>A run in progress plus what is needed to save it. The game talks to this, not to <see cref="Simulation"/>.</summary>
-    public sealed class GameSession
+    public sealed partial class GameSession
     {
         private readonly GameRules _rules;
         private readonly Simulation _simulation;

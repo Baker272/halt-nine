@@ -37,6 +37,9 @@ namespace Halt.Core.Randomness
 
         /// <summary>The seals on offer at Dawn. There is one offer a day, so the index is 0.</summary>
         SealOffer = 303,
+
+        /// <summary>A person whom a debug command brings. The index is their id times 1000, plus the try.</summary>
+        DebugCase = 9001,
     }
 
     /// <summary>

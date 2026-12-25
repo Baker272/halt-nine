@@ -269,7 +269,7 @@ namespace HaltNine.Booth
                 return;
             }
 
-            _screen = new BoothScreen(document.rootVisualElement, this);
+            _screen = new BoothScreen(document.rootVisualElement, this, what => _foley.Tapped(what));
             Sounds = Sounds.Create(transform);
             _foley = new Foley(Sounds, _booth, Rules.Materials);
             _shows = new Shows(_booth, _screen, _foley, Words, () => _screen.Draw(), () => Draw(atOnce: false));
@@ -319,6 +319,7 @@ namespace HaltNine.Booth
         {
             if (paused && _run != null)
             {
+                _touch?.Forget();
                 WriteLog();
                 SaveView();
             }
@@ -326,8 +327,19 @@ namespace HaltNine.Booth
 
         private void OnApplicationFocus(bool focused)
         {
+            // Whatever finger was down when the screen went away is not there any more. Without this the
+            // first tap after coming back is taken for the end of the old one.
+            foreach (InputDevice device in InputSystem.devices)
+            {
+                if (device is Touchscreen)
+                {
+                    InputSystem.ResetDevice(device);
+                }
+            }
+
             if (!focused)
             {
+                _touch?.Forget();
                 SaveView();
             }
         }

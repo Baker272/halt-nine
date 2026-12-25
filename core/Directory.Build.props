@@ -12,5 +12,7 @@
     <Optimize>true</Optimize>
     <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
     <NuGetAudit>false</NuGetAudit>
+    <!-- Debug tools are in every build here, for tests and the terminal. -p:HaltDebug=false builds the core as the released game has it. -->
+    <DefineConstants Condition="'$(HaltDebug)' != 'false'">$(DefineConstants);HALT_DEBUG</DefineConstants>
   </PropertyGroup>
 </Project>

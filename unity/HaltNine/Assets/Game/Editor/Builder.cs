@@ -24,7 +24,7 @@ namespace HaltNine.Editor
             try
             {
                 EditorUserBuildSettings.buildAppBundle = false;
-                Build(BuildTarget.Android, $"halt-nine-{PlayerSettings.bundleVersion}-{PlayerSettings.Android.bundleVersionCode}.apk");
+                Build(BuildTarget.Android, $"halt-nine-{PlayerSettings.bundleVersion}-{PlayerSettings.Android.bundleVersionCode}{DebugEnding}.apk");
             }
             finally
             {
@@ -38,7 +38,10 @@ namespace HaltNine.Editor
         }
 
         public static void BuildMac() => Build(
-            BuildTarget.StandaloneOSX, AskedFor("HALT_SELF_PLAY").Length > 0 ? "halt-nine-self-play.app" : $"halt-nine-{PlayerSettings.bundleVersion}.app");
+            BuildTarget.StandaloneOSX, AskedFor("HALT_SELF_PLAY").Length > 0 ? "halt-nine-self-play.app" : $"halt-nine-{PlayerSettings.bundleVersion}{DebugEnding}.app");
+
+        /// <summary>A build with the debug menu says so in its name, so that nobody gives it away by mistake.</summary>
+        private static string DebugEnding => AskedFor("HALT_DEBUG").Length > 0 ? "-debug" : "";
 
         private static void Build(BuildTarget target, string fileName)
         {
@@ -50,7 +53,7 @@ namespace HaltNine.Editor
                 locationPathName = Path.Combine(folder, fileName),
                 target = target,
                 options = BuildOptions.StrictMode,
-                extraScriptingDefines = AskedFor("HALT_PLAY_LOG", "HALT_SELF_PLAY"),
+                extraScriptingDefines = AskedFor("HALT_PLAY_LOG", "HALT_SELF_PLAY", "HALT_DEBUG"),
             });
             if (report.summary.result != BuildResult.Succeeded)
             {

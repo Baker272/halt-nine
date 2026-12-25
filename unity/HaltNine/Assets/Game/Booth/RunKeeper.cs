@@ -13,7 +13,7 @@ namespace HaltNine.Booth
     /// Holds the run and saves it after every accepted command, so that a kill loses nothing. The
     /// scene never touches the session itself.
     /// </summary>
-    internal sealed class RunKeeper
+    internal sealed partial class RunKeeper
     {
         private const string SlotName = "run";
 
@@ -21,9 +21,12 @@ namespace HaltNine.Booth
         private const string PlayedBefore = "played-before";
 
         private readonly GameRules _rules;
-        private readonly SaveSlot _slot;
         private readonly ISaveStorage _storage;
+        private SaveSlot _slot;
         private GameSession _session;
+
+        /// <summary>False while a test build plays a debug run, which must leave no trace for the real ones.</summary>
+        private bool _isReal = true;
 
         /// <summary>
         /// Goes on with the saved run. When there is none that works, a new one starts.
@@ -86,6 +89,7 @@ namespace HaltNine.Booth
         public void StartAgain(ulong seed)
         {
             _session = NewRun(seed);
+            KeepDebugging();
             _slot.SaveCheckpoint(_session);
             ViewData = null;
             Now = _session.Observe();
@@ -100,8 +104,16 @@ namespace HaltNine.Booth
         private GameSession NewRun(ulong seed) =>
             GameSession.Start(seed, _rules, new RunOptions(isFirstRun: !LostOldRun && _storage.Read(PlayedBefore) == null));
 
+        /// <summary>Only test builds have a body for this. A new run after a debug run is a debug run too.</summary>
+        partial void KeepDebugging();
+
         private void NoteProgress()
         {
+            if (!_isReal)
+            {
+                return;
+            }
+
             bool hasSeenATrain = Now.Day > 1 || (Now.Phase != Phase.Dawn && Now.Phase != Phase.Train);
             if (hasSeenATrain && _storage.Read(PlayedBefore) == null)
             {
