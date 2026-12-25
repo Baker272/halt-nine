@@ -75,6 +75,7 @@ namespace HaltNine.Voxel.Tests
         [TestCase("wood", SurfaceKind.Wood)]
         [TestCase("wool_rose", SurfaceKind.Cloth)]
         [TestCase("brass", SurfaceKind.Metal)]
+        [TestCase("flask_glass", SurfaceKind.Plain)]
         [TestCase("skin_umber", SurfaceKind.Plain)]
         [TestCase("skin_sand", SurfaceKind.Plain)]
         [TestCase("skin_deep", SurfaceKind.Plain)]
