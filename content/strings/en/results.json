@@ -28,6 +28,8 @@
   "case.unchecked.guilty": "{name} left without a stamp. Something was wrong, though.",
 
   "case.earned.flap": "You earn a {suit} flap worth {number}.",
+  "case.earned.flap.unproven": "You earn a {suit} flap worth {number}. Claim what is wrong before you stamp, and it pays two flaps.",
+  "case.earned.flap.cancelled": "You earn a {suit} flap worth {number}. The right claim alone would have paid two flaps.",
   "case.earned.soot": "A Soot flap goes into your pool.",
   "case.earned.soot.cancelled": "A wrong claim cancelled the right one. A Soot flap goes into your pool.",
   "case.found": "Found",

@@ -170,6 +170,7 @@ namespace Halt.Tests
                     Assert.Equal(new[] { new Flap(Suit.Goods, values.Low) }, cancelled.Flaps);
                     Assert.Contains(cancelled.Tells, t => t.WasFound);
                     Assert.EndsWith("Right stamp, but a wrong claim cancelled the right one.", text.Summary(cancelled).Headline.ToString());
+                    Assert.EndsWith("The right claim alone would have paid two flaps.", Assert.Single(text.Summary(cancelled).Earned).ToString());
 
                     CaseResult mistake = Close(Verdict.Pass, claims);
                     Assert.Equal(new[] { Flap.Soot }, mistake.Flaps);
@@ -234,6 +235,12 @@ namespace Halt.Tests
             CaseResult guessed = Judge.Close(
                 person, Judge.RightVerdict(tells, rulebook), tells, rulebook, new Citation[0], Rules.Desk, 1, RandomStream.Create(1, 1));
             Assert.EndsWith("Right stamp, nothing shown.", text.Summary(guessed).Headline.ToString());
+            Assert.EndsWith("Claim what is wrong before you stamp, and it pays two flaps.", Assert.Single(text.Summary(guessed).Earned).ToString());
+
+            CaseResult shown = Judge.Close(
+                person, Judge.RightVerdict(tells, rulebook), tells, rulebook, new[] { CaseTests.ProofOf(tells[0]) }, Rules.Desk, 1, RandomStream.Create(1, 1));
+            Assert.Equal(2, shown.Flaps.Count);
+            Assert.All(shown.Flaps.Zip(text.Summary(shown).Earned), pair => Assert.EndsWith("flap worth " + pair.First.Value + ".", pair.Second.ToString()));
         }
 
         private static int CountOf(Suit suit, IReadOnlyList<CaseResult> results) => results.Count(r => r.Tells.Any(t => t.Suit == suit));

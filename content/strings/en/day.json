@@ -28,6 +28,7 @@
   "bulletin.today": "Today is {date}.",
   "bulletin.medical_slip": "Today everyone needs a {paper} as well.",
   "bulletin.waybill": "From today on everyone needs a {paper}.",
+  "bulletin.how_to_claim": "Before you stamp, claim what is wrong: two details that do not fit, or one that is wrong by itself.",
   "bulletin.claims": "Each case has room for {most} claims. Claim what matters most: a wrong claim cancels a right one.",
   "bulletin.duty": "Today's Duty is {duty}.",
   "bulletin.offer": "You may take one seal before the platform opens.",
