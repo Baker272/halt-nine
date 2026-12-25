@@ -11,7 +11,7 @@ A research thread counted 3,000 first days. Almost everybody brings four or more
 
 ## The rule
 
-The desk and the Board get fixed. We do not add content to cover them.
+The desk and the Board get fixed. We do not add content to cover them. What comes after that, in "Next pieces", varies the days and adds no rules to learn.
 
 ## Who does what
 
@@ -90,6 +90,34 @@ If one of these can't be met, W2 says which and stops there. No third rule gets 
 - Being thorough costs more from day 3 on: 68 percent of the Duties that day, it was 87. Watch the next two new players there.
 
 **On screen, by W4, after the merge.** The gauge comes along from the desk to the Board and is marked in steps of the price. The re-flip button shows the price, or "free". An Exhibit is a small tag that opens the fourth and fifth pin. A count at zero reads as good news, never as something missing. Every one of them has words for big text and screen readers. W9 polishes the texts.
+
+## Next pieces: a reason to want tomorrow's train
+
+The desk and the Board have their rules now. Both new players stopped caring because day 4 looked like day 2. So these pieces make the days differ. They add no tool, no phase and no new kind of tell. One pull request each.
+
+**The next two players do not wait for them.** They start once the end of the day is drawn, and whatever is merged by then is in.
+
+### 1. Every train has a character (W1, words by W9)
+
+- Each day after the first has a theme, picked from content by the seed, with no repeat within a run. For example market day, a wedding party, a night-shift crew going home, a choir on tour. Six to start with.
+- A theme changes the odds of what is there already: purposes, places, belongings, bags and outfits. It never changes the share of guilty people, the costs or the rulebook.
+- The evening bulletin names tomorrow's train in one line and Dawn repeats it. Two passengers a day say something about it.
+- **Fair.** A theme is public, and it is never a hint about guilt. Smugglers fit in with it as well as honest people do. No theme is about where people come from, what they believe, their body or their age.
+- **Done when** every theme settles in the solver with no wrong stamp, and with the names hidden a reader can tell from one day's passengers which theme it was.
+
+### 2. Three seals, three plans (W2, after PR 121)
+
+- The three seals at Dawn ask for different things: no two of them for the same suit or the same row, as long as the rack leaves a choice.
+- Each offer says in one short line what it changes about today, such as "Paper belongs in the top row today". The core gives the fact, W9 the words.
+- Fat Purse is the weakest of the five new seals. Bring it up to the others with its number alone.
+- **Done when** the offers of 1,000 dawns hold to this, and one balance report shows no seal outside the range of the others.
+
+### 3. Two more things to open (W6)
+
+- There are three bags. Add a round hat box and a wooden tool chest, each with at least two hiding places of a kind the others do not have, such as a double lid or a hollow handle.
+- Both are heavy enough or light enough to feel different on the scale and to look different on the plate.
+- Before you start, ask W1 whether the desk can take a new bag from content alone. If not, the change in `/core` is W1's.
+- **Done when** the solver settles its cases with all five bags, and there is a picture of each one closed, open and on the plate.
 
 ## The first day's cast
 
