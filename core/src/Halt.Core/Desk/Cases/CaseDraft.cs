@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Halt.Core.Desk.Bags;
 using Halt.Core.Desk.Facts;
+using Halt.Core.World;
 
 namespace Halt.Core.Desk.Cases
 {
@@ -45,14 +46,18 @@ namespace Halt.Core.Desk.Cases
         // In the order they lie in the stack, which is the same for everyone.
         private readonly SortedDictionary<int, (DocumentKind Kind, DetailSheet Sheet)> _papers = new SortedDictionary<int, (DocumentKind, DetailSheet)>();
 
-        public CaseDraft(PassengerType type, string bodyId, string bagModelId)
+        public CaseDraft(PassengerType type, DayTheme theme, string bodyId, string bagModelId)
         {
             Type = type;
+            Theme = theme;
             BodyId = bodyId;
             BagModelId = bagModelId;
         }
 
         public PassengerType Type { get; }
+
+        /// <summary>What the day is like. Whoever makes something up reads it too, so that lies fit in as well as the truth.</summary>
+        public DayTheme Theme { get; }
 
         public string BodyId { get; }
 

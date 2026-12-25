@@ -130,6 +130,28 @@ namespace Halt.Content
             return result;
         }
 
+        /// <summary>Numbers by name, such as {"hat.felt_hat": 60}. Empty when the field is missing.</summary>
+        public IReadOnlyDictionary<string, int> OptionalNumbersByName(string name, int min, int max)
+        {
+            var result = new Dictionary<string, int>();
+            JsonValue? value = Find(name, JsonKind.Object, required: false);
+            if (value != null)
+            {
+                foreach (KeyValuePair<string, JsonValue> member in value.Members)
+                {
+                    if (member.Value.Kind != JsonKind.Number)
+                    {
+                        Report(member.Value.Line, "\"" + member.Key + "\" must be a number.");
+                        continue;
+                    }
+
+                    result[member.Key] = InRange(member.Value, "\"" + member.Key + "\"", min, max);
+                }
+            }
+
+            return result;
+        }
+
         /// <summary>An object inside this one.</summary>
         public ObjectReader Object(string name) =>
             new ObjectReader(Find(name, JsonKind.Object, required: true) ?? new JsonValue(JsonKind.Object, _source.Line), _file, _problems);

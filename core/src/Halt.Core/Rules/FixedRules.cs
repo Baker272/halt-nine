@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
@@ -108,7 +109,15 @@ namespace Halt.Core.Rules
                 150,
                 195,
                 new[] { "rig.short", "rig.tall" }),
-            goods);
+            goods,
+            new[]
+            {
+                new DayTheme(Name("theme.lake"), Some("purpose.family"), Some("place.lake"), Some("goods.coat"), Odds.Even, Some("hat.none")),
+                new DayTheme(Name("theme.work"), Some("purpose.repairs"), Odds.Even, Some("goods.pot"), Some("model.bag"), Some("hat.cap")),
+            });
+
+        /// <summary>This one is four times as likely as each of the others.</summary>
+        private static Odds Some(string id) => new Odds(new Dictionary<string, int> { [id] = 4 * Odds.UsualWeight });
 
         private static Term Name(string id) => new Term(id, id.Substring(id.IndexOf('.') + 1));
 

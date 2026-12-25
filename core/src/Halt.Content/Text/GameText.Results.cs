@@ -34,6 +34,11 @@ namespace Halt.Content
         public IReadOnlyList<TextLine> Bulletin(Observation now)
         {
             var lines = new List<TextLine> { _table.Line("bulletin.opening." + (((now.Day - 1) % Openings) + 1)) };
+            if (now.Theme is { } theme)
+            {
+                lines.Add(_table.Line(theme.Id + ".today"));
+            }
+
             foreach (Fact line in now.Desk.Rulebook)
             {
                 if (line.Ref.Field == FactField.Today)
@@ -94,6 +99,12 @@ namespace Halt.Content
             }
 
             lines.Add(_table.Line("day_end.closing." + (right == results.Count ? "all" : right > 0 ? "some" : "none")));
+            if (now.NextTheme is { } next)
+            {
+                // Last, because it is the reason to go on.
+                lines.Add(_table.Line(next.Id + ".tomorrow"));
+            }
+
             return lines;
         }
 

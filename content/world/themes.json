@@ -1,0 +1,58 @@
+{
+  "themes": [
+    {
+      "id": "theme.market_day",
+      "name": "market day",
+      "purposes": {"purpose.harvest_work": 110, "purpose.bakery_work": 110, "purpose.bee_keeping": 80, "purpose.net_making": 80},
+      "destinations": {"place.candle_row": 120},
+      "belongings": {"goods.loaf": 90, "goods.sausage": 90, "goods.pickle_jar": 90, "goods.tinned_peaches": 60, "goods.empty_tin": 40},
+      "bags": {"model.suitcase_oxblood": 20},
+      "hats": {"hat.straw_hat": 50, "hat.flat_cap": 20}
+    },
+    {
+      "id": "theme.wedding_party",
+      "name": "a wedding party",
+      "purposes": {"purpose.wedding": 300, "purpose.family_visit": 60},
+      "destinations": {"place.orrin_bridge": 120},
+      "belongings": {"goods.folded_shirt": 90, "goods.hand_mirror": 90, "goods.shaving_kit": 90, "goods.soap_tin": 60, "goods.pocket_watch": 50},
+      "bags": {"model.suitcase_oxblood": 40},
+      "hats": {"hat.felt_hat": 90}
+    },
+    {
+      "id": "theme.night_shift",
+      "name": "the night shift going home",
+      "purposes": {"purpose.lamp_repairs": 120, "purpose.boiler_fitting": 120, "purpose.track_inspection": 120},
+      "destinations": {"place.marl_junction": 120},
+      "belongings": {"goods.boots": 80, "goods.alarm_clock": 80, "goods.tea_tin": 80, "goods.mittens": 60, "goods.blanket_roll": 60},
+      "bags": {"model.doctor_bag": 40},
+      "hats": {"hat.flat_cap": 70, "hat.wool_hat": 30}
+    },
+    {
+      "id": "theme.choir_on_tour",
+      "name": "a choir on tour",
+      "purposes": {"purpose.choir_contest": 300, "purpose.piano_tuning": 60},
+      "destinations": {"place.low_lantern": 120},
+      "belongings": {"goods.harmonica": 110, "goods.book": 110, "goods.spectacle_case": 70, "goods.candle": 70},
+      "bags": {"model.instrument_case": 80},
+      "hats": {"hat.none": 60}
+    },
+    {
+      "id": "theme.dog_show",
+      "name": "the dog show",
+      "purposes": {"purpose.dog_show": 320},
+      "destinations": {"place.little_vessen": 120},
+      "belongings": {"goods.sausage": 110, "goods.blanket_roll": 80, "goods.yarn": 80, "goods.soap_tin": 70},
+      "bags": {"model.doctor_bag": 20, "model.suitcase_oxblood": 20},
+      "hats": {"hat.fur_hat": 80}
+    },
+    {
+      "id": "theme.seaside_outing",
+      "name": "a seaside outing",
+      "purposes": {"purpose.sea_air": 300, "purpose.old_friend": 60},
+      "destinations": {"place.tallow_quay": 90, "place.wick_ferry": 90},
+      "belongings": {"goods.tinned_peaches": 90, "goods.blanket_roll": 80, "goods.spectacle_case": 70, "goods.book": 60, "goods.hand_mirror": 50},
+      "bags": {"model.suitcase_oxblood": 30},
+      "hats": {"hat.straw_hat": 70, "hat.rain_hood": 40}
+    }
+  ]
+}
