@@ -6,6 +6,7 @@ using Halt.Core.Desk.Cases;
 using Halt.Core.Desk;
 using Halt.Core.Voxels;
 using HaltNine.Voxel;
+using HaltNine.Voxel.Baked;
 using HaltNine.Voxel.Bodies;
 using HaltNine.Voxel.Look;
 using HaltNine.Voxel.Rigs;
@@ -118,6 +119,7 @@ namespace HaltNine.Booth
         private RigView _lamp = null!;
         private Transform _keyLight = null!;
         private Quaternion _keyAim;
+        private BakedLight? _baked;
         private System.Random _random = new System.Random(9);
         private Strike? _strike;
 
@@ -574,6 +576,8 @@ namespace HaltNine.Booth
             }
         }
 
+        private void OnDestroy() => _baked?.Dispose();
+
         private void BuildDesk()
         {
             var desk = new GameObject("Desk") { layer = StageLayers.Desk };
@@ -613,7 +617,7 @@ namespace HaltNine.Booth
         private void AddWall(float left, float bottom, int width, int height)
         {
             const int PlankWidth = 14;
-            byte plank = _shelf.Material("leather_pine");
+            byte plank = _shelf.Material("painted_pine");
             var wall = new VoxelVolume(width, height, 3);
             int first = Mathf.RoundToInt((left + 10f) * 100f);
             for (int x = 0; x < width; x++)
@@ -631,8 +635,14 @@ namespace HaltNine.Booth
             Transform look = _shelf.Look.Apply(transform).transform;
             look.localPosition = BagPlace;
             _keyLight = look.Find("Lamp");
-            _keyAim = _keyLight.localRotation;
             BoothMood mood = BoothMood.Now;
+            if (mood.KeyFrom is { } from)
+            {
+                _keyLight.localPosition = from - BagPlace;
+                _keyLight.localRotation = Quaternion.LookRotation(mood.KeyTo - from);
+            }
+
+            _keyAim = _keyLight.localRotation;
             RenderSettings.ambientSkyColor *= mood.RoomColour * mood.Room;
             RenderSettings.ambientEquatorColor *= mood.RoomColour * mood.Room;
             RenderSettings.ambientGroundColor *= mood.RoomColour * mood.Room;
@@ -643,6 +653,15 @@ namespace HaltNine.Booth
             key.color *= mood.KeyColour;
             key.spotAngle = mood.KeyAngle;
             key.innerSpotAngle = mood.KeyCore;
+            _baked = mood.IsBaked ? BakedLight.Load("HaltLight/booth") : null;
+            if (_baked != null)
+            {
+                // The dusk is in there already.
+                look.Find("Window").GetComponent<Light>().enabled = false;
+                _baked.Show(transform);
+                BakedLight.SetStrength(key, mood.ColdColour, mood.Cold);
+            }
+
             _boardLight = AddLamp("Board Light", mood.BoardFrom, Lamplight, mood.Board, 6f);
             if (mood.BoardCone > 0f)
             {
@@ -677,6 +696,14 @@ namespace HaltNine.Booth
             Light bulb = AddLamp("Lamp Bulb", Vector3.zero, BoothMood.Now.BulbColour, BoothMood.Now.Bulb, BoothMood.Now.BulbRange);
             bulb.transform.SetParent(_lamp.Joint("shade").transform, false);
             bulb.transform.localPosition = new Vector3(0f, -0.1f, -0.03f);
+            if (BoothMood.Now.BulbTo is { } to)
+            {
+                bulb.type = LightType.Spot;
+                bulb.spotAngle = 120f;
+                bulb.innerSpotAngle = 50f;
+                bulb.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(to) - bulb.transform.position);
+            }
+
             Transform shade = _lamp.Joint("shade").transform;
             LampGlow.Create(shade, new Vector3(0f, -0.07f, 0f), 0.055f, 0.17f, 0.2f, new Color(1f, 0.72f, 0.36f) * BoothMood.Now.Glow);
         }

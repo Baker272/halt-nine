@@ -230,6 +230,36 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator TheLampShinesIntoTheOpenBagAndNotOnTheWall()
+    {
+        // The bag of the approved picture.
+        const string Suitcase = "suitcase_oxblood";
+        for (ulong seed = 40; seed < 60; seed++)
+        {
+            yield return _rehearsal.Open(seed);
+            Must(Day.Do(new OpenPlatform()));
+            Must(Day.Do(new CallNextPassenger()));
+            if (Day.Now.Desk.Passenger!.Bag.ModelId.EndsWith(Suitcase))
+            {
+                break;
+            }
+        }
+
+        Assert.That(Day.Now.Desk.Passenger!.Bag.ModelId, Does.EndWith(Suitcase));
+        Must(Day.Do(new OpenBag()));
+        yield return _rehearsal.Frames("30-lamp-bag");
+        Day.Change(view => view.Page = "paper0");
+        yield return _rehearsal.Frames("31-lamp-desk");
+        Day.FinishMotion();
+        yield return null;
+        var measured = new Dictionary<string, float>();
+        yield return _rehearsal.Measure(measured, ("bag", new Vector3(0.3f, 0.12f, 0.03f)), ("wall by the lamp", new Vector3(0.62f, 0.42f, 0.33f)), ("far wall", new Vector3(0.3f, 0.95f, 0.33f)));
+        Debug.Log("MEASURED light: " + string.Join(", ", measured.Select(m => m.Key + " " + m.Value.ToString("0.000"))));
+        Assert.That(measured["bag"], Is.GreaterThan(measured["wall by the lamp"] * 1.5f));
+        Assert.That(measured["wall by the lamp"], Is.GreaterThan(measured["far wall"]));
+    }
+
+    [UnityTest]
     public IEnumerator BeforeTheScaleEveryBagOfAModelFallsTheSame()
     {
         var weights = new Dictionary<string, (float Mass, Vector3 Centre)>();
