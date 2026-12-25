@@ -13,10 +13,11 @@ namespace Halt.Core.Desk
     /// <summary>The passenger at the desk, as far as the player knows them.</summary>
     public sealed class PassengerView
     {
-        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag)
+        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag, bool mentionsTheme)
         {
             PersonId = person.Id;
             Number = number;
+            MentionsTheme = mentionsTheme;
             BodyId = person.BodyId;
             HatId = person.FaceValue(FactField.Hat);
             ScarId = person.FaceValue(FactField.Scar);
@@ -46,6 +47,12 @@ namespace Halt.Core.Desk
 
         /// <summary>1 for the first passenger on this train.</summary>
         public int Number { get; }
+
+        /// <summary>
+        /// True for the few who say something about what today's train is like. The seed picks their
+        /// seats, whoever sits there. So it means nothing.
+        /// </summary>
+        public bool MentionsTheme { get; }
 
         /// <summary>The rig of their body, such as rig.porter.</summary>
         public string BodyId { get; }
