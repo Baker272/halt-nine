@@ -33,7 +33,7 @@ namespace Halt.Bots.Solver
         /// <summary>Only what it saw. Without <see cref="Hints.Papers"/> that is nothing.</summary>
         Honest,
 
-        /// <summary>Two claims at random about papers or story, but none where the tally is at zero.</summary>
+        /// <summary>Two claims at random, but none about anything where the tally is at zero.</summary>
         Random,
 
         /// <summary>The same with the two claims that are most often true.</summary>
@@ -61,7 +61,8 @@ namespace Halt.Bots.Solver
         private readonly Hints _hints;
         private readonly ClaimHabit _claims;
         private readonly Dictionary<Situation, Verdict> _bestStamp = new Dictionary<Situation, Verdict>();
-        private readonly Dictionary<(Suit, FactField, FactSource?, FactField?), double> _odds = new Dictionary<(Suit, FactField, FactSource?, FactField?), double>();
+        /// <summary>How often each kind of claim is right about someone who has that kind of trouble.</summary>
+        private readonly Dictionary<(FactSource, FactField, FactSource?, FactField?), double> _odds = new Dictionary<(FactSource, FactField, FactSource?, FactField?), double>();
 
         /// <summary>Learns from the first days of that many runs with the same options.</summary>
         public Guesser(GameRules rules, int lessons, int days, RunOptions options, Hints hints, ClaimHabit claims = ClaimHabit.Honest)
@@ -106,7 +107,7 @@ namespace Halt.Bots.Solver
                 {
                     foreach (ClaimGuess claim in Guess(now, luck))
                     {
-                        CaseSolver.Do(run, new Cite(claim.Wrong, claim.Against));
+                        CaseSolver.Do(run, new Cite(claim.First, claim.Second));
                     }
                 }
 
@@ -128,7 +129,8 @@ namespace Halt.Bots.Solver
                 List<ClaimGuess> claims = _claims == ClaimHabit.BestOdds || _claims == ClaimHabit.BestSingle ? ClaimGuess.AllFor(run.Observe().Desk) : new List<ClaimGuess>();
                 CaseResult result = CaseSolver.Do(run, new Stamp(Verdict.Pass)).Events.OfType<PassengerStamped>().Single().Result;
                 learned.Add(new Lesson(situation, result.RightVerdict,
-                    claims.Select(c => (c.Shape, result.Tells.Any(t => FairnessAudit.Proves(c.Wrong, c.Against, t)))).ToList()));
+                    claims.Where(c => result.Tells.Any(t => t.Suit == c.Suit))
+                        .Select(c => (c.Shape, result.Tells.Any(t => t.IsProvenBy(c.First, c.Second)))).ToList()));
             }
         }
 
@@ -145,10 +147,10 @@ namespace Halt.Bots.Solver
 
         private IEnumerable<ClaimGuess> Guess(DeskView desk, RandomStream luck)
         {
-            List<ClaimGuess> open = ClaimGuess.AllFor(desk).Where(c => desk.Tally!.Rows.Any(r => r.Suit == c.Suit && r.Left > 0)).ToList();
+            List<ClaimGuess> open = ClaimGuess.AllFor(desk).Where(c => LeftWith(c.Suit) > 0).ToList();
             if (_claims != ClaimHabit.Random)
             {
-                return open.OrderByDescending(c => _odds.GetValueOrDefault(c.Shape)).Take(_claims == ClaimHabit.BestSingle ? 1 : MostClaims).ToList();
+                return open.OrderByDescending(c => _odds.GetValueOrDefault(c.Shape) * LeftWith(c.Suit)).Take(_claims == ClaimHabit.BestSingle ? 1 : MostClaims).ToList();
             }
 
             var chosen = new List<ClaimGuess>();
@@ -160,6 +162,8 @@ namespace Halt.Bots.Solver
             }
 
             return chosen;
+
+            int LeftWith(Suit suit) => desk.Tally!.Rows.Single(r => r.Suit == suit).Left;
         }
 
         /// <summary>All that a guesser knows when it stamps.</summary>
@@ -186,7 +190,7 @@ namespace Halt.Bots.Solver
 
         private sealed class Lesson
         {
-            public Lesson(Situation situation, Verdict right, List<((Suit, FactField, FactSource?, FactField?) Shape, bool IsTrue)> claims)
+            public Lesson(Situation situation, Verdict right, List<((FactSource, FactField, FactSource?, FactField?) Shape, bool IsTrue)> claims)
             {
                 Situation = situation;
                 Right = right;
@@ -197,7 +201,7 @@ namespace Halt.Bots.Solver
 
             public Verdict Right { get; }
 
-            public List<((Suit, FactField, FactSource?, FactField?) Shape, bool IsTrue)> Claims { get; }
+            public List<((FactSource, FactField, FactSource?, FactField?) Shape, bool IsTrue)> Claims { get; }
         }
     }
 }
