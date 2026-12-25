@@ -51,14 +51,34 @@ namespace HaltNine.Booth
         /// <summary>A sheet with a heading and its facts in two columns.</summary>
         public static VisualElement Sheet(IDesk desk, string title, IEnumerable<Fact> facts, string look = "paper-plain")
         {
+            Fact[] all = facts.ToArray();
             VisualElement grid = Make.Box("fields");
-            foreach (Fact fact in facts)
+            VisualElement sheet = Make.Box("sheet", look).Holding(Make.Text(title, "sheet-title", "tab-title"));
+            (string Hat, string Scar)? face = Portrait.FaceIn(all);
+            if (face is { } seen)
+            {
+                // What the picture shows stands beside it in words, for everyone who cannot tell the pictures apart.
+                VisualElement beside = Make.Box("photo-words");
+                foreach (Fact fact in all.Where(IsInPicture))
+                {
+                    beside.Add(Field(desk, fact));
+                }
+
+                VisualElement photo = Make.Box("photo");
+                photo.style.backgroundImage = desk.Photograph(seen.Hat, seen.Scar);
+                sheet.Add(Make.Box("photo-row").Holding(photo, beside));
+            }
+
+            foreach (Fact fact in all.Where(fact => face == null || !IsInPicture(fact)))
             {
                 grid.Add(Field(desk, fact));
             }
 
-            return Make.Box("sheet", look).Holding(Make.Text(title, "sheet-title", "tab-title"), grid);
+            sheet.Add(grid);
+            return sheet;
         }
+
+        private static bool IsInPicture(Fact fact) => fact.Ref.Field == FactField.Hat || fact.Ref.Field == FactField.Scar;
 
         /// <summary>Numbers and dates are typed into the form, so digits stand under digits.</summary>
         private static bool IsTyped(FactField field) => field is FactField.Issued or FactField.Expires or FactField.Serial
