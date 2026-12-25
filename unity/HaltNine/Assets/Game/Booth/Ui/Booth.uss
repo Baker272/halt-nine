@@ -314,6 +314,8 @@
 .tell { flex-direction: row; margin-top: 6px; margin-bottom: 4px; }
 .tell-mark { width: 100px; padding-right: 8px; flex-shrink: 0; font-size: var(--text-body); color: var(--ink-red); -unity-font-style: bold; }
 .tell-found > .tell-mark { color: var(--ink-green); }
+.moment { flex-direction: row; align-items: center; }
+.moment > .grow { margin-left: 8px; }
 .tell-name { font-size: var(--text-value); -unity-font-style: bold; }
 .earned { margin-top: 6px; }
 .earned-line { flex-direction: row; align-items: center; }

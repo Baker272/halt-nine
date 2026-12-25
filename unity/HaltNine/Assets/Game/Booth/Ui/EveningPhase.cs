@@ -73,12 +73,39 @@ namespace HaltNine.Booth
             }
 
             VisualElement all = Make.Box().Holding(day);
+            foreach (DayMoment moment in desk.Words.Game.WhatMattered(desk.Now))
+            {
+                all.Add(Moment(desk, moment));
+            }
+
             foreach (CaseResult result in desk.Now.Desk.Results)
             {
                 all.Add(CaseCard(desk, result, withReaction: false));
             }
 
             return all;
+        }
+
+        /// <summary>One thing that mattered today, with the flap or the tag it is about.</summary>
+        private static VisualElement Moment(IDesk desk, DayMoment moment)
+        {
+            VisualElement text = Make.Box("grow");
+            for (int i = 0; i < moment.Lines.Count; i++)
+            {
+                text.Add(Make.Text(moment.Lines[i].ToString(), i == 0 ? "tell-name" : "body"));
+            }
+
+            VisualElement card = Make.Box("sheet", "moment");
+            if (moment.Kind == DayMomentKind.Exhibits)
+            {
+                card.Add(BoardPhase.Tag());
+            }
+            else if (desk.Now.DayEnd?.BestPull?.Carrier is { } carrier)
+            {
+                card.Add(BoardPhase.FlapTile(carrier.Flap));
+            }
+
+            return card.Holding(text);
         }
     }
 }

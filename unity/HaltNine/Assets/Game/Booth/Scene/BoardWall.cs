@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Halt.Core.Board;
+using Halt.Core.Flow;
 using Halt.Core.Voxels;
 using HaltNine.Stage;
 using HaltNine.Voxel;
@@ -166,6 +167,23 @@ namespace HaltNine.Booth
                 _shown[cell] = cells[cell].Flap;
                 _flaps[cell].sharedMesh = MeshOf(cells[cell].Flap, cells[cell].IsPinned, false);
                 _raise[cell].Target = 0f;
+            }
+        }
+
+        /// <summary>The best board of the day, for its end. The Evidence that carried it stands out.</summary>
+        public void ShowBest(BoardView board, BestPullView best)
+        {
+            if (_isWaving)
+            {
+                EndWave();
+            }
+
+            ShowScored(best.Result.Cells);
+            FillGauge(board.Total.Value, board.Duty, atOnce: true);
+            HangTags(0);
+            if (best.Carrier is { } carrier)
+            {
+                _raise[carrier.Cell].Target = RaisedBy;
             }
         }
 

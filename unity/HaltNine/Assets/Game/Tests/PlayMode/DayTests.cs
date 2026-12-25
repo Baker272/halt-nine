@@ -604,6 +604,40 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator TheEveningShowsWhatMattered()
+    {
+        yield return AtTheBoard();
+        if (Day.Now.Flaps.Evidence.Count > 0)
+        {
+            Day.Change(view => view.Evidence = 0);
+            BoardPhase.TapCell(Day, 7);
+        }
+
+        while (Day.Now.Board.Stage != BoardStage.Closed)
+        {
+            Must(Day.Do(new PullLever()));
+            Must(Day.Do(new ScoreBoard()));
+        }
+
+        Must(Day.Do(new LeaveBoard()));
+        Day.FinishMotion();
+        yield return null;
+        BestPullView best = Day.Now.DayEnd!.BestPull!;
+        Mesh[] shown = Flaps();
+        for (int cell = 0; cell < shown.Length; cell++)
+        {
+            CellFlap scored = best.Result.Cells[cell];
+            Assert.That(shown[cell], Is.SameAs(Day.Booth.Board.MeshOf(scored.Flap, scored.IsPinned, false)), "cell " + cell);
+        }
+
+        VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+        Assert.That(root.Query(className: "moment").ToList().Count, Is.EqualTo(Day.Words.Game.WhatMattered(Day.Now).Count));
+        yield return _rehearsal.Frames("39-evening", ScreenLayout.Cover, ScreenLayout.Inner);
+        Must(Day.Do(new EndDay()));
+        Assert.That(Day.Now.DayEnd, Is.Null);
+    }
+
+    [UnityTest]
     public IEnumerator PressurePaysForFlipsAndExhibitsOpenPins()
     {
         // Somebody whose bag holds something forbidden in plain sight.
