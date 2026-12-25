@@ -1,6 +1,6 @@
 # W2, Phase 2: shop, seals, balance
 
-Model and effort: Opus 5.6, Medium.
+Model and effort: Opus 5.6, Medium. High for step 1.
 
 **Goal.** Money matters: every Dusk has a choice that hurts a little, and the numbers are proven by bots.
 
@@ -51,6 +51,7 @@ W1 hands over `BoardLimits`: patterns that do not score, a filed suit that count
 ## Step 4: balance
 
 - Bots that play whole runs of 6 circuits with shop, seals, presses and Auditors, at 55, 70, 80, 90 and 100 percent right stamps. At least 2,000 runs each. Since decision 104 the pay depends on claims too, so every level has a claim rate: the standard is one proven claim in every right case on a guilty passenger, and only that row compares with Master 6.5. One more row never claims. The full report runs by hand, about 15 minutes, and a small version of it is a test.
+- Tune on one set of seeds and report on a fresh one, and name both. Numbers that were tuned and measured on the same seeds look better than they are.
 - A second kind of bot that plans around one seal it owns, because the first simulation called five seals weak partly for want of a plan (Master 6.5).
 - `docs/BALANCE.md`: win rates beside Master 6.5, the same for the three days a player gets, which seals the winners held, what each Auditor costs, how much Scrip is left over, and where a bot stops caring. Say what you changed and why.
 - The idea of the Fable ticket is in the game on trial: a re-flip costs 8 of the Pressure the train left over (decisions 110, 111 and 113). Report how much of it is spent once there is a shop to win for.

@@ -28,18 +28,32 @@ The Smiler is the only one at the desk. The solver has to settle every case on s
 ## Step 2: money at the desk
 
 - **Every money effect of a case is settled when the case closes, and worked out only from the Observation and the rulebook (decision 99).** The purse does not move before. No refusal depends on what is hidden.
-- Class C goods: legal once duty is paid, and always declared on the waybill (decision 100). `ChargeDuty` is allowed for everybody at the desk, once for each case, and is judged like a stamp. The sum follows from the waybill and the rulebook. PASS without charging is a wrong stamp when something of class C is declared, and so is charging somebody who owes nothing. The rulebook says both.
+- Class C goods: legal once duty is paid, and always declared on the waybill (decision 100). `ChargeDuty` is allowed for everybody at the desk, once for each case, and is judged like a stamp. The sum follows from the waybill and the rulebook. PASS without charging is a wrong stamp when something of class C is declared, and so is charging somebody who owes nothing. The rulebook says both. The conductor's tally leaves duty out, because nothing is wrong with somebody who owes it.
 - Cutting an innocent person's bag costs 3 Scrip. The warning comes before the first cut of every bag and always says the same. The cost comes when the case closes. The purse never goes below 0.
 - `ChargeDuty` and the cost of damage give amounts to the Economy through one method that W2 offers. The Desk never writes the purse itself.
 
 ## Step 3: ways of hiding
 
-The table in `docs/PHYSICS.md` 6.3 is the answer to cases that feel alike, and the research says that sameness is the top complaint about games like this. The Lead fills in the exact list after the Fable ticket on the desk. What is sure:
+This step comes first, because it needs nothing from W2. The research says that sameness is the top complaint about games like this, and the table in `docs/PHYSICS.md` 6.3 is the answer.
+
+Today `Smuggling` knows four ways: packed so that weight and lean fit, in plain sight, hidden, and hidden with a waybill that fits. Two more come now:
+
+| New way | Weight | Lean | X-ray | What the player learns |
+|---|---|---|---|---|
+| Two loads that balance: the same forbidden thing in two hiding places | Shows | Passes | Two shadows | A level bag is no proof of an honest one |
+| Lead lining: a thin box of lead around the thing, in the hiding place | Shows, much too heavy | As it falls | One solid block, no shape inside | The plate says where, only the cut says what |
+
+- The lead is real voxels of a new, very dense material (pillar 4). You may add that one material. The plate adds up density, so look whether the shape inside really drowns in it. If it does not, make the box thicker and leave the plate as it is. Lead never lies in an honest bag, and the rulebook says so in one line.
+- Both use the tells that exist. A new `TellKind` or tool is not part of this.
+- All five bags have two hiding places or more. When nothing fits or nothing balances, another way is picked, as `Smuggling` does today.
+- Not now: rags, because only Shake would notice them, and goods inside goods, because voxels have to know their owner first (decision 59). W3 builds that beside you.
+
+What counts for every way:
 
 - One way of hiding is one entry in content plus one packer, and `CaseBuilder` picks one after the honest person is complete.
 - Every way leaves two independent tells, one of them for 4 Pressure or less.
 - `VarietyReport` counts how often two guilty passengers of one run show the same combination of tells. Today it is about 30 in 100. Say what it becomes.
-- Goods inside goods need voxels that know their owner first (decision 59).
+- Every new way keeps careful smugglers as hard to tell from honest people as today. The Reviewer runs probe F once at the end, with fresh seeds.
 
 ## Step 4: a new morning each day
 
