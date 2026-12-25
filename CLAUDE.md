@@ -66,11 +66,14 @@ python3 assets-src/build.py --check
 python3 assets-src/sounds/build.py --check        (needs numpy)
 python3 assets-src/light/build.py --check         (needs numpy)
 python3 assets-src/film/build.py --check          (needs numpy)
+python3 tools/check_release.py          (no debug tools in the released core)
 python3 tools/check_private.py          (no key path, home folder or asset pack file in git)
 python3 tools/check_schemas.py        (needs jsonschema; add new content files to its list)
 ```
 
 If Microsoft's download hosts are blocked in the cloud, `apt-get install -y dotnet-sdk-10.0` works on Ubuntu 24.04.
+
+Run what your change touches, once. CI runs the core tests on every push. The full Unity set runs once for a finished pull request or build, and a balance report once for each rules change (decision 114).
 
 Before calling work done, follow the list in Master 21. Never say something works if you did not run it. "Not tested" is a fine answer.
 

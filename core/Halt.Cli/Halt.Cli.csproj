@@ -8,5 +8,6 @@
     <ProjectReference Include="../Halt.Bots/Halt.Bots.csproj" />
     <ProjectReference Include="../src/Halt.Core/Halt.Core.csproj" />
     <ProjectReference Include="../src/Halt.Content/Halt.Content.csproj" />
+    <ProjectReference Include="../src/Halt.Debugging/Halt.Debugging.csproj" Condition="'$(HaltDebug)' != 'false'" />
   </ItemGroup>
 </Project>

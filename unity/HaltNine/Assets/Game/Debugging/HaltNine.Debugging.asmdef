@@ -1,0 +1,14 @@
+{
+  "name": "HaltNine.Debugging",
+  "rootNamespace": "HaltNine.Debugging",
+  "references": ["Halt.Core", "Halt.Content", "Halt.Debugging", "HaltNine.Booth", "Unity.InputSystem"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_EDITOR || HALT_DEBUG"],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

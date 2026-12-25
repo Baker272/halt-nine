@@ -5,7 +5,7 @@ using Halt.Core.Rules;
 namespace Halt.Core.Saves
 {
     /// <summary>One saved run with three rolling backups.</summary>
-    public sealed class SaveSlot
+    public sealed partial class SaveSlot
     {
         public const int Backups = 3;
 
@@ -21,11 +21,16 @@ namespace Halt.Core.Saves
         }
 
         /// <summary>Call after every command, so a kill loses at most one action.</summary>
-        public void Save(GameSession session) => _storage.Write(CurrentName, SaveCodec.Encode(session.ToSave()));
+        public void Save(GameSession session)
+        {
+            KeepRunsApart(session);
+            _storage.Write(CurrentName, SaveCodec.Encode(session.ToSave()));
+        }
 
         /// <summary>Call at phase boundaries. Keeps the previous save as a backup, then starts a fresh command list.</summary>
         public void SaveCheckpoint(GameSession session)
         {
+            KeepRunsApart(session);
             byte[]? current = _storage.Read(CurrentName);
             if (current != null && IsReadable(current))
             {
@@ -79,6 +84,7 @@ namespace Halt.Core.Saves
                 {
                     SaveData save = SaveCodec.Decode(file);
                     GameSession session = GameSession.Resume(save, rules);
+                    KeepRunsApart(session);
                     byte[]? view = _storage.Read(ViewName);
                     byte[]? viewData = view == null ? null : ViewDataCodec.Decode(view, session.StateHash());
                     return new LoadedRun(session, save, backup, problem, viewData);
@@ -96,6 +102,9 @@ namespace Halt.Core.Saves
 
             return null;
         }
+
+        /// <summary>Test builds have a body for this. It throws when a debug run and a real run would mix.</summary>
+        partial void KeepRunsApart(GameSession session);
 
         private string CurrentName => _name + ".hsav";
 

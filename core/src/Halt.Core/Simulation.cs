@@ -15,7 +15,7 @@ namespace Halt.Core
     /// The whole game without a screen. Commands go in, events come out. The same seed, options,
     /// rules and commands give the same state on every platform.
     /// </summary>
-    public sealed class Simulation
+    public sealed partial class Simulation
     {
         /// <summary>
         /// Raise this whenever a code change makes the same commands lead to a different state.

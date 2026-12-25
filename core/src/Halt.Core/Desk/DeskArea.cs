@@ -446,7 +446,8 @@ namespace Halt.Core.Desk
             FlowArea.FinishPhase(state, rules, events);
         }
 
-        private static CaseResult CloseCase(
+        /// <summary>Judges one case and pays for it. Also for debug commands, which must pay like the desk.</summary>
+        internal static CaseResult CloseCase(
             RunState state, GameRules rules, PersonRecord person, Verdict? verdict, IReadOnlyList<Citation> citations)
         {
             int day = state.Flow.Day;
