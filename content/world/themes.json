@@ -3,56 +3,56 @@
     {
       "id": "theme.market_day",
       "name": "market day",
-      "purposes": {"purpose.harvest_work": 110, "purpose.bakery_work": 110, "purpose.bee_keeping": 80, "purpose.net_making": 80},
-      "destinations": {"place.candle_row": 120},
-      "belongings": {"goods.loaf": 90, "goods.sausage": 90, "goods.pickle_jar": 90, "goods.tinned_peaches": 60, "goods.empty_tin": 40},
+      "purposes": {"purpose.harvest_work": 220, "purpose.bakery_work": 220, "purpose.bee_keeping": 160, "purpose.net_making": 160},
+      "destinations": {"place.candle_row": 190},
+      "belongings": {"goods.loaf": 140, "goods.sausage": 140, "goods.pickle_jar": 140, "goods.tinned_peaches": 90, "goods.empty_tin": 60},
       "bags": {"model.suitcase_oxblood": 20},
-      "hats": {"hat.straw_hat": 50, "hat.flat_cap": 20}
+      "hats": {"hat.straw_hat": 80, "hat.flat_cap": 30}
     },
     {
       "id": "theme.wedding_party",
       "name": "a wedding party",
-      "purposes": {"purpose.wedding": 300, "purpose.family_visit": 60},
-      "destinations": {"place.orrin_bridge": 120},
-      "belongings": {"goods.folded_shirt": 90, "goods.hand_mirror": 90, "goods.shaving_kit": 90, "goods.soap_tin": 60, "goods.pocket_watch": 50},
+      "purposes": {"purpose.wedding": 600, "purpose.family_visit": 120},
+      "destinations": {"place.orrin_bridge": 190},
+      "belongings": {"goods.folded_shirt": 140, "goods.hand_mirror": 140, "goods.shaving_kit": 140, "goods.soap_tin": 90, "goods.pocket_watch": 80},
       "bags": {"model.suitcase_oxblood": 40},
-      "hats": {"hat.felt_hat": 90}
+      "hats": {"hat.felt_hat": 140}
     },
     {
       "id": "theme.night_shift",
       "name": "the night shift going home",
-      "purposes": {"purpose.lamp_repairs": 120, "purpose.boiler_fitting": 120, "purpose.track_inspection": 120},
-      "destinations": {"place.marl_junction": 120},
-      "belongings": {"goods.boots": 80, "goods.alarm_clock": 80, "goods.tea_tin": 80, "goods.mittens": 60, "goods.blanket_roll": 60},
+      "purposes": {"purpose.lamp_repairs": 240, "purpose.boiler_fitting": 240, "purpose.track_inspection": 240},
+      "destinations": {"place.marl_junction": 190},
+      "belongings": {"goods.boots": 120, "goods.alarm_clock": 120, "goods.tea_tin": 120, "goods.mittens": 90, "goods.blanket_roll": 90},
       "bags": {"model.doctor_bag": 40},
-      "hats": {"hat.flat_cap": 70, "hat.wool_hat": 30}
+      "hats": {"hat.flat_cap": 100, "hat.wool_hat": 40}
     },
     {
       "id": "theme.choir_on_tour",
       "name": "a choir on tour",
-      "purposes": {"purpose.choir_contest": 300, "purpose.piano_tuning": 60},
-      "destinations": {"place.low_lantern": 120},
-      "belongings": {"goods.harmonica": 110, "goods.book": 110, "goods.spectacle_case": 70, "goods.candle": 70},
+      "purposes": {"purpose.choir_contest": 600, "purpose.piano_tuning": 120},
+      "destinations": {"place.low_lantern": 190},
+      "belongings": {"goods.harmonica": 160, "goods.book": 160, "goods.spectacle_case": 100, "goods.candle": 100},
       "bags": {"model.instrument_case": 80},
-      "hats": {"hat.none": 60}
+      "hats": {"hat.none": 90}
     },
     {
       "id": "theme.dog_show",
       "name": "the dog show",
-      "purposes": {"purpose.dog_show": 320},
-      "destinations": {"place.little_vessen": 120},
-      "belongings": {"goods.sausage": 110, "goods.blanket_roll": 80, "goods.yarn": 80, "goods.soap_tin": 70},
+      "purposes": {"purpose.dog_show": 640},
+      "destinations": {"place.little_vessen": 190},
+      "belongings": {"goods.sausage": 160, "goods.blanket_roll": 120, "goods.yarn": 120, "goods.soap_tin": 100},
       "bags": {"model.doctor_bag": 20, "model.suitcase_oxblood": 20},
-      "hats": {"hat.fur_hat": 80}
+      "hats": {"hat.fur_hat": 120}
     },
     {
       "id": "theme.seaside_outing",
       "name": "a seaside outing",
-      "purposes": {"purpose.sea_air": 300, "purpose.old_friend": 60},
-      "destinations": {"place.tallow_quay": 90, "place.wick_ferry": 90},
-      "belongings": {"goods.tinned_peaches": 90, "goods.blanket_roll": 80, "goods.spectacle_case": 70, "goods.book": 60, "goods.hand_mirror": 50},
+      "purposes": {"purpose.sea_air": 600, "purpose.old_friend": 120},
+      "destinations": {"place.tallow_quay": 140, "place.wick_ferry": 140},
+      "belongings": {"goods.tinned_peaches": 140, "goods.blanket_roll": 120, "goods.spectacle_case": 100, "goods.book": 90, "goods.hand_mirror": 80},
       "bags": {"model.suitcase_oxblood": 30},
-      "hats": {"hat.straw_hat": 70, "hat.rain_hood": 40}
+      "hats": {"hat.straw_hat": 100, "hat.rain_hood": 60}
     }
   ]
 }

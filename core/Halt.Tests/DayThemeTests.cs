@@ -106,7 +106,7 @@ namespace Halt.Tests
                     Assert.Null(dawn.NextTheme);
                     if (promised != null)
                     {
-                        Assert.Contains(PlayedText.Content.Strings[promised + ".today"], text.Bulletin(dawn).Select(l => l.ToString()));
+                        Assert.Equal(PlayedText.Content.Strings[promised + ".today"], text.Bulletin(dawn).First().ToString());
                     }
 
                     var heard = new List<string>();
@@ -186,13 +186,13 @@ namespace Halt.Tests
         }
 
         [Theory]
-        [InlineData("purpose.wedding\": 300", "purpose.weding\": 300", "There is no purpose \"purpose.weding\".")]
+        [InlineData("purpose.wedding\": 600", "purpose.weding\": 600", "There is no purpose \"purpose.weding\".")]
         [InlineData("place.candle_row", "place.greywater", "There is no stop on the line \"place.greywater\".")]
         [InlineData("goods.loaf", "goods.service_pistol", "There is no harmless thing \"goods.service_pistol\".")]
         [InlineData("model.instrument_case", "model.boots", "There is no bag \"model.boots\".")]
         [InlineData("hat.fur_hat", "hat.crown", "There is no hat \"hat.crown\".")]
-        [InlineData("purpose.wedding\": 300", "purpose.wedding\": 0", "must be from 1 to 1000.")]
-        [InlineData("\"hats\": {\"hat.fur_hat\": 80}", "\"bodies\": {\"rig.porter\": 80}", "Unknown field \"bodies\".")]
+        [InlineData("purpose.wedding\": 600", "purpose.wedding\": 0", "must be from 1 to 1000.")]
+        [InlineData("\"hats\": {\"hat.fur_hat\": 120}", "\"bodies\": {\"rig.porter\": 80}", "Unknown field \"bodies\".")]
         public void A_theme_can_only_weigh_what_it_may(string good, string bad, string problem)
         {
             Dictionary<string, byte[]> files = RealContent.Files();
