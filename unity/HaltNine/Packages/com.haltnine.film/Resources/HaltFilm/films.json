@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "films": [
+    {"id": "kettle.steam", "sheet": "HaltFilm/kettle.steam", "width": 48, "height": 80, "frames": 36, "columns": 8, "fps": 12, "loop": true, "smooth": true, "texel_mm": 5, "anchor": [24, 1], "scroll": [0.0, 0.0], "use": "Over the spout of a hot kettle"},
+    {"id": "bag.dust", "sheet": "HaltFilm/bag.dust", "width": 152, "height": 36, "frames": 18, "columns": 2, "fps": 15, "loop": false, "smooth": false, "texel_mm": 5, "anchor": [76, 0], "scroll": [0.0, 0.0], "use": "Where a bag lands. Stands at its front edge, scaled to its width (this one is 48 cm wide)"},
+    {"id": "stamp.dust", "sheet": "HaltFilm/stamp.dust", "width": 64, "height": 28, "frames": 14, "columns": 3, "fps": 15, "loop": false, "smooth": false, "texel_mm": 5, "anchor": [32, 0], "scroll": [0.0, 0.0], "use": "Where a stamp hits. Stands at the front edge of the stamp"},
+    {"id": "lamp.dust", "sheet": "HaltFilm/lamp.dust", "width": 96, "height": 96, "frames": 48, "columns": 7, "fps": 8, "loop": true, "smooth": true, "texel_mm": 2.5, "anchor": [48, 95], "scroll": [0.0, 0.0], "use": "In the light under the desk lamp. The anchor is the bulb"},
+    {"id": "snow.near", "sheet": "HaltFilm/snow.near", "width": 96, "height": 96, "frames": 1, "columns": 1, "fps": 1, "loop": true, "smooth": false, "texel_mm": 9, "anchor": [48, 48], "scroll": [0.09, -0.5], "use": "Outside the window, nearest. Three sheets at different distances make the depth"},
+    {"id": "snow.middle", "sheet": "HaltFilm/snow.middle", "width": 96, "height": 96, "frames": 1, "columns": 1, "fps": 1, "loop": true, "smooth": false, "texel_mm": 12, "anchor": [48, 48], "scroll": [0.06, -0.42], "use": "Outside the window, in the middle. Three sheets at different distances make the depth"},
+    {"id": "snow.far", "sheet": "HaltFilm/snow.far", "width": 96, "height": 96, "frames": 1, "columns": 1, "fps": 1, "loop": true, "smooth": false, "texel_mm": 18, "anchor": [48, 48], "scroll": [0.04, -0.36], "use": "Outside the window, far off. Three sheets at different distances make the depth"},
+    {"id": "glass.breath", "sheet": "HaltFilm/glass.breath", "width": 56, "height": 40, "frames": 36, "columns": 5, "fps": 10, "loop": false, "smooth": true, "texel_mm": 5, "anchor": [28, 20], "scroll": [0.0, 0.0], "use": "On the inside of the pane, below the chin, so that no face is ever hidden"},
+    {"id": "cut.splinters", "sheet": "HaltFilm/cut.splinters", "width": 96, "height": 96, "frames": 16, "columns": 4, "fps": 24, "loop": false, "smooth": false, "texel_mm": 2.5, "anchor": [48, 58], "scroll": [0.0, 0.0], "use": "Out of a cut in wood, leather or card, in the colour of what was cut"},
+    {"id": "cut.lint", "sheet": "HaltFilm/cut.lint", "width": 96, "height": 96, "frames": 24, "columns": 5, "fps": 16, "loop": false, "smooth": false, "texel_mm": 2.5, "anchor": [48, 58], "scroll": [0.0, 0.0], "use": "Out of a cut in cloth or lining, in the colour of what was cut"}
+  ]
+}

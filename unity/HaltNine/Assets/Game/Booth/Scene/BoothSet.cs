@@ -6,6 +6,7 @@ using Halt.Core.Desk.Cases;
 using Halt.Core.Desk;
 using Halt.Core.Voxels;
 using HaltNine.Voxel;
+using HaltNine.Voxel.Baked;
 using HaltNine.Voxel.Bodies;
 using HaltNine.Voxel.Look;
 using HaltNine.Voxel.Rigs;
@@ -59,32 +60,19 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class BoothSet : MonoBehaviour
     {
-        public static readonly Vector3 BagPlace = new Vector3(0.3f, 0f, 0.05f);
-
-        /// <summary>The middle of the window, from where on the picture may turn soft.</summary>
-        public static readonly Vector3 OnTheWall = new Vector3(-0.5f, 0.4f, WallFront);
-
-        private const float WallFront = 0.33f;
         private const int WallMillimetres = 10;
         private const int GlassWidth = 96;
         private const int GlassHeight = 74;
-        private const float DeskFront = -0.42f;
-        private const float DeskMiddle = 0.45f;
-        private const float DeskPart = 1.2f;
         private const float FullTurnGrams = 25000f;
         private const float SinkPerKilogram = 0.0006f;
         private const float DegreesPerGram = 0.0016f;
         private const float MostLean = 2.5f;
         private const float PlateTop = 12 * Shelf.Voxel;
 
-        private static readonly Vector3 ScaleHome = new Vector3(-1.02f, 0f, -0.02f);
-
         // From the corner of the scale to the middle of its plate, and a little back so that the post is free.
         private static readonly Vector3 ScaleMiddle = new Vector3(36f, 0f, 19f) * Shelf.Voxel;
 
         private static readonly Color Lamplight = new Color(1f, 0.8f, 0.6f);
-
-        private static readonly Vector3 CabinetCorner = new Vector3(0.86f, 0f, -0.02f);
 
         private readonly Spring _needle = new Spring(1.4f, 0.22f, 0.05f);
         private readonly Spring _lever = new Spring(4.5f, 0.35f, 0.05f);
@@ -118,6 +106,7 @@ namespace HaltNine.Booth
         private RigView _lamp = null!;
         private Transform _keyLight = null!;
         private Quaternion _keyAim;
+        private BakedLight? _baked;
         private System.Random _random = new System.Random(9);
         private Strike? _strike;
 
@@ -159,21 +148,6 @@ namespace HaltNine.Booth
             set.Build();
             return set;
         }
-
-        /// <summary>The box each shot has to show. Wide screens show more of the room.</summary>
-        public static (Bounds Box, float Pitch) FrameOf(Shot shot, bool isWide) => shot switch
-        {
-            Shot.Lever when !isWide => (Between(new Vector3(0.47f, 0.02f, 0f), new Vector3(1.86f, 1.44f, 0.3f)), 3f),
-            Shot.Lever => FrameOf(Shot.Board, isWide),
-            Shot.Bag => (Between(new Vector3(-0.02f, 0f, -0.33f), new Vector3(0.62f, 0.36f, 0.1f)), 30f),
-            Shot.Plate => (Between(new Vector3(0.85f, 0f, -0.16f), new Vector3(1.57f, 0.54f, 0f)), 14f),
-            Shot.Board => isWide
-                ? (Between(new Vector3(0.05f, -0.02f, 0f), new Vector3(1.95f, 1.44f, 0.3f)), 3f)
-                : (Between(new Vector3(0.47f, 0.57f, 0.2f), new Vector3(1.54f, 1.44f, 0.3f)), 2f),
-            _ => isWide
-                ? (Between(new Vector3(-1.29f, -0.08f, -0.3f), new Vector3(1.55f, 1.0f, 0.3f)), 20f)
-                : (Between(new Vector3(-0.5f, -0.02f, -0.2f), new Vector3(0.58f, 0.74f, 0.3f)), 25f),
-        };
 
         /// <param name="slice">The middle of the slices to look through in thousandths, or -1 for all.</param>
         public void Show(PassengerView? passenger, ViewState view, bool atOnce)
@@ -435,14 +409,14 @@ namespace HaltNine.Booth
         private void PlaceScale()
         {
             float way = Mathf.Clamp01(_scaleWay.Value);
-            _scale.transform.localPosition = Vector3.Lerp(ScaleHome, BagPlace - ScaleMiddle, Mathf.SmoothStep(0f, 1f, way * 1.15f));
+            _scale.transform.localPosition = Vector3.Lerp(Places.Scale, Places.Bag - ScaleMiddle, Mathf.SmoothStep(0f, 1f, way * 1.15f));
             float down = Mathf.Clamp(_sink.Value, 0f, 0.03f);
             _scale.Joint("platform").transform.localPosition = _platformRest - new Vector3(0f, down, 0f);
 
             // The bag is lifted while the scale slides under it. A leaning bag leans in grams, not in guesses.
             float hop = Options.ReducedMotion ? 0f : Mathf.Sin(way * Mathf.PI) * 0.13f;
             float height = (Mathf.Min(1f, way * 3f) * PlateTop) + hop - down;
-            Bag.transform.localPosition = BagPlace + new Vector3(0f, height, 0f);
+            Bag.transform.localPosition = Places.Bag + new Vector3(0f, height, 0f);
             Bag.transform.localRotation = _hasSettled
                 ? Quaternion.Euler(Lean(_lean.y), 0f, Lean(-_lean.x))
                 : Quaternion.identity;
@@ -519,34 +493,34 @@ namespace HaltNine.Booth
             BuildDesk();
             BuildLight();
 
-            _shelf.Stand("booth_window", transform, new Vector3(-0.5f, 0.06f, 0.335f));
+            _shelf.Stand("booth_window", transform, Places.Window);
 
             // Ice in the corners of the half that stays shut.
             VoxelVolume frost = _shelf.Model("booth_frost").Volume;
-            _shelf.Put("Frost", frost, 5, Vector3.zero, transform, new Vector3(-0.955f, 0.12f, 0.35f));
-            VoxelProp frostRight = _shelf.Put("Frost", frost, 5, Vector3.zero, transform, new Vector3(-0.505f, 0.12f, 0.355f));
+            _shelf.Put("Frost", frost, 5, Vector3.zero, transform, Places.Window + new Vector3(-0.455f, 0.06f, 0.015f));
+            VoxelProp frostRight = _shelf.Put("Frost", frost, 5, Vector3.zero, transform, Places.Window + new Vector3(-0.005f, 0.06f, 0.02f));
             frostRight.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             for (int i = -1; i <= 1; i++)
             {
-                _shelf.Stand("booth_rail", transform, new Vector3(0.1f + (i * 1.2f), 1.5f, 0.32f));
+                _shelf.Stand("booth_rail", transform, Places.Rail + new Vector3(i * 1.2f, 0f, 0f));
             }
 
-            _shelf.Stand("booth_blotter", transform, BagPlace + new Vector3(0f, -0.004f, -0.14f));
-            _shelf.PutRig("rig.booth_clock", transform, new Vector3(0.13f, 0.66f, 0.28f));
-            _lamp = _shelf.PutRig("rig.booth_lamp", transform, new Vector3(0.62f, 0f, 0.13f));
-            _shelf.Stand("booth_tray", transform, new Vector3(0.93f, 0f, -0.26f));
-            _scale = _shelf.PutRig("rig.booth_scale", transform, ScaleHome);
+            _shelf.Stand("booth_blotter", transform, Places.Blotter);
+            _shelf.PutRig("rig.booth_clock", transform, Places.Clock);
+            _lamp = _shelf.PutRig("rig.booth_lamp", transform, Places.Lamp);
+            _shelf.Stand("booth_tray", transform, Places.Tray);
+            _scale = _shelf.PutRig("rig.booth_scale", transform, Places.Scale);
             _platformRest = _scale.Joint("platform").transform.localPosition;
-            _cabinet = _shelf.PutRig("rig.booth_xray_cabinet", transform, CabinetCorner);
+            _cabinet = _shelf.PutRig("rig.booth_xray_cabinet", transform, Places.Cabinet);
             MakeGlass(1f);
 
             // What a lit plate throws on the desk in front of it. It is the same for every bag.
-            _plateLight = AddLamp("Plate Light", CabinetCorner + new Vector3(0.29f, 0.3f, -0.03f), new Color(0.44f, 0.82f, 0.84f), 0f, 0.9f);
-            Narrow(_plateLight, CabinetCorner + new Vector3(0.29f, 0f, -0.34f), 110f, 20f);
+            _plateLight = AddLamp("Plate Light", Places.Cabinet + new Vector3(0.29f, 0.3f, -0.03f), new Color(0.44f, 0.82f, 0.84f), 0f, 0.9f);
+            Narrow(_plateLight, Places.Cabinet + new Vector3(0.29f, 0f, -0.34f), 110f, 20f);
             ShowPlate(null, -1);
-            _leverRig = _shelf.PutRig("rig.booth_lever", transform, new Vector3(1.68f, 0f, 0f));
+            _leverRig = _shelf.PutRig("rig.booth_lever", transform, Places.Lever);
             _lever.JumpTo(LeverRest);
-            Board = BoardWall.Create(_shelf, transform, new Vector3(0.5f, 0.6f, 0.26f));
+            Board = BoardWall.Create(_shelf, transform, Places.Board);
             Pieces = PiecePool.Create(
                 QualityPresets.PiecesFor(QualityPresets.Current),
                 transform,
@@ -555,24 +529,26 @@ namespace HaltNine.Booth
                 _shelf.Look.VoxelMaterial,
                 _steps,
                 transform);
-            Bag = BagStand.Create(_shelf, _steps, Pieces, transform, BagPlace);
+            Bag = BagStand.Create(_shelf, _steps, Pieces, transform, Places.Bag);
             Bag.Hit += Shake;
             Bag.LidDown += () => Shake(0.22f);
             Papers = Papers.Create(_shelf, transform);
             BuildLampLight();
-            Person = PersonAtWindow.Create(_shelf, transform, new Vector3(-0.26f, 0f, 0.5f));
+            Person = PersonAtWindow.Create(_shelf, transform, Places.Person);
 
-            Tray = EvidenceTray.Create(_shelf, Board, transform, new Vector3(0.93f, 2f * Shelf.Voxel, -0.26f));
+            Tray = EvidenceTray.Create(_shelf, Board, transform, Places.Tray + new Vector3(0f, 2f * Shelf.Voxel, 0f));
 
             var verdicts = new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };
             for (int i = 0; i < verdicts.Length; i++)
             {
                 string name = verdicts[i].ToString().ToLowerInvariant();
-                var place = new Vector3(-1.2f + (i * 0.17f), 0f, -0.26f);
+                var place = Places.FirstStamp + new Vector3(i * Places.StampStep, 0f, 0f);
                 _shelf.Stand("booth_pad_" + name, transform, place);
                 _stamps.Add(verdicts[i], _shelf.Stand("booth_stamp_" + name, transform, place + new Vector3(0f, PadTop, 0f)).transform);
             }
         }
+
+        private void OnDestroy() => _baked?.Dispose();
 
         private void BuildDesk()
         {
@@ -583,7 +559,7 @@ namespace HaltNine.Booth
             {
                 VoxelVolume part = _shelf.Model(parts[i]).Volume;
                 _shelf.Put(
-                    parts[i], part, 5, new Vector3(part.SizeX / 2f, part.SizeY, 0f), desk.transform, new Vector3(DeskMiddle + ((i - 1) * DeskPart), 0f, DeskFront));
+                    parts[i], part, 5, new Vector3(part.SizeX / 2f, part.SizeY, 0f), desk.transform, new Vector3(Places.DeskMiddle + ((i - 1) * Places.DeskPart), 0f, Places.DeskFront));
             }
 
             // Boards below the desk, so that nobody sees through under it.
@@ -594,26 +570,31 @@ namespace HaltNine.Booth
                 boards.Fill(new VoxelBox(x, 0, 0, x + 1, boards.SizeY, 1), VoxelVolume.Air);
             }
 
-            _shelf.Put("Boards", boards, 20, Vector3.zero, desk.transform, new Vector3(-1.6f, -1.62f, DeskFront + 0.06f));
+            _shelf.Put("Boards", boards, 20, Vector3.zero, desk.transform, new Vector3(-1.6f, -1.62f, Places.DeskFront + 0.06f));
 
             var shape = desk.AddComponent<BoxCollider>();
-            shape.size = new Vector3(DeskPart * 3f, 0.28f, 0.72f);
-            shape.center = new Vector3(DeskMiddle, -0.14f, DeskFront + 0.36f);
+            shape.size = new Vector3(Places.DeskPart * 3f, 0.28f, 0.72f);
+            shape.center = new Vector3(Places.DeskMiddle, -0.14f, Places.DeskFront + 0.36f);
             shape.sharedMaterial = SurfaceFeel.Of("wood");
         }
 
         private void BuildWalls()
         {
-            AddWall(-1.9f, -0.3f, 94, 250);
-            AddWall(-0.04f, -0.3f, 224, 250);
-            AddWall(-0.96f, 0.82f, 92, 138);
-            AddWall(-0.96f, -0.3f, 92, 39);
+            Rect hole = Places.WindowHole;
+            float left = Places.Window.x + hole.xMin;
+            float right = Places.Window.x + hole.xMax;
+            AddWall(Places.WallLeft, Places.WallLow, left, Places.WallHigh);
+            AddWall(right, Places.WallLow, Places.WallRight, Places.WallHigh);
+            AddWall(left, Places.Window.y + hole.yMax, right, Places.WallHigh);
+            AddWall(left, Places.WallLow, right, Places.Window.y + hole.yMin);
         }
 
-        private void AddWall(float left, float bottom, int width, int height)
+        private void AddWall(float left, float bottom, float right, float top)
         {
+            int width = Mathf.RoundToInt((right - left) * 1000f / WallMillimetres);
+            int height = Mathf.RoundToInt((top - bottom) * 1000f / WallMillimetres);
             const int PlankWidth = 14;
-            byte plank = _shelf.Material("leather_pine");
+            byte plank = _shelf.Material("painted_pine");
             var wall = new VoxelVolume(width, height, 3);
             int first = Mathf.RoundToInt((left + 10f) * 100f);
             for (int x = 0; x < width; x++)
@@ -622,17 +603,23 @@ namespace HaltNine.Booth
                 wall.Fill(new VoxelBox(x, 0, isGroove ? 1 : 0, x + 1, height, 3), plank);
             }
 
-            _shelf.Put("Wall", wall, WallMillimetres, Vector3.zero, transform, new Vector3(left, bottom, WallFront));
+            _shelf.Put("Wall", wall, WallMillimetres, Vector3.zero, transform, new Vector3(left, bottom, Places.WallFront));
         }
 
         private void BuildLight()
         {
             // The look is made for a thing at the origin, and here that is the bag.
             Transform look = _shelf.Look.Apply(transform).transform;
-            look.localPosition = BagPlace;
+            look.localPosition = Places.Bag;
             _keyLight = look.Find("Lamp");
-            _keyAim = _keyLight.localRotation;
             BoothMood mood = BoothMood.Now;
+            if (mood.KeyFrom is { } from)
+            {
+                _keyLight.localPosition = from - Places.Bag;
+                _keyLight.localRotation = Quaternion.LookRotation(mood.KeyTo - from);
+            }
+
+            _keyAim = _keyLight.localRotation;
             RenderSettings.ambientSkyColor *= mood.RoomColour * mood.Room;
             RenderSettings.ambientEquatorColor *= mood.RoomColour * mood.Room;
             RenderSettings.ambientGroundColor *= mood.RoomColour * mood.Room;
@@ -643,6 +630,15 @@ namespace HaltNine.Booth
             key.color *= mood.KeyColour;
             key.spotAngle = mood.KeyAngle;
             key.innerSpotAngle = mood.KeyCore;
+            _baked = mood.IsBaked ? BakedLight.Load("HaltLight/booth") : null;
+            if (_baked != null)
+            {
+                // The dusk is in there already.
+                look.Find("Window").GetComponent<Light>().enabled = false;
+                _baked.Show(transform);
+                BakedLight.SetStrength(key, mood.ColdColour, mood.Cold);
+            }
+
             _boardLight = AddLamp("Board Light", mood.BoardFrom, Lamplight, mood.Board, 6f);
             if (mood.BoardCone > 0f)
             {
@@ -677,6 +673,14 @@ namespace HaltNine.Booth
             Light bulb = AddLamp("Lamp Bulb", Vector3.zero, BoothMood.Now.BulbColour, BoothMood.Now.Bulb, BoothMood.Now.BulbRange);
             bulb.transform.SetParent(_lamp.Joint("shade").transform, false);
             bulb.transform.localPosition = new Vector3(0f, -0.1f, -0.03f);
+            if (BoothMood.Now.BulbTo is { } to)
+            {
+                bulb.type = LightType.Spot;
+                bulb.spotAngle = 120f;
+                bulb.innerSpotAngle = 50f;
+                bulb.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(to) - bulb.transform.position);
+            }
+
             Transform shade = _lamp.Joint("shade").transform;
             LampGlow.Create(shade, new Vector3(0f, -0.07f, 0f), 0.055f, 0.17f, 0.2f, new Color(1f, 0.72f, 0.36f) * BoothMood.Now.Glow);
         }
