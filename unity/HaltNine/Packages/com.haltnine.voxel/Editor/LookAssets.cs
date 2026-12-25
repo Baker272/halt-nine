@@ -105,9 +105,10 @@ namespace HaltNine.Voxel.Editor
             // ACES turns dark reds orange. Neutral leaves hues alone and only rounds off the brightest light.
             Override<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
             var bloom = Override<Bloom>(profile);
-            bloom.threshold.Override(1f);
-            bloom.intensity.Override(1.6f);
+            bloom.threshold.Override(1.1f);
+            bloom.intensity.Override(0.45f);
             bloom.scatter.Override(0.6f);
+            bloom.clamp.Override(2.5f);
             Override<Vignette>(profile).intensity.Override(0.2f);
             var colours = Override<ColorAdjustments>(profile);
             colours.postExposure.Override(0f);

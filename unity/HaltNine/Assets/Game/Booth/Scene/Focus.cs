@@ -19,6 +19,9 @@ namespace HaltNine.Booth
 
         private const float SecondsToSettle = 0.3f;
 
+        /// <summary>Lets a Mac draw as a phone does. The Editor has no phone presets on a Mac.</summary>
+        internal static bool LooksLikeAPhone { get; set; }
+
         private readonly DepthOfField? _blur;
         private readonly Volume _exact;
         private bool _readsPlate;
@@ -39,7 +42,7 @@ namespace HaltNine.Booth
             volume.isGlobal = true;
             volume.priority = 1f;
             volume.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
-            if (QualityPresets.Current < QualityPreset.Mac)
+            if (QualityPresets.Current < QualityPreset.Mac || LooksLikeAPhone)
             {
                 var bloom = volume.sharedProfile.Add<Bloom>();
                 bloom.filter.Override(BloomFilterMode.Dual);

@@ -105,7 +105,7 @@ internal sealed class Rehearsal
         _filmed = 0;
         ScreenShape shape = Shape(Mathf.RoundToInt(432 * scale), Mathf.RoundToInt(1008 * scale), 1.052f * scale, ScreenLayout.Cover);
         _filmFlat = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        _filmRoom = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        _filmRoom = Room(shape);
         PanelSettings panel = Day.GetComponent<UIDocument>().panelSettings;
         panel.targetTexture = _filmFlat;
         panel.clearColor = true;
@@ -146,7 +146,7 @@ internal sealed class Rehearsal
     {
         const int Around = 14;
         ScreenShape shape = ShapeOf(ScreenLayout.Inner);
-        var room = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        RenderTexture room = Room(shape);
 
         // The panels have to be as large as the picture, because the camera follows the hole between them.
         yield return LayOut(ScreenLayout.Inner);
@@ -174,6 +174,12 @@ internal sealed class Rehearsal
         room.Release();
     }
 
+    /// <summary>
+    /// As bright as the real screen's own buffer. Unity draws with the format of the texture it is given, and
+    /// one of 8 bits cuts everything off at white before the glow is worked out. No frame would show a glare.
+    /// </summary>
+    private static RenderTexture Room(ScreenShape shape) => new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.RGB111110Float);
+
     private static ScreenShape Shape(int width, int height, float scale, ScreenLayout layout) =>
         new ScreenShape(width, height, scale, layout, new Rect(0f, 0f, width, height));
 
@@ -181,7 +187,7 @@ internal sealed class Rehearsal
     {
         PanelSettings panel = Day.GetComponent<UIDocument>().panelSettings;
         var flat = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        var room = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        RenderTexture room = Room(shape);
         panel.targetTexture = flat;
         panel.clearColor = true;
         panel.colorClearValue = Color.clear;
@@ -223,11 +229,14 @@ internal sealed class Rehearsal
 
     private static Color32[] Read(RenderTexture source)
     {
-        RenderTexture.active = source;
+        RenderTexture asSeen = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(source, asSeen);
+        RenderTexture.active = asSeen;
         var image = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
         image.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
         Color32[] pixels = image.GetPixels32();
         RenderTexture.active = null;
+        RenderTexture.ReleaseTemporary(asSeen);
         UnityEngine.Object.Destroy(image);
         return pixels;
     }

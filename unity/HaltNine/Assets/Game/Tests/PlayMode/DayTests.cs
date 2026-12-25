@@ -259,6 +259,55 @@ public sealed class DayTests
     [UnityTest]
     public IEnumerator TheLampShinesIntoTheOpenBagAndNotOnTheWall()
     {
+        yield return OpenWithTheSuitcase();
+        Must(Day.Do(new OpenBag()));
+        yield return _rehearsal.Frames("30-lamp-bag");
+        Day.Change(view => view.Page = "paper0");
+        yield return _rehearsal.Frames("31-lamp-desk");
+        Day.FinishMotion();
+        yield return null;
+        var measured = new Dictionary<string, float>();
+        yield return _rehearsal.Measure(measured, ("bag", new Vector3(0.3f, 0.12f, 0.03f)), ("wall by the lamp", new Vector3(0.62f, 0.42f, 0.33f)));
+        Debug.Log("MEASURED light: " + string.Join(", ", measured.Select(m => m.Key + " " + m.Value.ToString("0.000"))));
+        Assert.That(measured["bag"], Is.GreaterThan(measured["wall by the lamp"] * 4f));
+    }
+
+    [UnityTest]
+    public IEnumerator TheOpenBagGlowsAndNeverGlares()
+    {
+        try
+        {
+            foreach (bool isPhone in new[] { false, true })
+            {
+                Focus.LooksLikeAPhone = isPhone;
+                yield return OpenWithTheSuitcase();
+                Must(Day.Do(new OpenBag()));
+                yield return _rehearsal.Frames(isPhone ? "44-glow-phone" : "44-glow-mac", ScreenLayout.Cover);
+                if (isPhone)
+                {
+                    Must(Day.Do(new TakeXRay()));
+                    yield return _rehearsal.Frames("45-plate-phone", ScreenLayout.Cover);
+                    Day.Change(view => view.Page = Pages.Bag);
+                }
+
+                Day.FinishMotion();
+                yield return null;
+
+                // The mat beside the bag. With a glare it had 0.47, and the green was gone.
+                var measured = new Dictionary<string, float>();
+                yield return _rehearsal.Measure(measured, ("mat", new Vector3(0.06f, 0.002f, -0.2f)));
+                Debug.Log($"MEASURED glow, phone {isPhone}: mat {measured["mat"]:0.000}");
+                Assert.That(measured["mat"], Is.LessThan(0.3f));
+            }
+        }
+        finally
+        {
+            Focus.LooksLikeAPhone = false;
+        }
+    }
+
+    private IEnumerator OpenWithTheSuitcase()
+    {
         // The bag of the approved picture.
         const string Suitcase = "suitcase_oxblood";
         for (ulong seed = 40; seed < 60; seed++)
@@ -273,16 +322,6 @@ public sealed class DayTests
         }
 
         Assert.That(Day.Now.Desk.Passenger!.Bag.ModelId, Does.EndWith(Suitcase));
-        Must(Day.Do(new OpenBag()));
-        yield return _rehearsal.Frames("30-lamp-bag");
-        Day.Change(view => view.Page = "paper0");
-        yield return _rehearsal.Frames("31-lamp-desk");
-        Day.FinishMotion();
-        yield return null;
-        var measured = new Dictionary<string, float>();
-        yield return _rehearsal.Measure(measured, ("bag", new Vector3(0.3f, 0.12f, 0.03f)), ("wall by the lamp", new Vector3(0.62f, 0.42f, 0.33f)));
-        Debug.Log("MEASURED light: " + string.Join(", ", measured.Select(m => m.Key + " " + m.Value.ToString("0.000"))));
-        Assert.That(measured["bag"], Is.GreaterThan(measured["wall by the lamp"] * 4f));
     }
 
     [UnityTest]
