@@ -49,7 +49,7 @@ namespace Halt.Tests
                     var bag = new BagContents(person.Bag, Rules);
                     IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, rulebook, Rules));
                     Assert.Equal(draft.Planted, new SortedSet<TellKind>(tells.Select(t => t.Kind)));
-                    Assert.True(Fairness.IsFair(type, tells, bag, DeskTools.All, Rules.Desk.Costs));
+                    Assert.True(Fairness.IsFair(type, tells, DeskTools.All, Rules.Desk.Costs));
                     foreach (TellKind kind in draft.Planted)
                     {
                         seen[kind] = true;
@@ -320,7 +320,8 @@ namespace Halt.Tests
                     CaseResult one = Close(ProofOf(last));
                     Assert.Equal(new[] { last.Suit, last.Suit }, one.Flaps.Select(f => f.Suit));
                     Suit expected = type == PassengerType.PaperFault ? Suit.Paper : type == PassengerType.Smuggler ? Suit.Goods : Suit.Word;
-                    Assert.Equal(new[] { expected, expected }, Close().Flaps.Select(f => f.Suit));
+                    Flap guess = Assert.Single(Close().Flaps);
+                    Assert.Equal((expected, Rules.Desk.EvidenceValue.Low), (guess.Suit, guess.Value));
 
                     CaseResult passed = Judge.Close(person, Verdict.Pass, tells, RulebookOf(i), new[] { ProofOf(last) }, Rules.Desk, 1, RandomStream.Create(1, 1));
                     Assert.False(passed.WasRight);

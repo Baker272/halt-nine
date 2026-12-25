@@ -25,7 +25,7 @@ namespace Halt.Content
                 .OrderBy(tell => tell.WasFound ? 0 : 1)
                 .Select(tell => Describe(tell, result))
                 .ToArray();
-            return new CaseSummary(Headline(result), result.Flaps.Select(Earned).ToArray(), findings);
+            return new CaseSummary(Headline(result), result.Flaps.Select(flap => Earned(flap, result)).ToArray(), findings);
         }
 
         /// <summary>What hangs on the wall at Dawn.</summary>
@@ -51,6 +51,11 @@ namespace Halt.Content
 
             if (now.Day == 1)
             {
+                if (now.Options.IsFirstRun)
+                {
+                    lines.Add(_table.Line("bulletin.how_to_claim"));
+                }
+
                 lines.Add(_table.Line("bulletin.claims", new Slot("most", Cite.MostForOneCase)));
             }
 
@@ -105,20 +110,42 @@ namespace Halt.Content
             }
 
             bool letGo = stamp == Verdict.Pass || stamp == Verdict.Settle;
+            if (IsUnproven(result))
+            {
+                return _table.Line("case.unproven." + TextTable.KeyOf(stamp), name);
+            }
+
+            if (result.WasRight && result.WasProofCancelled)
+            {
+                return _table.Line("case.cancelled." + TextTable.KeyOf(stamp), name);
+            }
+
             string group = result.WasRight ? "case.right." : isClean ? "case.innocent." : "case.missed.";
             return !result.WasRight && !isClean && !letGo
                 ? _table.Line("case.other_stamp", name, new Slot("stamp", NameOf(result.RightVerdict)))
                 : _table.Line(group + TextTable.KeyOf(stamp), name);
         }
 
-        private TextLine Earned(Flap flap) => flap.Suit == Suit.Soot
-            ? _table.Line("case.earned.soot")
-            : _table.Line("case.earned.flap", new Slot("suit", NameOf(flap.Suit)), new Slot("number", flap.Value));
+        /// <summary>The right stamp for somebody guilty, without a claim that shows why.</summary>
+        private static bool IsUnproven(CaseResult result) =>
+            result.WasRight && result.Verdict != null && result.Tells.Count > 0 && !result.Tells.Any(tell => tell.WasFound);
+
+        private TextLine Earned(Flap flap, CaseResult result)
+        {
+            if (flap.Suit == Suit.Soot)
+            {
+                return _table.Line(result.WasProofCancelled ? "case.earned.soot.cancelled" : "case.earned.soot");
+            }
+
+            // Somebody who never claims loses a lot over a day, so this is the place to say it.
+            string key = IsUnproven(result) ? "case.earned.flap.unproven" : result.WasRight && result.WasProofCancelled ? "case.earned.flap.cancelled" : "case.earned.flap";
+            return _table.Line(key, new Slot("suit", NameOf(flap.Suit)), new Slot("number", flap.Value));
+        }
 
         private CaseFinding Describe(Tell tell, CaseResult result) => new CaseFinding(
             tell.Kind,
             tell.WasFound,
-            _table.Text(tell.WasFound ? "case.found" : "case.not_filed"),
+            _table.Text(tell.WasFound ? "case.found" : "case.not_claimed"),
             NameOf(tell.Kind),
             WhatWasWrong(tell, result.Documents),
             Rule(tell.Rule),

@@ -8,10 +8,11 @@ using Halt.Core.Randomness;
 
 namespace Halt.Core.Desk.Cases
 {
-    /// <summary>Compares a stamp with what was really wrong and pays for it. See Master 5.4 and decision 25.</summary>
+    /// <summary>Compares a stamp with what was really wrong and pays for it. See Master 5.4 and decisions 25, 104 and 105.</summary>
     internal static class Judge
     {
         private const int FlapsForGuilty = 2;
+        private const int FlapsForMistake = 1;
         private const int SootForMistake = 1;
         private const int SootForSealingAHuman = 2;
 
@@ -26,16 +27,20 @@ namespace Halt.Core.Desk.Cases
             bool isRight = verdict == null ? tells.Count == 0 : verdict == right || (verdict == Verdict.Settle && right == Verdict.Pass);
 
             var marked = new List<Tell>();
-            var foundSuits = new List<Suit>();
+            var proven = new List<Tell>();
             foreach (Tell tell in tells)
             {
                 bool found = IsCited(tell, citations);
                 marked.Add(tell.AsFound(found));
-                if (found && foundSuits.Count < FlapsForGuilty)
+                if (found)
                 {
-                    foundSuits.Add(tell.Suit);
+                    proven.Add(tell);
                 }
             }
+
+            // A claim that proves nothing takes a proven tell away, the best paid ones last. Guessing must not pay.
+            int wrongClaims = citations.Count(citation => !tells.Any(tell => tell.IsProvenBy(citation.First, citation.Second)));
+            List<Tell> counted = proven.OrderBy(tell => tell.WasHidden ? 0 : 1).Take(Math.Max(0, proven.Count - wrongClaims)).ToList();
 
             int bonus = rules.ValueBonusOnDay(day);
             var flaps = new List<Flap>();
@@ -51,26 +56,39 @@ namespace Halt.Core.Desk.Cases
             {
                 flaps.Add(new Flap(Suit.Coin, rules.CoinValue.Roll(random) + bonus));
             }
-            else if (isRight)
+            else if (isRight && counted.Count == 0)
             {
-                for (int i = 0; i < FlapsForGuilty; i++)
-                {
-                    Suit suit = foundSuits.Count == 0 ? SuitOf(person.Type) : foundSuits[i < foundSuits.Count ? i : 0];
-                    flaps.Add(Evidence(suit));
-                }
+                // Right by luck or by elimination. Evidence is what somebody showed, so this pays little.
+                flaps.Add(new Flap(SuitOf(person.Type), rules.EvidenceValue.Low + bonus));
             }
-            else if (foundSuits.Count > 0)
+            else if (counted.Count > 0)
             {
-                flaps.Add(Evidence(foundSuits[0]));
+                PayFor(isRight ? FlapsForGuilty : FlapsForMistake);
             }
             else
             {
                 AddSoot(SootForMistake);
             }
 
-            return new CaseResult(person.Id, person.Name, person.Type, verdict, right, isRight, flaps, marked, person.Documents.Select(d => d.Kind).ToArray());
+            return new CaseResult(
+                person.Id, person.Name, person.Type, verdict, right, isRight, proven.Count > 0 && counted.Count == 0, flaps, marked,
+                person.Documents.Select(d => d.Kind).ToArray());
 
-            Flap Evidence(Suit suit) => new Flap(suit, rules.EvidenceValue.Roll(random) + bonus);
+            // A flap for each claim, hidden things first in line. What is left over goes to the first claim's suit.
+            void PayFor(int count)
+            {
+                List<Tell> paid = counted.Take(count).OrderBy(proven.IndexOf).ToList();
+                foreach (Tell tell in paid)
+                {
+                    int value = tell.WasHidden ? rules.EvidenceValue.High : rules.EvidenceValue.Roll(random);
+                    flaps.Add(new Flap(tell.Suit, value + bonus));
+                }
+
+                while (flaps.Count < count)
+                {
+                    flaps.Add(new Flap(paid[0].Suit, rules.EvidenceValue.Roll(random) + bonus));
+                }
+            }
 
             void AddSoot(int count)
             {

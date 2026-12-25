@@ -75,6 +75,9 @@ namespace Halt.Core.Desk.Cases
         /// <summary>True when the player cited it.</summary>
         public bool WasFound { get; }
 
+        /// <summary>True for a hiding place with something in it, and for forbidden goods that lay in one.</summary>
+        public bool WasHidden => (Fact.Ref.Source == FactSource.Plate || Fact.Ref.Source == FactSource.Bag) && Fact.Subject.Length > 0;
+
         /// <summary>True when these facts prove this tell, in either order.</summary>
         internal bool IsProvenBy(FactRef first, FactRef? second)
         {
