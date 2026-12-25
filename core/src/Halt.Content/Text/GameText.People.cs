@@ -5,6 +5,7 @@ using System.Linq;
 using Halt.Core;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
+using Halt.Core.World;
 
 namespace Halt.Content
 {
@@ -15,8 +16,14 @@ namespace Halt.Content
         private const int ReplyTopic = 1;
         private const int StampTopic = 2;
 
-        /// <summary>The first thing somebody says at the desk. It says nothing about the case.</summary>
-        public TextLine Greeting(Observation now, int personId) => Spoken(now, personId, "greeting", GreetingTopic);
+        /// <summary>
+        /// The first thing somebody says at the desk. It says nothing about the case. A few people a day
+        /// talk about their train instead of only saying hello.
+        /// </summary>
+        public TextLine Greeting(Observation now, int personId) =>
+            now.Theme is { } theme && now.Desk.Passenger is { MentionsTheme: true } person && person.PersonId == personId
+                ? AboutTheTrain(theme, personId, now.Voice)
+                : Spoken(now, personId, "greeting", GreetingTopic);
 
         /// <summary>
         /// One line for each fact in <see cref="Halt.Core.Desk.PassengerView.Statement"/>, in the same order.
@@ -36,6 +43,12 @@ namespace Halt.Content
 
         /// <summary>What somebody says to their stamp. It depends on the stamp and never on whether it was right.</summary>
         public TextLine Reaction(Observation now, int personId, Verdict stamp) => Spoken(now, personId, TextTable.KeyOf(stamp), StampTopic);
+
+        internal TextLine AboutTheTrain(Term theme, int personId, int run)
+        {
+            Voice voice = Voice.Of(personId, run);
+            return _table.Line("say." + voice.Manner + "." + theme.Id + "." + voice.ThemeVersion);
+        }
 
         private TextLine Says(Observation now, int personId, Fact said) =>
             Spoken(now, personId, TextTable.KeyOf(said.Ref.Field), (int)said.Ref.Field, 0, Filled(SlotFor(said.Ref.Field), said));

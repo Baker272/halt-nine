@@ -26,6 +26,7 @@ namespace Halt.Cli
             "halt variety-report [<runs>]    print how often each tell appears and how many cases look alike\n" +
             "halt case-report [<cases>]      let the solver judge passengers and list every case that is not fair\n" +
             "halt first-days [<days>]        let the solver judge the first days of first runs in the same way\n" +
+            "halt theme-report [<cases>]     check for each day theme that it is fair and that careful smugglers fit in with it\n" +
             "halt tally-report [<runs>]      show what the conductor's tally and the pay for a stamp do to different players\n" +
             "halt duty-report [<runs>]       show how often the first Duties are met with the Evidence of real days at the desk\n" +
             "halt line-report [<runs>]       show how far one simple line gets at the Board, beside bots that think\n" +
@@ -41,6 +42,7 @@ namespace Halt.Cli
         private const int DefaultReportDays = 400;
         private const int DefaultReportRuns = 200;
         private const int DefaultReportCases = 10_000;
+        private const int DefaultThemeCases = 10_000;
         private const int DefaultFirstDays = 1_000;
         private const int DefaultTallyRuns = 100;
         private const int DefaultLineRuns = 300;
@@ -78,6 +80,10 @@ namespace Halt.Cli
                         return CaseReport.PrintFirstDays(LoadContent().Rules, DefaultFirstDays) ? 0 : 1;
                     case "first-days" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int firstDays) && firstDays > 0:
                         return CaseReport.PrintFirstDays(LoadContent().Rules, firstDays) ? 0 : 1;
+                    case "theme-report" when args.Length == 1:
+                        return ThemeReport.Print(LoadContent().Rules, DefaultThemeCases) ? 0 : 1;
+                    case "theme-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int themeCases) && themeCases >= 1_000:
+                        return ThemeReport.Print(LoadContent().Rules, themeCases) ? 0 : 1;
                     case "tally-report" when args.Length == 1:
                         return PrintTally(DefaultTallyRuns);
                     case "tally-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int tallyRuns) && tallyRuns > 0:

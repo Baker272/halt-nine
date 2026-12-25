@@ -316,6 +316,7 @@ namespace Halt.Tests
                     "The Board brought in " + run.Observe().Board.Total + " of 1.",
                     "Right stamps: 4 of 4.",
                     "Every stamp was right. Put the kettle on.",
+                    easy.Strings[run.Observe().NextTheme!.Id + ".tomorrow"],
                 },
                 new GameText(easy).DayEnd(run.Observe()).Select(l => l.ToString()));
         }
