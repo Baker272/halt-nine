@@ -24,7 +24,7 @@ namespace Halt.Content
         /// <summary>No re-flips are left.</summary>
         Score,
 
-        /// <summary>At the end of a day whose Duty was missed.</summary>
+        /// <summary>At the end of a day whose Duty was missed: what tools have to do with it. What it costs is in <see cref="GameText.DayEnd"/>.</summary>
         MissedDuty,
 
         /// <summary>Before the first pull of a day: an Exhibit is there for one more pin.</summary>

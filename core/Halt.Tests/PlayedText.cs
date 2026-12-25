@@ -115,6 +115,7 @@ namespace Halt.Tests
 
                 Observation end = _run.Observe();
                 Show(Others, Text.DayEnd(end));
+                Show(Others, Text.WhatMattered(end).SelectMany(moment => moment.Lines));
                 Results.AddRange(end.Desk.Results);
                 foreach (CaseSummary summary in end.Desk.Results.Select(Text.Summary))
                 {

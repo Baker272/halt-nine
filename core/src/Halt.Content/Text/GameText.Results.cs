@@ -6,6 +6,7 @@ using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
+using Halt.Core.Flow;
 
 namespace Halt.Content
 {
@@ -81,6 +82,12 @@ namespace Halt.Content
                 _table.Line("day_end.score", new Slot("score", now.Board.Total.Value), new Slot("duty", now.Board.Duty)),
                 _table.Line("day_end.stamps", new Slot("right", right), new Slot("all", results.Count)),
             };
+            if (!now.Board.DutyMet)
+            {
+                // Behind the score, because it answers the question that the score asks.
+                lines.Insert(2, _table.Line(now.Day >= RunLayout.Days ? "day_end.missed.last" : "day_end.missed.next"));
+            }
+
             if (leftAlone > 0)
             {
                 lines.Add(_table.Line(_table.FormFor("day_end.unchecked", leftAlone), new Slot("number", leftAlone)));
