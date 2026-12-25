@@ -36,6 +36,12 @@ namespace Halt.Content
             Add("order", FactField.StampOrder);
             Add("class_a", FactField.ForbiddenClassA);
             Add("class_b", FactField.ForbiddenClassB);
+            TextLine[] board = AtTheBoard().ToArray();
+            if (board.Length > 0)
+            {
+                sections.Add(Section("board", board));
+            }
+
             return sections;
 
             void Add(string name, params FactField[] fields) =>
@@ -58,6 +64,21 @@ namespace Halt.Content
             // Only regions and towns have lines of their own.
             string subject = line.Subject.Length == 0 ? "" : _rules.World.NameOf(line.Subject);
             return _table.Line(key, Filled("value", line), new Slot("region", subject), new Slot("place", subject));
+        }
+
+        /// <summary>What the desk earns for the Board, besides Evidence.</summary>
+        private IEnumerable<TextLine> AtTheBoard()
+        {
+            if (_rules.Board.ReflipPrice > 0)
+            {
+                yield return _table.Line("board.rule.reflip", new Slot("price", _rules.Board.ReflipPrice));
+            }
+
+            if (_rules.Board.MostExhibitPins > 0)
+            {
+                yield return _table.Line("board.rule.exhibit");
+                yield return _table.Line("board.rule.exhibit_pin", new Slot("number", _rules.Board.MostExhibitPins));
+            }
         }
 
         private static bool IsAboutRegion(Fact line) =>

@@ -99,7 +99,9 @@ namespace Halt.Cli
         {
             BoardView board = now.Board;
             Console.WriteLine("Duty " + board.Duty + ", scored " + board.Total + ". Pull " +
-                Math.Min(board.Results.Count + 1, board.PullsAllowed) + " of " + board.PullsAllowed + ", " + board.ReflipsLeft + " re-flips left.");
+                Math.Min(board.Results.Count + 1, board.PullsAllowed) + " of " + board.PullsAllowed + ".");
+            Console.WriteLine("  Re-flips: " + board.FreeReflipsLeft + " free, then " + board.ReflipPrice + " Pressure each. Pressure left: " + board.Pressure +
+                ". Pins: up to " + board.PinsAllowed + ", Exhibits left: " + board.ExhibitsLeft + ".");
             foreach (SealDefinition seal in board.Rack)
             {
                 Console.WriteLine("  " + seal.Name + ": " + seal.Text);

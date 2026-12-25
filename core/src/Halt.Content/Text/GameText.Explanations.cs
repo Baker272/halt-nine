@@ -34,7 +34,8 @@ namespace Halt.Content
         /// <summary>For the details of a passenger. Lines of the rulebook explain themselves.</summary>
         public string About(FactField field) => Explained("field", field);
 
-        public string About(GameWord word) => Explained("word", word, new Slot("bonus", _rules.Board.TrueSuitBonus));
+        public string About(GameWord word) => Explained(
+            "word", word, new Slot("bonus", _rules.Board.TrueSuitBonus), new Slot("price", _rules.Board.ReflipPrice));
 
         private string Explained(string group, Enum value, params Slot[] slots) =>
             _table.Text("about." + group + "." + TextTable.KeyOf(value), slots);
