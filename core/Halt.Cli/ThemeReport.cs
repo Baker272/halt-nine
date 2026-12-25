@@ -29,6 +29,12 @@ namespace Halt.Cli
         /// </summary>
         private const double SurelyNotLuck = 4.5;
 
+        /// <summary>
+        /// The largest gap on the scale that SolverTests allow. Where luck alone can make a larger one, too few
+        /// careful smugglers carried that bag to say anything. Play more cases then.
+        /// </summary>
+        private const double LargestGap = 0.2;
+
         /// <returns>True when nothing was unfair.</returns>
         public static bool Print(GameRules rules, int casesPerTheme)
         {
@@ -49,7 +55,8 @@ namespace Halt.Cli
                 Console.WriteLine("| " + theme.Term.Name + " | " + audit.Sensible.Count + " | " + audit.Disagreements.Count + " | " + honest.Count + " | " + careful.Count +
                     " | " + Number(row.Gap) + " (" + row.Name + ", " + bag.BagModelId + ") | " + Number(bag.GapFromLuck) +
                     " | " + what + ": " + Percent(inHonest) + " and " + Percent(inCareful) + ", " + Number(deviations) + " deviations |");
-                isFair &= audit.Disagreements.Count == 0 && deviations < SurelyNotLuck;
+                isFair &= audit.Disagreements.Count == 0 && deviations < SurelyNotLuck &&
+                    bags.All(b => b.GapFromLuck > LargestGap || b.Rows.All(r => r.Gap <= LargestGap));
             }
 
             return isFair;
