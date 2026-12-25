@@ -31,16 +31,16 @@
       ]
     },
     {
-      "name": "side_padding",
+      "name": "base_padding",
       "kind": "hiding",
       "low": [
-        60,
         18,
+        5,
         3
       ],
       "high": [
-        65,
-        46,
+        52,
+        12,
         32
       ]
     }

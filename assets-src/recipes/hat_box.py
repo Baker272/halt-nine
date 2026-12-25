@@ -1,6 +1,6 @@
 """A round hat box standing on its rim: striped card, a leather edge and a strap to carry it.
 
-Its front is the lid. The round padding above and beside the open room hides things.
+Its front is the lid. The round padding above and below the open room hides things.
 """
 
 from haltvox.volume import Volume
@@ -13,7 +13,7 @@ HEIGHT = BODY + 4
 SPACES = (
     ("main", "items", (13, 13, 4), (57, 51, 32)),
     ("crown_pad", "hiding", (18, 52, 3), (52, 59, 32)),
-    ("side_padding", "hiding", (60, 18, 3), (65, 46, 32)),
+    ("base_padding", "hiding", (18, 5, 3), (52, 12, 32)),
 )
 
 
