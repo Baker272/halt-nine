@@ -17,7 +17,7 @@ namespace HaltNine.Debugging
     {
         private const string ConsoleTab = "Console";
 
-        private static readonly Color Night = new Color32(20, 27, 36, 245);
+        private static readonly Color Night = new Color32(20, 27, 36, 255);
         private static readonly Color Shade = new Color32(20, 27, 36, 90);
         private static readonly Color Paper = new Color32(219, 210, 186, 255);
         private static readonly Color Ink = new Color32(27, 36, 48, 255);

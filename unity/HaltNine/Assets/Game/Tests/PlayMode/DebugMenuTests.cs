@@ -63,6 +63,7 @@ public sealed class DebugMenuTests
     public IEnumerator EveryButtonWorksInTheSceneAndTheRealRunStaysAsItWas()
     {
         yield return Open();
+        Day.Do(new OpenPlatform());
         Must("call");
         Day.Change(view => view.Page = "paper1");
         yield return null;
@@ -170,7 +171,6 @@ public sealed class DebugMenuTests
         yield return Hold(places, 0.3f);
         Assert.That(Tools.Panel!.IsOpen, Is.False, "a short touch is no sign");
 
-        // The same button by one finger, to be sure that the touch reaches it.
         Phase before = Day.Now.Phase;
         yield return Hold(places, 1f);
         Assert.That(Tools.Panel.IsOpen);
@@ -179,6 +179,13 @@ public sealed class DebugMenuTests
         yield return null;
         yield return Hold(new[] { onButton, onStage }, 1f);
         Assert.That(Tools.Panel.IsOpen, Is.False, "two fingers are no sign");
+
+        // The same button by one finger, to be sure that these touches reach it at all.
+        Must("jump dawn");
+        yield return null;
+        yield return null;
+        yield return Hold(new[] { OnScreen(Day.Root.Q(className: "main").worldBound.center) }, 0.1f);
+        Assert.That(Day.Now.Phase, Is.EqualTo(Phase.Train), "one finger presses it");
     }
 
     [UnityTest]
@@ -194,11 +201,13 @@ public sealed class DebugMenuTests
         Tools.Close();
         yield return null;
         VisualElement main = Day.Root.Q(className: "main");
-        yield return Hold(new[] { OnScreen(main.worldBound.center) }, 0.1f);
-        Assert.That(Day.Now.Board.Stage, Is.EqualTo(BoardStage.Flipping));
+        Vector2 at = OnScreen(main.worldBound.center);
+        yield return Hold(new[] { at }, 0.1f);
+        Assert.That(Day.Now.Board.Stage, Is.EqualTo(BoardStage.Flipping), "tapped " + at + " on a screen of " + Screen.width + " x " + Screen.height +
+            ", held by " + string.Join(", ", Enumerable.Range(0, PointerId.maxPointers).Select(i => Day.Root.panel.GetCapturingElement(i)).Where(e => e != null)) +
+            ", there is " + Day.Root.panel.Pick(main.worldBound.center) + ", covered " + Day.Screen.IsCovered + ", showing " + Day.IsShowing);
         yield return new WaitForSeconds(4f);
-        Vector3 cell = Day.Booth.Board.transform.TransformPoint(Vector3.zero);
-        Day.TapStage(Day.Camera.ScreenPointToRay(Day.Camera.WorldToScreenPoint(cell)));
+        yield return Hold(new[] { (Vector2)Day.Camera.WorldToScreenPoint(GameObject.Find("Flap 0").transform.position) }, 0.1f);
         Assert.That(Day.Now.Board.Cells.Any(c => c.IsLocked), "a tap on a cell keeps it");
     }
 
@@ -274,6 +283,18 @@ public sealed class DebugMenuTests
         for (int i = 0; i < places.Count; i++)
         {
             InputSystem.QueueStateEvent(_screen!, new TouchState { touchId = i + 1, position = places[i], phase = phase });
+
+            // The Editor passes no touch on to the panels while it is in the background, so they get theirs directly.
+            Rect all = Day.Root.worldBound;
+            var touch = new Touch
+            {
+                fingerId = i,
+                position = new Vector2(places[i].x / Screen.width * all.width, (1f - (places[i].y / Screen.height)) * all.height),
+                phase = phase == TouchPhase.Began ? UnityEngine.TouchPhase.Began : UnityEngine.TouchPhase.Ended,
+                tapCount = 1,
+            };
+            using EventBase sent = phase == TouchPhase.Began ? (EventBase)PointerDownEvent.GetPooled(touch) : PointerUpEvent.GetPooled(touch);
+            Day.Root.panel.visualTree.SendEvent(sent);
         }
     }
 

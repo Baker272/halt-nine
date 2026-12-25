@@ -24,7 +24,7 @@ namespace HaltNine.Debugging
 
         private readonly ThreeFingers _fingers = new ThreeFingers();
         private readonly FrameRate _rate = new FrameRate();
-        private readonly Label _tag = Make.Text("", "small", "debug-tag");
+        private Label _tag = null!;
         private DayScene _day = null!;
         private DayTarget _target = null!;
         private bool _showsRate;
@@ -80,6 +80,7 @@ namespace HaltNine.Debugging
         private void Awake()
         {
             Current = this;
+            _tag = Make.Text("", "small", "debug-tag");
             _day = GetComponent<DayScene>();
             _target = new DayTarget(_day);
             Console = new DebugConsole(_target, _day.Words.Game, _day.Rules, () => BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0));
@@ -112,6 +113,7 @@ namespace HaltNine.Debugging
             ReadKeys();
             ReadFingers();
             Panel!.Follow(_day.Shape);
+            PlaceTag();
             if (_rate.Tick(Time.unscaledDeltaTime) && _showsRate)
             {
                 DrawTag();
@@ -127,8 +129,9 @@ namespace HaltNine.Debugging
             Panel = new DebugPanel(DebugMenu.Tabs(_day.Words.Game, _day.Rules).Append(view).ToArray(), Run, Close);
             _tag.pickingMode = PickingMode.Ignore;
             _tag.style.position = Position.Absolute;
-            _tag.style.left = 12f;
-            _tag.style.top = 0f;
+            _tag.style.backgroundColor = (Color)new Color32(20, 27, 36, 235);
+            _tag.style.paddingLeft = 8f;
+            _tag.style.paddingRight = 8f;
             _tag.style.color = (Color)new Color32(242, 184, 75, 255);
             _day.Root.Holding(_tag, Panel.Element);
             DrawTag();
@@ -195,12 +198,25 @@ namespace HaltNine.Debugging
             }
         }
 
+        /// <summary>In the corner of the booth, where no panel, camera or fold is in the way.</summary>
+        private void PlaceTag()
+        {
+            Rect stage = _day.Screen.Stage.worldBound;
+            Rect all = _day.Root.worldBound;
+            if (stage.width > 1f)
+            {
+                _tag.style.left = stage.xMin - all.xMin;
+                _tag.style.top = stage.yMin - all.yMin;
+            }
+        }
+
         private void DrawTag()
         {
             string run = _target.Session.IsDebugRun ? "TEST RUN" : "";
             string rate = _showsRate ? _rate.Text : "";
             string speed = Mathf.Approximately(Time.timeScale, 1f) ? "" : Mathf.RoundToInt(Time.timeScale * 100f) + "% speed";
             _tag.text = string.Join("  ", new[] { run, speed, rate }.Where(part => part.Length > 0));
+            _tag.style.display = _tag.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private DebugReply SetSpeed(IReadOnlyList<string> words)
@@ -217,7 +233,7 @@ namespace HaltNine.Debugging
         private DebugReply ToggleRate()
         {
             _showsRate = !_showsRate;
-            return DebugReply.Done(_showsRate ? "The frame rate is at the top left. In the Editor it says nothing about the phone." : "The frame rate is hidden.");
+            return DebugReply.Done(_showsRate ? "The frame rate is in the corner of the booth. In the Editor it says nothing about the phone." : "The frame rate is hidden.");
         }
 
         private static DebugReply ShowLog()
