@@ -33,6 +33,7 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 - `stamps_in_use` in `content/rules/desk.json` says which stamps can be used. The others stand in `DeskView.Stamps` with `IsInUse` false, and `Stamp` refuses them.
 - A claim is judged by the fault it names. `ClaimReader` says which one that is, only from where its facts stand. `Tell.IsProvenBy` then wants the fact that is wrong in it. Any line about that kind of fault will do beside it.
 - A claim that proves nothing cancels a right one in the same case (`Judge`), so guessing doesn't pay. `CaseResult.WasProofCancelled` says when that left nothing to pay for.
+- `GameText.HintFor(now)` says what a first run explains at this moment. It follows from the `Observation` alone, so nothing about it is stored.
 - `RunOptions` is what a run is told at its start, and it is saved with it. With `IsFirstRun`, `FirstDay` casts day 1: an honest person first, then a plain fault, a bag that is too heavy and somebody from the usual mix, in the order of the seed. `halt first-days` lets the solver judge those days, and `halt play --first-run` plays one.
 - `DeskView.ClosedCases` shows how a case really was, with the real voxels, once it is closed. `DeskState.ClosedCases` is the one place that decides whose case that is.
 - `CaseFacts` is the only place that makes references. A new kind of fact needs a `FactField`, a line there, and for tools the reveal in `DeskArea`.

@@ -210,6 +210,11 @@ namespace Halt.Cli
             {
                 board.Show(now);
             }
+
+            foreach (TextLine line in text.HintFor(now)?.Lines ?? Array.Empty<TextLine>())
+            {
+                Console.WriteLine("? " + line);
+            }
         }
 
         private static int CheckReplay()
