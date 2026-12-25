@@ -4,10 +4,14 @@
     --night-soft: rgba(20, 27, 36, 0.92);
     --steel: rgb(60, 84, 104);
     --fog: rgb(143, 169, 181);
-    --paper: rgb(233, 237, 230);
-    --paper-worn: rgb(216, 217, 204);
+    /* Paper that lies in the light of a lamp. Ink on it keeps a contrast of at least 7 to 1. */
+    --paper: rgb(219, 210, 186);
+    --paper-worn: rgb(190, 180, 155);
+    --pale: rgb(233, 237, 230);
     --ink: rgb(27, 36, 48);
-    --ink-soft: rgb(78, 88, 96);
+    --ink-soft: rgb(56, 60, 62);
+    --ink-red: rgb(116, 32, 16);
+    --ink-green: rgb(38, 62, 28);
     --lamp: rgb(242, 184, 75);
     --red: rgb(196, 81, 45);
     --verdigris: rgb(94, 127, 75);
@@ -31,7 +35,7 @@
     right: 0;
     bottom: 0;
     -unity-font-definition: url("Lato-Regular.ttf");
-    color: var(--paper);
+    color: var(--pale);
     font-size: var(--text-body);
 }
 
@@ -58,15 +62,18 @@
 .layout-cover .case-panel { height: 34%; min-height: 326px; }
 .layout-inner > .frame { flex-direction: row; }
 .layout-inner .half { flex-grow: 1; flex-basis: 0; }
-.layout-inner .right { padding-left: 22px; background-color: var(--night); }
+/* The room goes on behind the papers. Every word has a sheet, a tab or a strip of its own under it. */
+.layout-inner .right { padding-left: 22px; }
+.layout-inner .case-panel, .layout-inner .dock, .layout-mac .case-panel, .layout-mac .dock { background-color: rgba(20, 27, 36, 0); }
 .layout-inner .case-panel { flex-grow: 1.15; flex-basis: 0; margin-bottom: 8px; }
 .layout-half .upper { height: 48%; }
-.layout-half .lower { flex-grow: 1; margin-top: 28px; flex-direction: row; }
+.layout-half .lower { background-color: var(--wood-dark); flex-grow: 1; margin-top: 28px; flex-direction: row; }
+.layout-half .case-panel, .layout-half .dock, .layout-half .bottom, .layout-half .strip { background-color: rgba(20, 27, 36, 0); }
 .layout-half .half { flex-grow: 1; flex-basis: 0; }
 .layout-half .right { padding-left: 8px; }
 .layout-half .case-panel { flex-grow: 1; }
 .layout-mac > .frame { flex-direction: row; }
-.layout-mac .side { width: 350px; background-color: var(--night); }
+.layout-mac .side { width: 350px; }
 .layout-mac .case-panel { flex-grow: 1; }
 .layout-mac .bottom { align-self: center; width: 640px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
 
@@ -115,7 +122,17 @@
     border-radius: 5px;
     padding: 8px 12px;
     margin-bottom: 8px;
+    border-bottom-width: 3px;
+    border-bottom-color: var(--paper-worn);
 }
+/* A band along the head of a form, one for each kind. The heading says the same in words. */
+.paper-passport, .paper-transitcard, .paper-workorder, .paper-invitationletter, .paper-freightwaybill, .paper-medicalslip { border-top-width: 5px; }
+.paper-passport { border-top-color: var(--steel); }
+.paper-transitcard { border-top-color: var(--verdigris); }
+.paper-workorder { border-top-color: var(--ink-soft); }
+.paper-invitationletter { border-top-color: rgb(140, 84, 66); }
+.paper-freightwaybill { border-top-color: var(--brass); }
+.paper-medicalslip { border-top-color: var(--fog); }
 .sheet-title { font-size: var(--text-title); -unity-font-style: bold; margin-bottom: 4px; color: var(--ink); }
 .chapter { font-size: var(--text-value); -unity-font-style: bold; margin-top: 12px; margin-bottom: 2px; }
 .body { font-size: var(--text-body); margin-bottom: 4px; }
@@ -134,6 +151,7 @@
 }
 .field-label { font-size: var(--text-small); color: var(--ink-soft); }
 .field-value { font-size: var(--text-value); color: var(--ink); }
+.typed { -unity-font-definition: url("ShareTechMono-Regular.ttf"); }
 .sentence {
     min-height: 48px;
     justify-content: center;
@@ -145,7 +163,7 @@
     border-color: rgba(0, 0, 0, 0);
 }
 .sentence-text { font-size: var(--text-body); }
-.fields > .selected, .sheet > .selected, .mixed > .selected { border-color: var(--red); background-color: rgba(242, 184, 75, 0.35); }
+.fields > .selected, .sheet > .selected, .mixed > .selected { border-color: var(--red); background-color: rgba(242, 184, 75, 0.3); }
 .question { border-top-width: 1px; border-color: var(--fog); padding-top: 8px; margin-top: 8px; }
 
 .speech { min-height: 48px; justify-content: center; padding: 4px 8px; margin-left: -8px; margin-right: -8px; border-radius: 5px; border-width: 2px; border-color: rgba(0, 0, 0, 0); }
@@ -173,7 +191,7 @@
     border-width: 1px;
     border-color: var(--brass);
 }
-.button-text { font-size: var(--text-body); color: var(--paper); -unity-text-align: middle-center; }
+.button-text { font-size: var(--text-body); color: var(--pale); -unity-text-align: middle-center; }
 .main { background-color: var(--lamp); border-color: var(--lamp); min-height: 56px; }
 .main > .button-text { color: var(--ink); font-size: var(--text-value); -unity-font-style: bold; }
 .quiet { background-color: rgba(0, 0, 0, 0); }
@@ -268,8 +286,8 @@
 .case-right { border-left-color: var(--verdigris); }
 .case-title { font-size: var(--text-title); -unity-font-style: bold; }
 .tell { flex-direction: row; margin-top: 6px; margin-bottom: 4px; }
-.tell-mark { width: 74px; flex-shrink: 0; font-size: var(--text-body); color: var(--red); -unity-font-style: bold; }
-.tell-found > .tell-mark { color: var(--verdigris); }
+.tell-mark { width: 74px; flex-shrink: 0; font-size: var(--text-body); color: var(--ink-red); -unity-font-style: bold; }
+.tell-found > .tell-mark { color: var(--ink-green); }
 .tell-name { font-size: var(--text-value); -unity-font-style: bold; }
 .earned { margin-top: 6px; }
 .earned-line { flex-direction: row; align-items: center; }
@@ -324,7 +342,7 @@
 /* The count-up over the booth */
 .count { position: absolute; top: 70px; left: 0; right: 0; align-items: center; opacity: 0; transition-duration: 0.12s; }
 .count-on { opacity: 1; }
-.count-line { font-size: var(--text-value); color: var(--paper); background-color: var(--night-soft); padding: 4px 12px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.count-line { font-size: var(--text-value); color: var(--pale); background-color: var(--night-soft); padding: 4px 12px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
 .count-total { font-size: 34px; -unity-font-style: bold; color: var(--lamp); background-color: var(--night-soft); padding: 2px 18px 6px 18px; border-radius: 8px; }
 
 /* Short messages */
@@ -365,7 +383,11 @@
 .text-160 .action, .text-200 .action { flex-basis: 100%; }
 .text-160 .thread > .row > .small, .text-200 .thread > .row > .small { flex-basis: 100%; }
 .text-160 .claims, .text-200 .claims { padding: 0 0 6px 0; }
-.text-160.layout-cover .case-panel, .text-200.layout-cover .case-panel { min-height: 220px; height: 30%; }
+/* The papers are what is read, so they take most of the room, and a value stands beside its label where it fits. */
+.text-160.layout-cover .case-panel, .text-200.layout-cover .case-panel { min-height: 220px; height: auto; flex-grow: 2.6; flex-basis: 0; }
+.text-160.layout-cover .stage, .text-200.layout-cover .stage { flex-basis: 0; }
+.text-160.layout-inner .case-panel, .text-200.layout-inner .case-panel { flex-grow: 1.7; }
+.text-160 .field, .text-200 .field { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .text-160 .step-name, .text-200 .step-name { width: 58%; }
 .text-160 .step-total, .text-200 .step-total { width: 42%; }
 .text-160 .suit, .text-200 .suit { flex-basis: 30%; }

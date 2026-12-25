@@ -264,7 +264,7 @@ namespace HaltNine.Booth
                 VisualElement? openTab = null;
                 foreach (Page page in pages)
                 {
-                    VisualElement tab = Make.Tap(() => _desk.Change(view => view.Page = page.Id), "tab").When(page == open, "tab-open");
+                    VisualElement tab = Make.Tap(() => _desk.Change(view => view.Page = page.Id), "tab").When(page == open, "tab-open").Grained(page == open ? Grain.Paper : Grain.Wood);
                     if (page.Sign != null)
                     {
                         tab.Add(Make.Sign(page.Sign, "tab-sign"));

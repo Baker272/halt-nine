@@ -19,7 +19,7 @@ namespace HaltNine.Booth
                 label = desk.Words.Digits(label, fact);
             }
 
-            return Tappable(desk, fact, "field").Holding(Make.Text(label, "field-label"), Make.Text(desk.Words.Value(fact), "field-value"));
+            return Tappable(desk, fact, "field").Holding(Make.Text(label, "field-label"), Make.Text(desk.Words.Value(fact), "field-value").When(IsTyped(fact.Ref.Field), "typed"));
         }
 
         /// <summary>A sentence. With one fact in it the whole line can be tapped, with more each has its own place.</summary>
@@ -49,7 +49,7 @@ namespace HaltNine.Booth
         }
 
         /// <summary>A sheet with a heading and its facts in two columns.</summary>
-        public static VisualElement Sheet(IDesk desk, string title, IEnumerable<Fact> facts)
+        public static VisualElement Sheet(IDesk desk, string title, IEnumerable<Fact> facts, string look = "paper-plain")
         {
             VisualElement grid = Make.Box("fields");
             foreach (Fact fact in facts)
@@ -57,8 +57,12 @@ namespace HaltNine.Booth
                 grid.Add(Field(desk, fact));
             }
 
-            return Make.Box("sheet").Holding(Make.Text(title, "sheet-title", "tab-title"), grid);
+            return Make.Box("sheet", look).Holding(Make.Text(title, "sheet-title", "tab-title"), grid);
         }
+
+        /// <summary>Numbers and dates are typed into the form, so digits stand under digits.</summary>
+        private static bool IsTyped(FactField field) => field is FactField.Issued or FactField.Expires or FactField.Serial
+            or FactField.Height or FactField.StayDays or FactField.Weight;
 
         private static VisualElement Tappable(IDesk desk, Fact fact, string look) =>
             Make.Tap(() => desk.Change(view => view.Toggle(fact.Ref)), look)

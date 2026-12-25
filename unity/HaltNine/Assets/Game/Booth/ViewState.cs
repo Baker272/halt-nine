@@ -34,6 +34,9 @@ namespace HaltNine.Booth
         /// <summary>The stamp in the player's hand.</summary>
         public Verdict? Stamp { get; set; }
 
+        /// <summary>The player wants to send the train off with people still waiting, and was asked once. Not saved.</summary>
+        public bool IsSendingTrain { get; set; }
+
         /// <summary>The pry bar is in the player's hand.</summary>
         public bool IsPrying { get; set; }
 
@@ -87,6 +90,7 @@ namespace HaltNine.Booth
             Second = null;
             Stamp = null;
             IsPrying = false;
+            IsSendingTrain = false;
         }
 
         public byte[] ToBytes()
