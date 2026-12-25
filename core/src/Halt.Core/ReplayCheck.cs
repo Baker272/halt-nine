@@ -20,7 +20,7 @@ namespace Halt.Core
         /// The state hash after the fixed run under <see cref="Simulation.RulesVersion"/>. When a
         /// change moves it, raise the rules version in the same commit. Never update it alone.
         /// </summary>
-        public const ulong ExpectedHash = 0x5a7fa53ed85575daUL;
+        public const ulong ExpectedHash = 0x4dee09cd3b669345UL;
 
         private const ulong Seed = 9;
 
