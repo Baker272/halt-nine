@@ -12,6 +12,7 @@
     <ProjectReference Include="../Halt.Bots/Halt.Bots.csproj" />
     <ProjectReference Include="../src/Halt.Core/Halt.Core.csproj" />
     <ProjectReference Include="../src/Halt.Content/Halt.Content.csproj" />
+    <ProjectReference Include="../src/Halt.Debugging/Halt.Debugging.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The mesher has no Unity code in it, so it is tested here from its own folder. -->

@@ -566,6 +566,10 @@ namespace HaltNine.Booth
                 var place = Places.FirstStamp + new Vector3(i * Places.StampStep, 0f, 0f);
                 _shelf.Stand("booth_pad_" + name, transform, place);
                 _stamps.Add(verdicts[i], _shelf.Stand("booth_stamp_" + name, transform, place + new Vector3(0f, PadTop, 0f)).transform);
+                if (!_shelf.Content.Rules.Desk.IsInUse(verdicts[i]))
+                {
+                    Cover(_stamps[verdicts[i]]);
+                }
             }
         }
 
@@ -573,6 +577,37 @@ namespace HaltNine.Booth
         {
             _baked?.Dispose();
             Portraits.Dispose();
+        }
+
+        /// <summary>A cloth over a stamp that nobody needs yet. It hangs in steps, a little wider at the foot.</summary>
+        private void Cover(Transform stamp)
+        {
+            const int Wide = 26;
+            const int High = 32;
+            byte cloth = _shelf.Material("lining_linen");
+            var cover = new VoxelVolume(Wide, High, Wide);
+            for (int y = 0; y < High; y++)
+            {
+                int inwards = y < 10 ? 0 : y < 20 ? 2 : y < 28 ? 5 : 8;
+
+                // Folds: every fourth column of the skirt lies one voxel deeper.
+                for (int x = inwards; x < Wide - inwards; x++)
+                {
+                    for (int z = inwards; z < Wide - inwards; z++)
+                    {
+                        bool isEdge = x == inwards || z == inwards || x == Wide - 1 - inwards || z == Wide - 1 - inwards;
+                        if (!isEdge || y >= 10 || (x + z) % 4 != 0)
+                        {
+                            cover[x, y, z] = cloth;
+                        }
+                    }
+                }
+            }
+
+            var renderer = stamp.GetComponent<MeshRenderer>();
+            renderer.enabled = false;
+            Vector3 middle = stamp.InverseTransformPoint(renderer.bounds.center);
+            _shelf.Put("Cover", cover, 5, new Vector3(Wide / 2f, 0f, Wide / 2f), stamp, new Vector3(middle.x, 0f, middle.z));
         }
 
         private void BuildDesk()

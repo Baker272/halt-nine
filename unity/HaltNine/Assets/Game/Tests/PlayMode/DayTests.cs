@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Content;
 using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Desk;
@@ -339,6 +340,93 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator AStampNobodyNeedsSaysWhy()
+    {
+        yield return AtTheDesk();
+        foreach (StampView stamp in Day.Now.Desk.Stamps)
+        {
+            Day.Change(view => view.LetGo());
+            DeskPhase.Press(Day, stamp.Verdict);
+            Assert.That(Day.View.Stamp, Is.EqualTo(stamp.IsInUse ? stamp.Verdict : (Verdict?)null), stamp.Verdict.ToString());
+            if (!stamp.IsInUse)
+            {
+                Label said = Day.GetComponent<UIDocument>().rootVisualElement.Q<Label>(className: "toast");
+                Assert.That(said.text, Is.EqualTo(Day.Words.Game.WhyNotInUse(stamp.Verdict)));
+            }
+        }
+
+        yield return _rehearsal.Frames("33-locked", ScreenLayout.Cover, ScreenLayout.Inner);
+    }
+
+    [UnityTest]
+    public IEnumerator TheFirstRunExplainsItself([Values(100, 200)] int textSize)
+    {
+        Options.TextSize = textSize;
+        var seen = new List<HintKind>();
+        var problems = new SortedSet<string>();
+        yield return _rehearsal.Open(21, isFirstRun: true);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        yield return Look();
+        while (Day.Now.Phase == Phase.Train)
+        {
+            if (Day.Now.Desk.Passenger != null)
+            {
+                Must(Day.Do(new Stamp(Verdict.Pass)));
+            }
+
+            Must(Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain ? Day.Do(new CallNextPassenger()) : Day.Do(new SendTrain()));
+        }
+
+        Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+        yield return Look();
+        if (Day.Now.Flaps.Evidence.Count > 0)
+        {
+            Day.Change(view => view.Evidence = 0);
+            BoardPhase.TapCell(Day, 7);
+            yield return Look();
+        }
+
+        Must(Day.Do(new PullLever()));
+        yield return Look();
+        BoardPhase.TapCell(Day, 0);
+        yield return Look();
+        while (Day.Now.Board.ReflipsLeft > 0)
+        {
+            Must(Day.Do(new Reflip()));
+        }
+
+        yield return Look();
+        Must(Day.Do(new ScoreBoard()));
+        yield return Look();
+        _rehearsal.EndFilm();
+        Assert.That(seen, Is.SupersetOf(new[] { HintKind.Pressure, HintKind.Pull, HintKind.Lock, HintKind.Reflip, HintKind.Score }));
+        Assert.That(problems, Is.Empty, string.Join("\n", problems));
+
+        IEnumerator Look()
+        {
+            Day.FinishMotion();
+            Hint? hint = Day.Words.Game.HintFor(Day.Now);
+            if (hint != null)
+            {
+                seen.Add(hint.Kind);
+            }
+
+            foreach (ScreenLayout layout in (ScreenLayout[])System.Enum.GetValues(typeof(ScreenLayout)))
+            {
+                yield return _rehearsal.LayOut(layout);
+                VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+                Assert.That(root.Query(className: "hint-card").ToList().Count, Is.EqualTo(hint == null ? 0 : 1));
+                problems.UnionWith(LayoutAudit.Of(root).Select(problem => layout + ", " + (hint?.Kind.ToString() ?? "no hint") + ": " + problem));
+            }
+
+            Day.Pretend(null);
+            _rehearsal.EndFilm();
+            yield return _rehearsal.Frames("34-hint-" + textSize + "-" + (hint?.Kind.ToString() ?? "none"), ScreenLayout.Cover);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator OnlyTheFirstRunEverTeaches()
     {
         yield return _rehearsal.Open(21, isFirstRun: true);
@@ -379,6 +467,74 @@ public sealed class DayTests
         yield return new WaitForSecondsRealtime(0.4f);
         DeskPhase.SendOff(Day);
         Assert.That(Day.Now.Phase, Is.EqualTo(Phase.Board));
+    }
+
+    [UnityTest]
+    public IEnumerator ATouchThatNeverEndsBlocksNothing()
+    {
+        yield return AtTheDesk();
+        DeskPhase.PickUpPryBar(Day);
+        Day.FinishMotion();
+        yield return null;
+        int Cuts() => Day.Now.Desk.Passenger!.Bag.Cuts.Count;
+        Vector2 at = OnPanel(GameObject.Find("Bag").transform.position + (Vector3.up * 0.12f));
+
+        // The app loses the screen with a finger on it, and the end of that touch never comes.
+        Day.Touch.Down(5, at);
+        Day.SendMessage("OnApplicationFocus", false);
+        Day.SendMessage("OnApplicationFocus", true);
+        TapBag();
+        Assert.That(Cuts(), Is.EqualTo(1), "the first tap after coming back");
+        Day.FinishMotion();
+        yield return null;
+
+        // Even when nobody says that the screen was gone, it works again after a moment.
+        DeskPhase.PickUpPryBar(Day);
+        Day.FinishMotion();
+        yield return null;
+        Day.Touch.Down(5, at);
+        yield return new WaitForSecondsRealtime(1.7f);
+        IDesk desk = Day;
+        int before = Cuts();
+        Vector2 paper = OnPanel(Day.Booth.transform.TransformPoint(Day.Booth.Papers.StampPlace()));
+        desk.Change(view => view.LetGo());
+        Day.FinishMotion();
+        yield return null;
+        Day.View.Page = Pages.Said;
+        Day.Touch.Down(1, paper);
+        Day.Touch.Up(1, paper);
+        Assert.That(Day.View.Page, Is.Not.EqualTo(Pages.Said), "a tap on the papers opens one");
+        Assert.That(Cuts(), Is.EqualTo(before));
+    }
+
+    [UnityTest]
+    public IEnumerator AFingerMayHoldStill()
+    {
+        yield return AtTheDesk();
+        yield return new WaitForSeconds(2f);
+        LyingPaper Top() => Day.Booth.Papers.Save()[^1];
+        Vector2 at = OnPanel(Day.Booth.transform.TransformPoint(Day.Booth.Papers.StampPlace()));
+        LyingPaper before = Top();
+        Day.Touch.Down(1, at);
+        Day.Touch.Move(1, at);
+        yield return new WaitForSecondsRealtime(3f);
+
+        // A palm comes down beside it while the finger is still there.
+        Day.Touch.FingersDown = () => 2;
+        Day.Touch.Down(2, at + new Vector2(60f, 0f));
+        Day.Touch.Up(2, at + new Vector2(60f, 0f));
+        for (int i = 1; i <= 10; i++)
+        {
+            Day.Touch.Move(1, at + new Vector2(-4f * i, 0f));
+            yield return null;
+        }
+
+        yield return new WaitForSecondsRealtime(3f);
+        Day.Touch.Move(1, at + new Vector2(-60f, 0f));
+        yield return new WaitForSecondsRealtime(0.4f);
+        Assert.That(Top().Document, Is.EqualTo(before.Document));
+        Assert.That(Top().X, Is.LessThan(before.X - 10), "the paper still follows");
+        Day.Touch.Up(1, at + new Vector2(-60f, 0f));
     }
 
     [UnityTest]
@@ -643,6 +799,30 @@ public sealed class DayTests
         finally
         {
             Options.ReducedMotion = before;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator FlatThingsTickQuietly()
+    {
+        yield return AtTheDesk();
+        yield return _rehearsal.LayOut(ScreenLayout.Cover);
+        var heard = new List<string>();
+        Day.Sounds.Due += id => heard.Add(id);
+        VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+        Click(root.Query(className: "tab").ToList()[1]);
+        Click(root.Q(className: "field"));
+        Assert.That(heard, Is.EqualTo(new[] { "paper.slide", Sounds.Tap }));
+        heard.Clear();
+        Click(root.Q(className: "stamp"));
+        Assert.That(heard, Has.No.Member(Sounds.Tap), "a stamp has a sound of its own");
+        _rehearsal.EndFilm();
+
+        static void Click(VisualElement what)
+        {
+            using ClickEvent click = ClickEvent.GetPooled();
+            click.target = what;
+            what.SendEvent(click);
         }
     }
 

@@ -19,6 +19,9 @@ namespace Halt.Core.Areas
             new FlowArea(),
             new DeskArea(),
             new BoardArea(),
+#if HALT_DEBUG || UNITY_EDITOR
+            new Debugging.DebugArea(),
+#endif
         });
 
         public static Area Of(Command command) =>
