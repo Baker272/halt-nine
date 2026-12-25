@@ -27,6 +27,7 @@
   "bulletin.opening.18": "The bench has been repaired again. Please stand.",
   "bulletin.today": "Today is {date}.",
   "bulletin.medical_slip": "Today everyone needs a {paper} as well.",
+  "bulletin.waybill": "From today on everyone needs a {paper}.",
   "bulletin.claims": "Each case has room for {most} claims, so file the ones that matter.",
   "bulletin.duty": "Today's Duty is {duty}.",
   "bulletin.offer": "You may take one seal before the platform opens.",

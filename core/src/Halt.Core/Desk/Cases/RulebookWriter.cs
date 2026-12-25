@@ -21,18 +21,21 @@ namespace Halt.Core.Desk.Cases
 
         private static readonly Verdict[] MildestFirst = { Verdict.Refuse, Verdict.Detain };
 
-        public static IReadOnlyList<Fact> Write(int day, Rolls rolls, GameRules rules)
+        private static readonly DocumentKind[] UsualPapers = { DocumentKind.Passport, DocumentKind.TransitCard, DocumentKind.FreightWaybill };
+
+        /// <param name="isFirstDay">See <see cref="FirstDay"/>.</param>
+        public static IReadOnlyList<Fact> Write(int day, Rolls rolls, GameRules rules, bool isFirstDay = false)
         {
             var lines = new List<Fact>();
             Add(FactField.Today, FactValue.Of(FactKind.Date, Calendar.DateOfDay(day)));
             Add(FactField.DaysPerMonth, FactValue.Of(FactKind.Days, Calendar.DaysPerMonth));
             Add(FactField.MonthsPerYear, FactValue.Of(FactKind.Number, Calendar.MonthsPerYear));
-            foreach (DocumentKind kind in new[] { DocumentKind.Passport, DocumentKind.TransitCard, DocumentKind.FreightWaybill })
+            foreach (DocumentKind kind in isFirstDay ? FirstDay.RequiredPapers : UsualPapers)
             {
                 Add(FactField.RequiredDocument, FactValue.Of(FactKind.Document, (int)kind));
             }
 
-            if (rolls.For(RollPurpose.Bulletin, day, 0).Range(0, DaysPerSlipCheck) == 0)
+            if (!isFirstDay && rolls.For(RollPurpose.Bulletin, day, 0).Range(0, DaysPerSlipCheck) == 0)
             {
                 Add(FactField.RequiredDocument, FactValue.Of(FactKind.Document, (int)DocumentKind.MedicalSlip));
             }
