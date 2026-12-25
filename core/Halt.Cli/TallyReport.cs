@@ -79,7 +79,6 @@ namespace Halt.Cli
             (string Name, IDeskPlayer Player)[] players =
             {
                 ("Two claims a passenger", new CaseSolver(catalogue, Care.WithTally)),
-                ("One claim a passenger", new CaseSolver(catalogue, Care.WithTally, mostCitations: 1)),
                 ("Right stamps without a claim", new CaseSolver(catalogue, Care.WithTally, mostCitations: 0)),
             };
             Console.WriteLine("Share of days on which the Duty is met, in " + runs + " runs without a seal. Each is good to about " +

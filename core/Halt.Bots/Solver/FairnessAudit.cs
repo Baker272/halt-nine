@@ -107,6 +107,8 @@ namespace Halt.Bots.Solver
             PlayDays(start, days, run =>
             {
                 Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), rules);
+                TallyView tally = run.Observe().Desk.Tally!;
+                int first = thorough.Count;
                 IReadOnlyList<SolvedCase> train = new CaseSolver(catalogue, Care.Sensible).PlayTrain(run);
                 foreach (SolvedCase solved in train)
                 {
@@ -120,8 +122,23 @@ namespace Halt.Bots.Solver
                         CheckStamp(whole, Report(whole));
                     }
                 }
+
+                CheckTally(run.Observe().Day, tally, thorough.Skip(first).ToList());
             });
             return new FairnessAudit(sensible, thorough, disagreements);
+
+            // The rulebook says that the tally is always right, so the solver counts for itself.
+            void CheckTally(int day, TallyView tally, List<SolvedCase> train)
+            {
+                foreach (TallyRow row in tally.Rows)
+                {
+                    int counted = train.Count(c => c.Findings.Any(f => f.Suit == row.Suit));
+                    if (row.Count != counted || row.Left != counted)
+                    {
+                        disagreements.Add(new Disagreement(seed, day, 0, 5, "The tally says " + row.Count + " for " + row.Suit + " and the solver counted " + counted + "."));
+                    }
+                }
+            }
 
             Action<int, string> Report(SolvedCase solved) => (point, what) =>
                 disagreements.Add(new Disagreement(seed, solved.Day, solved.Result.PersonId, point, what));
