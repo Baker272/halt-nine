@@ -104,9 +104,9 @@ namespace Halt.Tests
                     PassengerCalled called = run.Execute(new CallNextPassenger()).Events.OfType<PassengerCalled>().Single();
                     desk = run.Observe().Desk;
                     Assert.Equal((left > 1, left > 1), (called.WasCounted, desk.Passenger!.WasCounted));
-                    Assert.Equal(left == 1, text.Describe(called).ToString().EndsWith("This one got on after the count."));
+                    Assert.Equal(left == 1, text.Describe(called).ToString().EndsWith("The conductor had already counted when they got on."));
                     Assert.Equal((true, true), (desk.Tally!.HasUncounted, desk.Tally.IsUncountedLeft));
-                    Assert.EndsWith("They can be anybody.", text.Uncounted(desk.Tally)!.ToString());
+                    Assert.EndsWith("The tally knows no more than that.", text.Uncounted(desk.Tally)!.ToString());
                     if (left == 1)
                     {
                         Assert.All(desk.Tally.Rows, row => Assert.Equal(0, row.Left));
@@ -318,9 +318,9 @@ namespace Halt.Tests
             Simulation run = Simulation.StartRun(4, PlayedText.Content.Rules);
             TrainArrived arrived = run.Execute(new OpenPlatform()).Events.OfType<TrainArrived>().Single();
             int[] n = arrived.Tally.Rows.Select(r => r.Count).ToArray();
-            Assert.Equal("The conductor's tally of what is wrong: papers " + n[0] + ", bags " + n[1] + ", stories " + n[2] + ". One got on after the count.", text.Describe(arrived).ToString());
+            Assert.Equal("The conductor's tally of what is wrong: papers " + n[0] + ", bags " + n[1] + ", stories " + n[2] + ". One passenger got on after the count.", text.Describe(arrived).ToString());
             Assert.Equal(
-                "Still waiting: wrong papers " + n[0] + " of " + n[0] + ", bags " + n[1] + " of " + n[1] + ", stories " + n[2] + " of " + n[2] + ". One got on after the count.",
+                "Still waiting: wrong papers " + n[0] + " of " + n[0] + ", bags " + n[1] + " of " + n[1] + ", stories " + n[2] + " of " + n[2] + ". One passenger got on after the count.",
                 text.Tally(arrived.Tally).ToString());
             Assert.Equal("Wrong bags: " + n[1] + " of " + n[1] + " still waiting.", text.Tally(arrived.Tally.Rows[1]).ToString());
 
