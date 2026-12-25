@@ -514,7 +514,7 @@ namespace HaltNine.Booth
             _shelf.Put("Frost", frost, 5, Vector3.zero, transform, Places.Window + new Vector3(-0.455f, 0.06f, 0.015f));
             VoxelProp frostRight = _shelf.Put("Frost", frost, 5, Vector3.zero, transform, Places.Window + new Vector3(-0.005f, 0.06f, 0.02f));
             frostRight.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            for (int i = -1; i <= 1; i++)
+            for (int i = -4; i <= 4; i++)
             {
                 _shelf.Stand("booth_rail", transform, Places.Rail + new Vector3(i * 1.2f, 0f, 0f));
             }
@@ -605,6 +605,22 @@ namespace HaltNine.Booth
 
         private void AddWall(float left, float bottom, float right, float top)
         {
+            // One volume is not large enough for all of it.
+            const float Longest = 250f * WallMillimetres / 1000f;
+            if (right - left > Longest + 0.001f)
+            {
+                AddWall(left, bottom, left + Longest, top);
+                AddWall(left + Longest, bottom, right, top);
+                return;
+            }
+
+            if (top - bottom > Longest + 0.001f)
+            {
+                AddWall(left, bottom, right, bottom + Longest);
+                AddWall(left, bottom + Longest, right, top);
+                return;
+            }
+
             int width = Mathf.RoundToInt((right - left) * 1000f / WallMillimetres);
             int height = Mathf.RoundToInt((top - bottom) * 1000f / WallMillimetres);
             const int PlankWidth = 14;
