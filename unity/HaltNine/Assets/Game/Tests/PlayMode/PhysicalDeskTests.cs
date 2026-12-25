@@ -34,8 +34,16 @@ public sealed class PhysicalDeskTests
     public IEnumerator TheLidWaitsForItsLatchesFallsAndBouncesOnce()
     {
         yield return AtTheDesk();
-        Must(Day.Do(new OpenBag()));
         var angles = new List<float>();
+        int down = -1;
+        int hits = 0;
+        Day.Booth.Bag.LidDown += () =>
+        {
+            // The lid is on its way up again before anybody can measure it at its lowest.
+            down = angles.Count;
+            hits++;
+        };
+        Must(Day.Do(new OpenBag()));
         bool hadLatches = false;
         for (float waited = 0f; waited < 3f; waited += Time.deltaTime)
         {
@@ -44,10 +52,9 @@ public sealed class PhysicalDeskTests
             hadLatches |= GameObject.Find("Latch") != null;
         }
 
-        // Seen from its lowest point on, it comes up once and stays down after that.
-        int down = angles.FindIndex(a => a < -89.9f);
         float bounce = angles.Skip(down).Max();
         Assert.That(hadLatches, "the latches flick");
+        Assert.That(hits, Is.EqualTo(1));
         Assert.That(down, Is.GreaterThan(0));
         Assert.That(bounce, Is.InRange(-88f, -70f), "it bounces, and not far");
         Assert.That(angles[^1], Is.EqualTo(-90f).Within(0.05f));
