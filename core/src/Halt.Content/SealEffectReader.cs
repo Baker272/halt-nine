@@ -19,12 +19,15 @@ namespace Halt.Content
         private static readonly Dictionary<string, Func<ObjectReader, SealEffect>> Kinds = new Dictionary<string, Func<ObjectReader, SealEffect>>
         {
             ["proof_per_flap"] = reader => new ProofPerFlap(ReadSuit(reader), reader.Number("proof", 1, Most)),
+            ["proof_per_pinned_flap"] = reader => new ProofPerPinnedFlap(ReadSuit(reader), reader.Number("proof", 1, Most)),
             ["pinned_value_again"] = reader => new PinnedValueAgain(reader.Number("times", 1, MostTimes)),
-            ["weight_per_pattern"] = reader => new WeightPerPattern(ReadPattern(reader), reader.Number("weight", 1, Most)),
+            ["weight_per_pattern"] = reader => new WeightPerPattern(ReadPattern(reader), reader.Number("weight", 1, Most), ReadOptionalSuit(reader)),
             ["weight_per_pattern_in_row"] = reader =>
-                new WeightPerPatternInRow(ReadRow(reader), reader.Number("weight", 1, Most)),
+                new WeightPerPatternInRow(ReadRow(reader), reader.Number("weight", 1, Most), ReadOptionalSuit(reader)),
             ["times_if_suits_score"] = reader =>
                 new TimesIfSuitsScore(reader.Number("at_least", 1, SuitNames.Length), reader.Number("multiplier", 1, Most)),
+            ["times_if_pins_score_in_rows"] = reader =>
+                new TimesIfPinsScoreInRows(reader.Number("at_least", 1, BoardGrid.Rows), reader.Number("multiplier", 1, Most)),
             ["times_on_pull"] = reader => new TimesOnPull(reader.Number("pull", 1, 20), reader.Number("multiplier", 1, Most)),
         };
 
@@ -45,6 +48,12 @@ namespace Halt.Content
 
         private static Suit ReadSuit(ObjectReader reader) =>
             (Suit)(Array.IndexOf(SuitNames, reader.Choice("suit", SuitNames)) + 1);
+
+        private static Suit? ReadOptionalSuit(ObjectReader reader)
+        {
+            string? name = reader.OptionalChoice("suit", SuitNames);
+            return name == null ? (Suit?)null : (Suit)(Array.IndexOf(SuitNames, name) + 1);
+        }
 
         private static PatternKind? ReadPattern(ObjectReader reader)
         {

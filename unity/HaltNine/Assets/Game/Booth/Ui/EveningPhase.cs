@@ -44,6 +44,11 @@ namespace HaltNine.Booth
                 card.Add(Make.Box("tell").When(finding.WasFound, "tell-found").Holding(Make.Text(finding.Label, "tell-mark"), text));
             }
 
+            if (summary.Exhibit is { } exhibit)
+            {
+                card.Add(Make.Box("earned-line").Holding(BoardPhase.Tag(), Make.Text(exhibit.ToString(), "body", "grow", "exhibit-text")));
+            }
+
             if (result.Flaps.Count > 0)
             {
                 VisualElement earned = Make.Box("earned");

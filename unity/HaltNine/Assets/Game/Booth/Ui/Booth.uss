@@ -91,6 +91,11 @@
 .counter-label { font-size: var(--text-small); color: var(--fog); }
 .counter-value { font-size: var(--text-title); -unity-font-style: bold; }
 
+.steam { flex-direction: row; flex-shrink: 1; align-items: center; }
+.steam-step { width: 13px; height: 18px; margin-left: 3px; border-width: 1px; border-color: var(--fog); border-radius: 2px; }
+.steam-full { background-color: var(--fog); }
+.steam-rest { height: 100%; background-color: var(--steel); }
+
 /* Tabs and pages */
 .tabs { flex-direction: row; padding: 4px 4px 0 4px; flex-shrink: 0; }
 .tabs-sliding { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
@@ -325,6 +330,13 @@
 .suit-body { border-bottom-color: rgb(204, 121, 167); }
 .suit-word { border-bottom-color: rgb(0, 158, 115); }
 .suit-coin { border-bottom-color: rgb(240, 228, 66); }
+.pins { flex-direction: row; flex-wrap: wrap; align-items: center; min-height: 30px; margin-bottom: 4px; }
+.pin-place { width: 16px; height: 16px; margin: 3px; border-radius: 8px; border-width: 2px; border-color: var(--ink-soft); }
+.pin-used { background-color: var(--ink-red); border-color: var(--ink-red); }
+.pins-text { margin-left: 8px; }
+.exhibit-tag { width: 26px; height: 34px; margin: 0 3px; padding-top: 9px; align-items: center; background-color: var(--pale); border-width: 2px; border-color: var(--ink-red); border-top-left-radius: 9px; border-top-right-radius: 9px; }
+.exhibit-tag > .pin-place { margin: 0; }
+.exhibit-text { margin-left: 6px; }
 .evidence { border-radius: 6px; border-width: 2px; border-color: rgba(0, 0, 0, 0); margin: 1px; }
 .suit {
     flex-grow: 1;

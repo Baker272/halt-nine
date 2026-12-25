@@ -1,11 +1,11 @@
 {
   "id": "seal.red_ink",
   "name": "Red Ink",
-  "text": "+4 Weight for each Trio.",
-  "price": 5,
-  "rarity": "common",
+  "text": "x2 if pinned flaps score in all 3 rows.",
+  "price": 6,
+  "rarity": "uncommon",
   "effects": [
-    { "kind": "weight_per_pattern", "pattern": "trio", "weight": 4 }
+    { "kind": "times_if_pins_score_in_rows", "at_least": 3, "multiplier": 2000 }
   ],
   "unlock": null,
   "tested": true

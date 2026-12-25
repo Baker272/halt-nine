@@ -4,7 +4,7 @@
     python3 assets-src/light/build.py --check           fail when a stored file is broken or the layout breaks a rule, say when the bake is old
     python3 assets-src/light/build.py --check --bake    bake again and fail when the stored light is different
 
-The plain check needs numpy. Baking needs bpy==5.3.1 on Python 3.13 and takes about two minutes. Light from an
+The plain check needs numpy. Baking needs bpy==5.3.1 on Python 3.13 and takes about four minutes. Light from an
 old bake still fits the game, only a little less well, so a changed model does not fail the plain check.
 """
 
@@ -23,10 +23,11 @@ from light import booth, example, field, measure  # noqa: E402
 
 PACKAGE = Path(__file__).resolve().parents[2] / "unity" / "HaltNine" / "Packages" / "com.haltnine.film"
 EXAMPLE = PACKAGE / "Tests" / "Light" / "example"
-BOOTH = PACKAGE / "Resources" / "HaltLight" / "booth"
+LIGHTS = PACKAGE / "Resources" / "HaltLight"
+# One file for each time of day. The first one is the light of the whole day.
+BOOTH = {"day": LIGHTS / "booth", "dawn": LIGHTS / "dawn", "evening": LIGHTS / "evening"}
 # Two bakes on two machines may differ by this much of the light's average. It cannot be seen.
 SLACK = 0.02
-LAYERS = ("lamp", "still")
 
 
 def text_of(light):
@@ -46,19 +47,22 @@ def files(base, light):
     return {base.with_suffix(".bytes"): field.to_bytes(light), base.with_suffix(".json"): text_of(light).encode()}
 
 
-def stored_booth():
-    """The booth's light as it is on disk, or None."""
+def stored(time):
+    """The booth's light at a time of day as it is on disk, or None."""
+    base = BOOTH[time]
     try:
-        return field.from_files(BOOTH.with_suffix(".json").read_text("utf-8"), BOOTH.with_suffix(".bytes").read_bytes())
+        return field.from_files(base.with_suffix(".json").read_text("utf-8"), base.with_suffix(".bytes").read_bytes())
     except (OSError, ValueError, KeyError) as error:
-        print(f"booth light cannot be read: {error}", file=sys.stderr)
+        print(f"booth light {base.name} cannot be read: {error}", file=sys.stderr)
         return None
 
 
 def bake_booth():
-    """Both layers, each in a process of its own because Blender holds one scene at a time."""
-    with ProcessPoolExecutor(2, mp_context=get_context("spawn")) as pool:
-        return booth.light(dict(zip(LAYERS, pool.map(booth.bake, LAYERS))))
+    """The light for each time of day. Every bake has a process of its own because Blender holds one scene at a time."""
+    jobs = ("lamp", *BOOTH)
+    with ProcessPoolExecutor(2, mp_context=get_context("spawn"), max_tasks_per_child=1) as pool:
+        found = dict(zip(jobs, pool.map(booth.bake, jobs)))
+    return {time: booth.light(time, found["lamp"], found[time]) for time in BOOTH}
 
 
 def write(made):
@@ -68,12 +72,12 @@ def write(made):
     print(f"Wrote {', '.join(path.name for path in made)}.")
 
 
-def differs(old, new):
+def differs(time, old, new):
     """The layers in which a new bake is not the stored light."""
     for name, layer in new.layers.items():
         off = np.abs(old.layers[name] - layer).mean() / layer.mean() if old.layers[name].shape == layer.shape else np.inf
         if off > SLACK:
-            yield f"booth light, layer {name}: {off:.1%} off"
+            yield f"booth light {BOOTH[time].name}, layer {name}: {off:.1%} off"
 
 
 def main():
@@ -82,25 +86,31 @@ def main():
     parser.add_argument("--bake", action="store_true", help="bake even when nothing changed")
     asked = parser.parse_args()
     made = files(EXAMPLE, example.build())
-    old = stored_booth()
-    is_old = old is None or old.about.get("inputs") != booth.inputs()
+    old = {time: stored(time) for time in BOOTH}
+    stale = [time for time, light in old.items() if light is None or light.about.get("inputs") != booth.inputs(time)]
     if not asked.check:
         write(made)
-        if is_old or asked.bake:
-            write(files(BOOTH, bake_booth()))
+        if stale or asked.bake:
+            for time, light in bake_booth().items():
+                write(files(BOOTH[time], light))
         return 0
 
     problems = [f"{path.name} is out of date" for path, data in made.items() if not path.exists() or path.read_bytes() != data]
-    if old is None:
-        problems.append("the booth has no light")
-    elif asked.bake:
-        problems += differs(old, bake_booth())
-    elif is_old:
-        print("Note: the booth's models or lamps changed since its light was baked. Run build.py to bake again.")
+    problems += [f"the booth has no light {BOOTH[time].name}" for time, light in old.items() if light is None]
+    whole = {time: light for time, light in old.items() if light is not None}
+    # The desk lamp is the same lamp all day, so the game may take its layer from any of the files.
+    if len({light.layers["lamp"].tobytes() for light in whole.values()}) > 1:
+        problems.append("the lamp's layer differs between the times of day")
+    if asked.bake:
+        for time, light in bake_booth().items():
+            if time in whole:
+                problems += differs(time, whole[time], light)
+    elif stale:
+        print(f"Note: models or lamps changed since the light was baked for {', '.join(stale)}. Run build.py to bake again.")
     problems += measure.problems()
     for problem in problems:
         print(problem, file=sys.stderr)
-    print(f"{len(made) + 2} files checked, {len(problems)} problems.")
+    print(f"{len(made) + 2 * len(BOOTH)} files checked, {len(problems)} problems.")
     return 1 if problems else 0
 
 

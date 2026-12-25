@@ -32,10 +32,8 @@ namespace Halt.Content
                     return FirstPull(now);
                 case Phase.Board when now.Day <= RunLayout.DaysPerCircuit && now.Board.Results.Count == 0 && CanPinExhibit(now):
                     return Say(HintKind.Exhibit, AboutExhibit(now));
-                case Phase.DayOver when !now.Board.DutyMet:
-                    return now.Board.ReflipPrice > 0
-                        ? Say(HintKind.MissedDuty, _table.Line("hint.missed_duty"), _table.Line("hint.missed_duty.tools"))
-                        : Say(HintKind.MissedDuty, _table.Line("hint.missed_duty"));
+                case Phase.DayOver when !now.Board.DutyMet && now.Board.ReflipPrice > 0:
+                    return Say(HintKind.MissedDuty, _table.Line("hint.missed_duty"));
                 default:
                     return null;
             }

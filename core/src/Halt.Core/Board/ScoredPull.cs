@@ -20,6 +20,12 @@ namespace Halt.Core.Board
         /// <summary>1 for the first pull of the day.</summary>
         public int Number { get; }
 
+        public bool IsPinned(int cell) => _board[cell].IsPinned;
+
+        /// <summary>The suit that makes the pattern. Null for a Clean Sheet, which has all five.</summary>
+        public Suit? SuitOf(Pattern pattern) =>
+            pattern.Kind == PatternKind.CleanSheet ? (Suit?)null : _board[pattern.Cells[0]].Flap!.Value.Suit;
+
         /// <summary>Every flap in every pattern. One that is in two patterns comes up twice.</summary>
         public IEnumerable<(Flap Flap, bool IsPinned)> ScoringFlaps()
         {

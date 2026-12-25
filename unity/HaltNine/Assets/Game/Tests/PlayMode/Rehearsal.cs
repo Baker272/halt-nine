@@ -147,9 +147,10 @@ internal sealed class Rehearsal
         const int Around = 14;
         ScreenShape shape = ShapeOf(ScreenLayout.Inner);
         var room = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+
+        // The panels have to be as large as the picture, because the camera follows the hole between them.
+        yield return LayOut(ScreenLayout.Inner);
         Day.Camera.targetTexture = room;
-        Day.Pretend(shape);
-        yield return null;
         yield return null;
         Day.FinishMotion();
         yield return null;
@@ -169,8 +170,7 @@ internal sealed class Rehearsal
             found[name] = sum / (4 * Around * Around);
         }
 
-        Day.Camera.targetTexture = null;
-        Day.Pretend(null);
+        EndFilm();
         room.Release();
     }
 

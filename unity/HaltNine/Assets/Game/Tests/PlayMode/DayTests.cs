@@ -5,6 +5,8 @@ using System.Linq;
 using Halt.Content;
 using Halt.Core;
 using Halt.Core.Board;
+using Halt.Core.Rules;
+using Halt.Core.Commands;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
@@ -12,6 +14,7 @@ using Halt.Core.Flow;
 using Halt.Core.Saves;
 using Halt.Core.Voxels;
 using HaltNine.Booth;
+using HaltNine.Stage;
 using HaltNine.Voxel;
 using HaltNine.Voxel.Bodies;
 using NUnit.Framework;
@@ -598,6 +601,77 @@ public sealed class DayTests
         Day.FinishMotion();
         bag = GameObject.Find("Bag").transform.position + (Vector3.up * 0.1f);
         Assert.That(Day.Booth.WhatIsAt(new Ray(bag + Vector3.back, Vector3.forward)).Kind, Is.EqualTo(TouchedKind.Bag), "also on the scale");
+    }
+
+    [UnityTest]
+    public IEnumerator PressurePaysForFlipsAndExhibitsOpenPins()
+    {
+        // Somebody whose bag holds something forbidden in plain sight.
+        for (ulong seed = 1; seed < 200 && (Day == null || Day.Now.Board.ExhibitsLeft == 0); seed++)
+        {
+            GameSession run = GameSession.Start(seed, _rules ??= LoadedContent.Load().Rules);
+            if (!EarnExhibit(command => run.Execute(command), run.Observe))
+            {
+                continue;
+            }
+
+            yield return _rehearsal.Open(seed);
+            Assert.That(EarnExhibit(command => Day!.Do(command), () => Day!.Now));
+        }
+
+        Assert.That(Day!.Now.Board.ExhibitsLeft, Is.GreaterThan(0), "no seed had an Exhibit");
+        Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count - 1);
+        Day.FinishMotion();
+        yield return _rehearsal.Frames("35-exhibit-result", ScreenLayout.Cover);
+        Assert.That(GameObject.Find("Exhibit Tag"), Is.Not.Null, "it hangs on the Board at once");
+        Must(Day.Do(new SendTrain()));
+        Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+        Day.FinishMotion();
+        VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+        Assert.That(root.Query(className: "pin-place").ToList().Count, Is.EqualTo(Day.Now.Board.PinsAllowed));
+        Assert.That(root.Query(className: "exhibit-tag").ToList().Count, Is.EqualTo(Day.Now.Board.PinsAllowed - Day.Rules.Board.PinsPerPull));
+        yield return _rehearsal.Frames("36-exhibit-pins");
+
+        Must(Day.Do(new PullLever()));
+        Day.FinishMotion();
+        yield return _rehearsal.Frames("37-paid-flip");
+        int price = Day.Now.Board.ReflipPrice;
+        while (Day.Now.Board.ReflipsLeft > 0)
+        {
+            int before = Day.Now.Board.Pressure;
+            bool isFree = Day.Now.Board.FreeReflipsLeft > 0;
+            Must(Day.Do(new Reflip()));
+            Day.FinishMotion();
+            Assert.That(Day.Now.Board.Pressure, Is.EqualTo(isFree ? before : before - price));
+            Assert.That(root.Query(className: "steam-full").ToList().Count, Is.EqualTo(Mathf.Min(8, Day.Now.Board.Pressure / price)));
+        }
+
+        yield return _rehearsal.Frames("38-no-steam");
+    }
+
+    private static GameRules? _rules;
+
+    private static bool EarnExhibit(System.Func<Command, CommandResult> act, System.Func<Observation> look)
+    {
+        act(new OpenPlatform());
+        while (act(new CallNextPassenger()).Accepted)
+        {
+            act(new OpenBag());
+            PassengerView person = look().Desk.Passenger!;
+            Fact? found = person.Bag.Items.Select(item => item.Fact).FirstOrDefault();
+            if (found != null)
+            {
+                act(new Cite(found.Ref));
+            }
+
+            act(new Stamp(Verdict.Detain));
+            if (look().Board.ExhibitsLeft > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [UnityTest]

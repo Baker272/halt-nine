@@ -6,6 +6,7 @@ from dataclasses import replace
 import numpy as np
 
 from . import field, room
+from .times import COLD, TIMES
 
 # Every 8 cm, from just above the desk's lower edge to the wall. The last points along Z are a finger in
 # front of the wall, so the box never holds what is behind it, and one height is a finger above the desk.
@@ -81,8 +82,8 @@ def _without_glass(things):
         yield replace(thing, ids=np.where(thing.ids == glass, 0, thing.ids).astype(np.uint8)) if thing.name == "booth_lamp.shade" else thing
 
 
-def inputs():
-    """One number for everything the bake depends on, so that a stale file can be told without Blender."""
+def inputs(time):
+    """One number for everything the bake of a time of day depends on, so that a stale file can be told without Blender."""
     from hero.palette import all_materials
 
     table = {entry["id"]: entry for entry in all_materials().values()}
@@ -94,20 +95,22 @@ def inputs():
     for number in sorted(used):
         total.update(repr([table[number][name] for name in MATERIAL_FIELDS]).encode())
     total.update(repr((LOW, HIGH, COUNTS, CARD, sorted(SAMPLES.items()), sorted(LAMP.items()))).encode())
+    total.update(repr((COLD, TIMES[time].sky, TIMES[time].lights)).encode())
     return total.hexdigest()[:16]
 
 
-def bake(layer):
-    """One layer as x, y, z, side, colour. Needs Blender."""
+def bake(what):
+    """One layer as x, y, z, side, colour: the bounce of the lamp, or the light from outside at a time of day. Needs Blender."""
     from .bake import Room
 
     things = list(_without_glass(room.still()))
     spots = points(LOW, HIGH, COUNTS)
     flat = spots.reshape(-1, 3)
-    booth = Room(things, layer, LAMP)
+    layer = "lamp" if what == "lamp" else "still"
+    booth = Room(things, layer, LAMP, TIMES.get(what))
     found = booth.arriving(np.repeat(flat, 6, 0), np.tile(np.arange(6), len(flat)), CARD, SAMPLES[layer], indirect_only=layer == "lamp")
     return calmed(spread(found.reshape(*COUNTS, 6, 3).astype(np.float64), buried(things, spots)))
 
 
-def light(layers):
-    return field.Light(LOW, HIGH, layers, {"lamp": LAMP, "inputs": inputs()})
+def light(time, lamp, still):
+    return field.Light(LOW, HIGH, {"lamp": lamp, "still": still}, {"lamp": LAMP, "inputs": inputs(time)})

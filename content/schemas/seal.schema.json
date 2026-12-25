@@ -28,6 +28,16 @@
           {
             "type": "object",
             "additionalProperties": false,
+            "required": ["kind", "suit", "proof"],
+            "properties": {
+              "kind": { "const": "proof_per_pinned_flap" },
+              "suit": { "enum": ["paper", "goods", "body", "word", "coin"] },
+              "proof": { "type": "integer", "minimum": 1, "maximum": 100000 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
             "required": ["kind", "times"],
             "properties": {
               "kind": { "const": "pinned_value_again" },
@@ -40,6 +50,7 @@
             "required": ["kind", "weight"],
             "properties": {
               "kind": { "const": "weight_per_pattern" },
+              "suit": { "enum": ["paper", "goods", "body", "word", "coin"], "description": "Leave out to count every suit" },
               "pattern": {
                 "enum": ["trio", "quad", "through_line", "stack", "slant", "clean_sheet", "crossing"],
                 "description": "Leave out to count every pattern"
@@ -53,6 +64,7 @@
             "required": ["kind", "row", "weight"],
             "properties": {
               "kind": { "const": "weight_per_pattern_in_row" },
+              "suit": { "enum": ["paper", "goods", "body", "word", "coin"], "description": "Leave out to count every suit" },
               "row": { "enum": ["top", "middle", "bottom"] },
               "weight": { "type": "integer", "minimum": 1, "maximum": 100000 }
             }
@@ -64,6 +76,21 @@
             "properties": {
               "kind": { "const": "times_if_suits_score" },
               "at_least": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "multiplier": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "In thousandths, so 1250 means x1.25"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "at_least", "multiplier"],
+            "properties": {
+              "kind": { "const": "times_if_pins_score_in_rows" },
+              "at_least": { "type": "integer", "minimum": 1, "maximum": 3 },
               "multiplier": {
                 "type": "integer",
                 "minimum": 1,
