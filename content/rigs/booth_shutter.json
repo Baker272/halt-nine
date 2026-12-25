@@ -1,0 +1,17 @@
+{
+  "id": "rig.booth_shutter",
+  "parts": [
+    {"name": "base", "model": "model.booth_shutter"},
+    {"name": "foot", "model": "model.booth_shutter_foot", "parent": "base", "joint": [3, 0, 2], "pivot": [0, 0, 0]},
+    {"name": "slat_1", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 8, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_2", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 20, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_3", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 32, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_4", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 44, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_5", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 56, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_6", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 68, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_7", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 80, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_8", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 92, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_9", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 104, 3], "pivot": [0, 0, 0]},
+    {"name": "slat_10", "model": "model.booth_shutter_slat", "parent": "base", "joint": [3, 116, 3], "pivot": [0, 0, 0]}
+  ]
+}
