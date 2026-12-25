@@ -3,6 +3,7 @@ using System;
 using Halt.Core;
 using Halt.Core.Commands;
 using Halt.Core.Rules;
+using UnityEngine;
 
 namespace HaltNine.Booth
 {
@@ -33,5 +34,8 @@ namespace HaltNine.Booth
         void Explain(string text);
 
         void StartAgain();
+
+        /// <summary>The photograph of the passenger with this hat and this scar.</summary>
+        Texture2D Photograph(string hat, string scar);
     }
 }

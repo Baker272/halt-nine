@@ -502,8 +502,12 @@ namespace HaltNine.Booth
             _glass.transform.localPosition = new Vector3(10f, 24f, 9.9f) * Shelf.Voxel;
         }
 
+        /// <summary>Makes the photographs, for the papers on the desk and for their pages.</summary>
+        public Portrait Portraits { get; private set; } = null!;
+
         private void Build()
         {
+            Portraits = new Portrait(_shelf);
             BuildWalls();
             Outside = Outside.Create(_shelf, transform);
             Outside.Rumbled += Shake;
@@ -549,7 +553,7 @@ namespace HaltNine.Booth
             Bag = BagStand.Create(_shelf, _steps, Pieces, transform, Places.Bag);
             Bag.Hit += Shake;
             Bag.LidDown += () => Shake(0.22f);
-            Papers = Papers.Create(_shelf, transform);
+            Papers = Papers.Create(_shelf, Portraits, transform);
             BuildLampLight();
             Person = PersonAtWindow.Create(_shelf, transform, Places.Person);
 
@@ -565,7 +569,11 @@ namespace HaltNine.Booth
             }
         }
 
-        private void OnDestroy() => _baked?.Dispose();
+        private void OnDestroy()
+        {
+            _baked?.Dispose();
+            Portraits.Dispose();
+        }
 
         private void BuildDesk()
         {
@@ -600,6 +608,11 @@ namespace HaltNine.Booth
             }
 
             _shelf.Put("Boards", boards, 20, Vector3.zero, desk.transform, new Vector3(Places.DeskMiddle - 2f, -1.62f, Places.DeskFront + 0.06f));
+
+            // The floor. Only the corners of an open phone show a little of it.
+            var floor = new VoxelVolume(200, 1, 80);
+            floor.Fill(floor.Bounds, _shelf.Material("leather_strap"));
+            _shelf.Put("Floor", floor, 50, new Vector3(100f, 1f, 80f), desk.transform, new Vector3(Places.DeskMiddle, -1.62f, Places.WallFront));
 
             var shape = desk.AddComponent<BoxCollider>();
             shape.size = new Vector3(Places.DeskPart * 3f, 0.28f, Places.CounterBack - Places.DeskFront);
@@ -726,6 +739,8 @@ namespace HaltNine.Booth
                 bulb.transform.rotation = Quaternion.LookRotation(transform.TransformPoint(to) - bulb.transform.position);
             }
 
+            // The metal is thinner than the bake can tell, so the light from below would shine through it.
+            BakedLight.SkipLamp(_lamp.Joint("shade").GetComponent<Renderer>());
             Transform shade = _lamp.Joint("shade").transform;
             LampGlow.Create(shade, new Vector3(0f, -0.07f, 0f), 0.055f, 0.17f, 0.2f, new Color(1f, 0.72f, 0.36f) * BoothMood.Now.Glow);
         }
