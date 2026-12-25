@@ -8,7 +8,7 @@
   "true_suit_bonus": 2,
   "seals_offered": 3,
   "rack_slots": 5,
-  "duty_by_circuit": [800, 4200, 13000, 42000, 95000, 160000],
+  "duty_by_circuit": [800, 4600, 13000, 42000, 95000, 160000],
   "duty_by_day_of_circuit": [1000, 1400, 2000],
   "patterns": [
     { "pattern": "trio", "proof": 10, "weight": 1 },

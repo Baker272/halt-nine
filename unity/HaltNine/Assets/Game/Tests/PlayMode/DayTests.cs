@@ -19,6 +19,8 @@ using HaltNine.Voxel;
 using HaltNine.Voxel.Bodies;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -41,6 +43,12 @@ public sealed class DayTests
         yield return _rehearsal.Open(21);
         yield return _rehearsal.Frames("01-dawn", ScreenLayout.Cover, ScreenLayout.Inner, ScreenLayout.Mac);
         yield return _rehearsal.LayOut(ScreenLayout.Cover);
+        for (int i = 0; i < 4; i++)
+        {
+            // Wrapped lines find their height a few frames after the panel.
+            yield return null;
+        }
+
         ScrollView dawn = Day.GetComponent<UIDocument>().rootVisualElement.Q<ScrollView>(className: "page");
         Assert.That(
             dawn.Query(className: "seal-offer").ToList().Count(offer => offer.worldBound.yMax <= dawn.worldBound.yMax + 1f),
@@ -60,6 +68,9 @@ public sealed class DayTests
         yield return _rehearsal.Frames("04-open");
         Must(Day.Do(new TakeXRay()));
         yield return _rehearsal.Frames("05-plate", ScreenLayout.Cover, ScreenLayout.Inner);
+        Day.FinishMotion();
+        yield return null;
+        Assert.That(VolumeManager.instance.stack.GetComponent<Bloom>().intensity.value, Is.EqualTo(0f), "no halo lies over an empty space on the plate");
         PassengerView person = Day.Now.Desk.Passenger!;
         Fact first = person.Documents[0].Facts[0];
         Fact second = person.Documents[1].Facts[0];
@@ -648,6 +659,43 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator APageFoldsAwayOnAClosedPhone()
+    {
+        yield return AtTheDesk();
+        yield return _rehearsal.LayOut(ScreenLayout.Cover);
+        VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+        float StageHeight() => Day.Screen.Stage.worldBound.height;
+        bool HasPage() => root.Q<ScrollView>(className: "page") != null;
+        float before = StageHeight();
+        Day.Screen.TapTab("paper0");
+        yield return null;
+        yield return null;
+        Assert.That(HasPage(), Is.False, "a tap on the open page folds it");
+        Assert.That(StageHeight(), Is.GreaterThan(before * 1.3f), "and the booth gets its room");
+        yield return _rehearsal.Frames("41-folded", ScreenLayout.Cover);
+        yield return _rehearsal.Reopen();
+        Assert.That(Day.View.IsFolded, "a kill keeps it folded");
+        yield return _rehearsal.LayOut(ScreenLayout.Cover);
+        root = Day.GetComponent<UIDocument>().rootVisualElement;
+        Day.Screen.TapTab("paper1");
+        yield return null;
+        Assert.That(HasPage(), "any tab brings a page back");
+        Assert.That(Day.View.Page, Is.EqualTo("paper1"));
+
+        DeskPhase.Press(Day, Verdict.Refuse);
+        yield return null;
+        Assert.That(HasPage(), Is.False, "nobody reads with a stamp in hand");
+        Day.Screen.TapTab("paper1");
+        yield return null;
+        Assert.That(HasPage(), Is.True);
+        Assert.That(Day.View.Stamp, Is.Null);
+        yield return _rehearsal.LayOut(ScreenLayout.Inner);
+        Day.Change(view => view.IsFolded = true);
+        Assert.That(HasPage(), Is.True, "only the closed phone folds");
+        _rehearsal.EndFilm();
+    }
+
+    [UnityTest]
     public IEnumerator PressurePaysForFlipsAndExhibitsOpenPins()
     {
         // Somebody whose bag holds something forbidden in plain sight.
@@ -668,6 +716,7 @@ public sealed class DayTests
         Day.FinishMotion();
         yield return _rehearsal.Frames("35-exhibit-result", ScreenLayout.Cover);
         Assert.That(GameObject.Find("Exhibit Tag"), Is.Not.Null, "it hangs on the Board at once");
+        Assert.That(Day.Booth.Find.IsShown, "the forbidden thing lies on the desk while its card is open");
         Must(Day.Do(new SendTrain()));
         Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
         Day.FinishMotion();

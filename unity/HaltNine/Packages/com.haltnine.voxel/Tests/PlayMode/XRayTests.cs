@@ -34,16 +34,15 @@ namespace HaltNine.Voxel.Tests
                 var block = new MaterialPropertyBlock();
                 glass.GetComponent<MeshRenderer>().GetPropertyBlock(block);
                 NativeArray<ushort> pixels = ((Texture2D)block.GetTexture("_Image")).GetPixelData<ushort>(0);
-                int left = (GlassWidth - plate.Width) / 2;
-                for (int y = 0; y < GlassHeight; y++)
+                Assert.That(pixels.Length, Is.EqualTo(plate.Width * plate.Height), "one pixel for every voxel");
+                for (int y = 0; y < plate.Height; y++)
                 {
-                    for (int x = 0; x < GlassWidth; x++)
+                    for (int x = 0; x < plate.Width; x++)
                     {
-                        bool inside = x >= left && x < left + plate.Width && y < plate.Height;
-                        int expected = inside ? plate.Density(x - left, y, from, to) : 0;
-                        if (pixels[x + (y * GlassWidth)] != expected)
+                        int expected = plate.Density(x, y, from, to);
+                        if (pixels[x + (y * plate.Width)] != expected)
                         {
-                            Assert.Fail($"Slices {from} to {to}, pixel {x} {y}: {pixels[x + (y * GlassWidth)]} instead of {expected}.");
+                            Assert.Fail($"Slices {from} to {to}, pixel {x} {y}: {pixels[x + (y * plate.Width)]} instead of {expected}.");
                         }
                     }
                 }
@@ -73,7 +72,7 @@ namespace HaltNine.Voxel.Tests
             string all = "";
             for (int i = 0; i < materials.Length; i++)
             {
-                Vector3 place = desk.Camera.WorldToViewportPoint(new Vector3((i * 8) + 4.1f, 4.1f) * TestDesk.Metres);
+                Vector3 place = desk.Camera.WorldToViewportPoint(glass.transform.TransformPoint(glass.PlaceOf((i * 8) + 4.1f, 4.1f)));
                 Color seen = image.GetPixel((int)(place.x * 900), (int)(place.y * 600));
                 all += $" {materials[i]} #{ColorUtility.ToHtmlStringRGB(seen)}";
                 float change = Mathf.Abs(seen.r - last.r) + Mathf.Abs(seen.g - last.g) + Mathf.Abs(seen.b - last.b);
@@ -85,6 +84,80 @@ namespace HaltNine.Voxel.Tests
 
             Debug.Log("MEASURED plate colours:" + all);
             Object.Destroy(image);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryBagFillsTheGlassAndATapFindsTheRightVoxel()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac, withCounter: false);
+            XRayGlass glass = XRayGlass.Create(GlassWidth, GlassHeight, TestDesk.Metres, desk.Look.XRayMaterial, desk.Root);
+            Vector2 size = new Vector2(GlassWidth, GlassHeight) * TestDesk.Metres;
+            var light = glass.GetComponentInChildren<Light>();
+            float spill = light.intensity;
+            foreach (string bag in new[] { "suitcase_oxblood", "doctor_bag", "instrument_case" })
+            {
+                var plate = new XRayPlate(desk.Model(bag).Volume, desk.Content.Rules.Materials);
+                glass.Show(plate);
+                Vector3 low = glass.PlaceOf(0f, 0f);
+                Vector3 high = glass.PlaceOf(plate.Width, plate.Height);
+                float filled = Mathf.Max((high.x - low.x) / size.x, (high.y - low.y) / size.y);
+                Assert.That(filled, Is.EqualTo(0.9f).Within(0.001f), bag);
+                Assert.That(low.x >= 0f && low.y >= 0f && high.x <= size.x && high.y <= size.y, bag + " stays on the glass");
+                foreach ((int x, int y) in new[] { (0, 0), (plate.Width / 3, plate.Height / 2), (plate.Width - 1, plate.Height - 1) })
+                {
+                    Vector3 at = glass.transform.TransformPoint(glass.PlaceOf(x + 0.5f, y + 0.5f));
+                    Assert.That(glass.TryHit(new Ray(at - glass.transform.forward, glass.transform.forward), out int foundX, out int foundY), bag);
+                    Assert.That((foundX, foundY), Is.EqualTo((x, y)), bag);
+                }
+
+                Vector3 beside = glass.transform.TransformPoint(glass.PlaceOf(-0.5f, 0.5f));
+                Assert.That(glass.TryHit(new Ray(beside - glass.transform.forward, glass.transform.forward), out _, out _), Is.False, bag);
+                Assert.That(light.intensity, Is.EqualTo(spill), "the light on the cabinet is the same for every bag");
+            }
+
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator EmptyGlassLooksTheSameBesideThePlateAndOnIt()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac, withCounter: false);
+
+            // Air all around one piece of cloth, so that the edge of the plate lies where nothing is.
+            var volume = new VoxelVolume(40, 40, 8);
+            volume.Fill(new VoxelBox(16, 16, 0, 24, 24, 8), desk.Content.Rules.Materials.ByKey("wool_steel_blue").Id);
+            XRayGlass glass = XRayGlass.Create(GlassWidth, GlassHeight, TestDesk.Metres, desk.Look.XRayMaterial, desk.Root);
+            glass.Show(new XRayPlate(volume, desk.Content.Rules.Materials));
+            Vector3 middle = glass.PlaceOf(20f, 20f);
+            desk.LookFrom(middle + new Vector3(0f, 0f, -0.9f), middle);
+            yield return null;
+            Texture2D image = desk.Photograph(900, 600);
+            Color inside = Around(1.5f);
+            Color outside = Around(-1.5f);
+            Color cloth = Around(20f);
+            Debug.Log($"MEASURED empty glass: on the plate {inside}, beside it {outside}, cloth {cloth}");
+            Assert.That(Difference(inside, outside), Is.LessThan(6f / 255f), "no line where the plate ends");
+            Assert.That(inside.g, Is.GreaterThan(0.06f), "it glows a little");
+            Assert.That(Difference(cloth, inside), Is.GreaterThan(20f / 255f), "and cloth still stands out");
+            Object.Destroy(image);
+
+            // The mean of a few pixels, because of the grain.
+            Color Around(float x)
+            {
+                Vector3 place = desk.Camera.WorldToViewportPoint(glass.transform.TransformPoint(glass.PlaceOf(x, 20f)));
+                Color sum = Color.clear;
+                for (int i = -2; i <= 2; i++)
+                {
+                    for (int j = -2; j <= 2; j++)
+                    {
+                        sum += image.GetPixel((int)(place.x * 900) + i, (int)(place.y * 600) + j) / 25f;
+                    }
+                }
+
+                return sum;
+            }
+
+            static float Difference(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
         }
 
         [UnityTest]
