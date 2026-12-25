@@ -29,18 +29,25 @@ namespace HaltNine.Booth
             for (int i = 0; i < board.Offer.Count; i++)
             {
                 int index = i;
-                sheet.Add(BoardPhase.SealCard(board.Offer[i], () => desk.Do(new TakeSeal(index))));
+                sheet.Add(WithPlan(desk, board.Offer[i], BoardPhase.SealCard(board.Offer[i], () => desk.Do(new TakeSeal(index)))));
             }
 
             if (board.Offer.Count == 0)
             {
                 foreach (SealDefinition seal in board.Rack)
                 {
-                    sheet.Add(BoardPhase.SealCard(seal, null));
+                    sheet.Add(WithPlan(desk, seal, BoardPhase.SealCard(seal, null)));
                 }
             }
 
             return sheet;
+        }
+
+        /// <summary>Under each seal stands what it changes today, so that a choice at Dawn is a plan for the desk.</summary>
+        private static VisualElement WithPlan(IDesk desk, SealDefinition seal, VisualElement card)
+        {
+            string plan = desk.Words.Game.Today(seal);
+            return plan.Length == 0 ? card : card.Holding(Make.Text(plan, "body", "seal-plan"));
         }
     }
 }
