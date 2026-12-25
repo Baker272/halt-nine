@@ -12,6 +12,9 @@
   "about.stamp.settle": "Gives them a bed in your town, which is right for the same people as PASS.",
   "about.stamp.seal": "Drops the shutter and rings the bell, which is never right for a person.",
 
+  "about.unused_stamp.settle": "Nobody can settle here yet. The town has no beds to give.",
+  "about.unused_stamp.seal": "This one is not for people, and nobody else has come through so far.",
+
   "about.suit.paper": "Evidence that comes from faulty papers.",
   "about.suit.goods": "Evidence that comes from bags and what is hidden in them.",
   "about.suit.body": "Your pool starts with some of these, and no passenger earns you more yet.",

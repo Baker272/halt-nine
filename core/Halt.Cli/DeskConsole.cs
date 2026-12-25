@@ -44,7 +44,7 @@ namespace Halt.Cli
             Ask _ => "ask <fact> <fact>",
             Cite _ => "claim <fact> [fact]",
             Withdraw _ => "withdraw <number>",
-            Stamp _ => "stamp <pass|refuse|detain|settle|seal>",
+            Stamp stamp => "stamp " + stamp.Verdict.ToString().ToLowerInvariant(),
             _ => null,
         };
 
