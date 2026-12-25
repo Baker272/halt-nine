@@ -20,6 +20,7 @@ import groups.desk  # noqa: F401
 import groups.falling  # noqa: F401
 import groups.room  # noqa: F401
 import groups.music  # noqa: F401
+import groups.kiosk  # noqa: F401
 from haltsound import checks, files
 from haltsound.registry import SOUNDS
 
