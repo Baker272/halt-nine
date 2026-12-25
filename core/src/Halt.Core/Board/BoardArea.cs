@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Halt.Core.Areas;
 using Halt.Core.Commands;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Events;
 using Halt.Core.Flow;
 using Halt.Core.Modifiers;
@@ -365,7 +366,7 @@ namespace Halt.Core.Board
         private static Rejection WhyNoReflip(GameRules rules) =>
             rules.Board.ReflipPrice == 0 ? Rejection.NoReflipsLeft : Rejection.NotEnoughPressure;
 
-        private static int PinsWithoutExhibits(RunState state, GameRules rules) =>
+        internal static int PinsWithoutExhibits(RunState state, GameRules rules) =>
             (int)Queries.Resolve(new Query(QueryKind.PinsPerPull), rules.Board.PinsPerPull, state, rules).Value;
 
         private static List<int> FlippingCells(BoardState board)
@@ -434,8 +435,7 @@ namespace Halt.Core.Board
         {
             BoardState board = state.Board;
             CellFlap[] shown = board.Show(state.Flaps, rules.Board);
-            var context = new ScoreContext(rules.Board, board.Results.Count + 1);
-            var result = new PullResult(shown, Scoring.Score(shown, SealsWith(board.Rack, rules), context));
+            var result = new PullResult(shown, WhereFrom(state), SheetFor(shown, board.Results.Count + 1, state, rules));
             board.Results.Add(result);
 
             for (int i = state.Flaps.Evidence.Count - 1; i >= 0; i--)
@@ -456,6 +456,41 @@ namespace Halt.Core.Board
             {
                 events.Add(new BoardClosed(board.DutyMet));
             }
+        }
+
+        /// <summary>What a board is worth on one of today's pulls, counted from 1, with the seals on the rack.</summary>
+        internal static ScoreSheet SheetFor(IReadOnlyList<CellFlap> cells, int pull, RunState state, GameRules rules) =>
+            Scoring.Score(cells, SealsWith(state.Board.Rack, rules), new ScoreContext(rules.Board, pull));
+
+        /// <summary>Which of the flaps that today's cases paid is pinned in each cell. Evidence keeps its order, so the ones left are the ones not yet used.</summary>
+        private static int[] WhereFrom(RunState state)
+        {
+            var used = new HashSet<int>();
+            foreach (PullResult pull in state.Board.Results)
+            {
+                used.UnionWith(pull.Earned);
+            }
+
+            List<(CaseResult From, Flap Flap)> earned = PullResult.EarnedToday(state.Desk.Results);
+            var left = new List<int>();
+            for (int i = 0; i < earned.Count; i++)
+            {
+                if (!used.Contains(i))
+                {
+                    left.Add(i);
+                }
+            }
+
+            var from = new int[BoardGrid.Cells];
+            for (int cell = 0; cell < from.Length; cell++)
+            {
+                // Only a debug command can give Evidence that no case has paid.
+                from[cell] = state.Board.Cells[cell].EvidenceIndex is { } index && index < left.Count && earned[left[index]].Flap.Equals(state.Flaps.Evidence[index])
+                    ? left[index]
+                    : PullResult.NotEarned;
+            }
+
+            return from;
         }
 
         /// <summary>Ends the phase. Evidence that was not used is gone, so nobody can hoard it for a hard day.</summary>

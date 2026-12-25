@@ -163,6 +163,15 @@ namespace Halt.Cli
                     Console.WriteLine("  " + line);
                 }
 
+                foreach (DayMoment moment in _text.WhatMattered(now))
+                {
+                    Console.WriteLine();
+                    foreach (TextLine line in moment.Lines)
+                    {
+                        Console.WriteLine("  " + line);
+                    }
+                }
+
                 foreach (CaseResult result in now.Desk.Results)
                 {
                     Console.WriteLine();

@@ -29,6 +29,7 @@ namespace Halt.Tests
             {
                 [20] = 0xf9375e1c4990e5f2UL,
                 [21] = 0x5a7fa53ed85575daUL,
+                [22] = 0x4dee09cd3b669345UL,
             };
             Assert.Equal(ReplayCheck.ExpectedHash, known[Simulation.RulesVersion]);
         }
