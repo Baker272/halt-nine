@@ -250,6 +250,7 @@
     border-bottom-width: 4px;
 }
 .stamp-sign { width: 26px; height: 26px; }
+.locked { opacity: 0.4; border-bottom-color: var(--ink-soft); }
 .stamp-text { font-size: var(--text-small); }
 .stamp-pass { border-bottom-color: var(--verdigris); }
 .stamp-refuse { border-bottom-color: var(--red); }
@@ -262,6 +263,8 @@
 .thread { padding: 6px 12px 0 12px; }
 .claims { padding: 6px 12px 0 12px; }
 .claims .small { color: var(--fog); }
+.claim-says { margin-bottom: 4px; }
+.hint-card { background-color: var(--night); border-width: 1px; border-color: var(--lamp); border-left-width: 5px; border-radius: 5px; padding: 6px 10px; margin-bottom: 8px; }
 .claims-rule { margin-bottom: 4px; }
 .page .claims { background-color: var(--night-soft); border-radius: 6px; }
 .no-claim { -unity-text-align: middle-center; }
