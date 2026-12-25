@@ -75,10 +75,11 @@ namespace Halt.Bots.Board
             }
 
             Suit suit = _suit ?? evidence.GroupBy(f => f.Suit).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key;
+            bool isFullRow = Math.Min(evidence.Count, now.Board.PinsAllowed) >= BoardGrid.Columns;
             return Enumerable.Range(0, evidence.Count)
                 .OrderByDescending(i => evidence[i].Value + (evidence[i].Suit == suit ? _trueSuitBonus : 0))
-                .Take(now.Board.PinsAllowed)
-                .Select((index, place) => new Pin(index, _firstCell + place, _without.HasFlag(LineWithout.OneSuit) ? evidence[index].Suit : suit))
+                .Take(Math.Min(now.Board.PinsAllowed, BoardGrid.Columns))
+                .Select((index, place) => new Pin(index, _firstCell + place - (isFullRow && _firstCell % BoardGrid.Columns > 0 ? 1 : 0), _without.HasFlag(LineWithout.OneSuit) ? evidence[index].Suit : suit))
                 .ToArray();
         }
 

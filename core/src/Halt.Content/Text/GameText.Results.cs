@@ -25,7 +25,8 @@ namespace Halt.Content
                 .OrderBy(tell => tell.WasFound ? 0 : 1)
                 .Select(tell => Describe(tell, result))
                 .ToArray();
-            return new CaseSummary(Headline(result), result.Flaps.Select(flap => Earned(flap, result)).ToArray(), findings);
+            TextLine? exhibit = _rules.Board.MostExhibitPins > 0 && Exhibit.IsEarnedBy(result) ? _table.Line("case.exhibit") : null;
+            return new CaseSummary(Headline(result), result.Flaps.Select(flap => Earned(flap, result)).ToArray(), exhibit, findings);
         }
 
         /// <summary>What hangs on the wall at Dawn.</summary>

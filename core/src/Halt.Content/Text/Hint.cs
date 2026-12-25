@@ -26,6 +26,9 @@ namespace Halt.Content
 
         /// <summary>At the end of a day whose Duty was missed.</summary>
         MissedDuty,
+
+        /// <summary>Before the first pull of a day: an Exhibit is there for one more pin.</summary>
+        Exhibit,
     }
 
     /// <summary>A few words for somebody who sees a thing for the first time.</summary>
@@ -40,7 +43,7 @@ namespace Halt.Content
 
         public HintKind Kind { get; }
 
-        /// <summary>One or two sentences, in the order to show them.</summary>
+        /// <summary>Up to three lines, in the order to show them.</summary>
         public IReadOnlyList<TextLine> Lines { get; }
 
         /// <summary>The cells of the Board that the first line speaks about. Mostly empty.</summary>

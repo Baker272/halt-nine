@@ -7,10 +7,11 @@ namespace Halt.Content
     /// <summary>What to show after a stamp.</summary>
     public sealed class CaseSummary
     {
-        internal CaseSummary(TextLine headline, IReadOnlyList<TextLine> earned, IReadOnlyList<CaseFinding> findings)
+        internal CaseSummary(TextLine headline, IReadOnlyList<TextLine> earned, TextLine? exhibit, IReadOnlyList<CaseFinding> findings)
         {
             Headline = headline;
             Earned = earned;
+            Exhibit = exhibit;
             Findings = findings;
         }
 
@@ -19,6 +20,9 @@ namespace Halt.Content
 
         /// <summary>One line for each flap.</summary>
         public IReadOnlyList<TextLine> Earned { get; }
+
+        /// <summary>Says that the case gives one more pin today. Null when it does not.</summary>
+        public TextLine? Exhibit { get; }
 
         /// <summary>Everything that was wrong, the found ones first. Empty for clean people. A hiding place is left
         /// out when the goods from it were claimed.</summary>

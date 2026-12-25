@@ -72,7 +72,10 @@ namespace HaltNine.Booth
         }
 
         /// <summary>A result or the options lie open, and the booth has to wait.</summary>
-        public bool IsCovered => _optionsOpen || _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
+        public bool IsCovered => IsHeldBack || _optionsOpen || _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
+
+        /// <summary>Something from outside lies over the whole screen and takes all taps and keys.</summary>
+        public bool IsHeldBack { get; set; }
 
         /// <summary>The part of the screen that shows the booth. It takes the taps on the scene.</summary>
         public VisualElement Stage { get; } = Make.Box("stage");

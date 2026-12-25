@@ -40,17 +40,20 @@ namespace Halt.Bots.Solver
         private readonly Care _care;
         private readonly int? _pressurePerPassenger;
         private readonly int _mostCitations;
+        private readonly BagPlan? _plan;
 
         /// <param name="catalogue">What a player can look up.</param>
         /// <param name="care">How much it looks at.</param>
         /// <param name="pressurePerPassenger">Makes it get by with less than the train gives. For balance reports.</param>
         /// <param name="mostCitations">Makes it claim less than it knows, like someone who only stamps. For balance reports.</param>
-        public CaseSolver(Catalogue catalogue, Care care, int? pressurePerPassenger = null, int mostCitations = MostCitations)
+        /// <param name="plan">Decides by the tally which bags are worth it, in place of looking until it is sure. It can miss things. For balance reports.</param>
+        public CaseSolver(Catalogue catalogue, Care care, int? pressurePerPassenger = null, int mostCitations = MostCitations, BagPlan? plan = null)
         {
             _catalogue = catalogue;
             _care = care;
             _pressurePerPassenger = pressurePerPassenger;
             _mostCitations = mostCitations;
+            _plan = plan;
         }
 
         /// <summary>Checks everyone on the train that stands at the platform.</summary>
@@ -93,6 +96,12 @@ namespace Halt.Bots.Solver
 
             void LookAround()
             {
+                if (_plan != null)
+                {
+                    FollowPlan(_plan);
+                    return;
+                }
+
                 if (IsSettled())
                 {
                     return;
@@ -116,6 +125,42 @@ namespace Halt.Bots.Solver
                 if (!isBagOdd && (_care == Care.WithoutPlates || (_care != Care.Thorough && now.Count > 0)))
                 {
                     return;
+                }
+
+                if (Use(new TakeXRay(), c => c.XRay))
+                {
+                    CutIntoShadows();
+                }
+            }
+
+            void FollowPlan(BagPlan plan)
+            {
+                int bags = before.Desk.Tally!.Rows.Single(r => r.Suit == Suit.Goods).Left;
+                double share = plan.UsesTally ? (double)bags / left : 1;
+                bool isCaught = ReadNow().Count > 0;
+                if (share == 0 || share < (isCaught ? plan.Hunt : plan.Search))
+                {
+                    return;
+                }
+
+                Use(new Weigh(), c => c.Weigh);
+                bool isOdd = ReadNow().Any(f => f.Wrong.Source == FactSource.Scale);
+                if (isCaught && !isOdd)
+                {
+                    // Only a plate finds goods that weigh as they should.
+                    if (share < plan.Plate)
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    Use(new OpenBag(), c => c.OpenBag);
+                    IReadOnlyList<Finding> now = ReadNow();
+                    if (now.Any(f => f.Kind == TellKind.ForbiddenGoods) || now.All(f => f.Wrong.Source != FactSource.Scale))
+                    {
+                        return;
+                    }
                 }
 
                 if (Use(new TakeXRay(), c => c.XRay))
@@ -172,11 +217,12 @@ namespace Halt.Bots.Solver
             findings.Count == 0 ? Verdict.Pass : order[findings.Max(f => order.IndexOf(f.CallsFor))];
 
         /// <summary>
-        /// What was found with tools comes first, so that the Pressure spent on it pays off in Goods
-        /// Evidence. Then the strictest stamp, and never two about the same fact.
+        /// Contraband comes first, because it earns an Exhibit, and then whatever else was found with
+        /// tools, so that the Pressure spent on it pays off. Then the strictest stamp, and never two about the same fact.
         /// </summary>
         internal static List<Finding> ChooseCitations(IReadOnlyList<Finding> findings, List<Verdict> order) => findings
-            .OrderByDescending(f => f.Cost > 0)
+            .OrderByDescending(f => f.Kind == TellKind.ForbiddenGoods)
+            .ThenByDescending(f => f.Cost > 0)
             .ThenByDescending(f => order.IndexOf(f.CallsFor))
             .GroupBy(f => f.Wrong)
             .Select(g => g.First())

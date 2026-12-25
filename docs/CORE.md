@@ -23,7 +23,9 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 | Debug | `Debugging` | 9000 to 9099 | Only in test builds |
 
 - An area changes only its own state. It may read the others.
-- `FlapStock` is the one shared part. The Desk adds flaps after a verdict, the Board uses them.
+- `FlapStock` is shared. The Desk adds flaps after a verdict, the Board uses them.
+- `DeskState.Pressure` is shared too. Once the train has left, the Board spends what is left of it on re-flips (`BoardView.ReflipPrice`).
+- An `Exhibit` is one more pin on a pull for contraband that was found, claimed and stamped right. It is worked out from today's `CaseResult`s and scored pulls and never saved. `Exhibit.IsEarnedBy` is the one place that decides it.
 - When a phase is done, its area calls `FlowArea.FinishPhase`. To do something when a phase begins, override `PhaseStarted`.
 
 ## The desk in one minute

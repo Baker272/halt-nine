@@ -294,7 +294,7 @@ namespace Halt.Tests
             TestRules.PlayBoard(run);
             lines.AddRange(Text.DayEnd(run.Observe()));
             lines.Add(Text.Describe(new BoardClosed(true)));
-            lines.Add(Text.Describe(new FlapsFlipped(1, 1, new[] { 3 }, new Flap?[] { null })));
+            lines.Add(Text.Describe(new FlapsFlipped(1, 1, new[] { 3 }, new Flap?[] { null }, 6, 12)));
             lines.Add(Text.Describe(new ScoreStep(
                 ScoreStepKind.Seal, null, "seal.iron_rail", Array.Empty<int>(), 4, 3, 1000, 10, 5, Score.Of(10, 5))));
             CheckAll(lines.Select(line => (line, (IReadOnlyList<Fact>)Array.Empty<Fact>())), LongestRule);

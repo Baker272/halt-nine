@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Halt.Content;
@@ -6,6 +7,8 @@ using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Commands;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
+using Halt.Core.Desk.Facts;
 using Halt.Core.Flow;
 using Halt.Core.Randomness;
 using Halt.Core.Rules;
@@ -104,9 +107,106 @@ namespace Halt.Tests
                 AssertFromPool(run);
 
                 Accept(run, new Reflip());
-                AssertRefused(run, new Reflip(), Rejection.NoReflipsLeft);
-                AssertRefused(run, new SetLock(1, true), Rejection.NoReflipsLeft);
+                AssertFromPool(run);
             }
+        }
+
+        [Theory]
+        [InlineData(17, false, 2)]
+        [InlineData(18, false, 3)]
+        [InlineData(5, false, 0)]
+        [InlineData(6, true, 1)]
+        public void Free_reflips_go_first_and_then_each_costs_pressure(int pressure, bool isFirstRun, int paid)
+        {
+            Simulation run = AtTheBoard(9, state => { }, isFirstRun);
+            run = Changed(run, TestRules.Default(), state => state.Desk.Pressure = pressure);
+            int free = isFirstRun ? 3 : 2;
+            Assert.Equal(free, run.Observe().Board.FreeReflipsLeft);
+            Assert.Equal(0, run.Observe().Board.ReflipsLeft);
+
+            Assert.Equal(0, Accept(run, new PullLever()).Events.OfType<FlapsFlipped>().Single().Cost);
+            for (int used = 0; used < free + paid; used++)
+            {
+                run = Changed(run, TestRules.Default(), state => { });
+                BoardView board = run.Observe().Board;
+                Assert.Equal(free + paid - used, board.ReflipsLeft);
+                Assert.Equal(Math.Max(0, free - used), board.FreeReflipsLeft);
+                int cost = used < free ? 0 : board.ReflipPrice;
+                FlapsFlipped flipped = Accept(run, new Reflip()).Events.OfType<FlapsFlipped>().Single();
+                Assert.Equal((cost, board.Pressure - cost), (flipped.Cost, flipped.PressureLeft));
+                Assert.Equal(flipped.PressureLeft, run.Observe().Board.Pressure);
+            }
+
+            AssertRefused(run, new Reflip(), Rejection.NotEnoughPressure);
+            AssertRefused(run, new SetLock(1, true), Rejection.NotEnoughPressure);
+
+            // The next pull has its free ones again, but the Pressure is spent for the day.
+            Accept(run, new ScoreBoard());
+            Accept(run, new PullLever());
+            Assert.Equal(free, run.Observe().Board.ReflipsLeft);
+        }
+
+        [Fact]
+        public void An_exhibit_allows_one_more_pin_on_any_pull_and_two_on_one_at_most()
+        {
+            Flap[] evidence = Enumerable.Repeat(Goods4, 12).ToArray();
+            Simulation run = Changed(AtTheBoard(evidence), TestRules.Default(), state =>
+            {
+                state.Board.Duty = 1_000_000;
+                for (int i = 0; i < 3; i++)
+                {
+                    state.Desk.Results[i] = Case(TellKind.ForbiddenGoods, personId: state.Desk.Results[i].PersonId);
+                }
+            });
+
+            Assert.Equal((5, 3), PinsAndExhibits());
+            PinRow(4);
+            Assert.Equal((5, 2), PinsAndExhibits());
+            Accept(run, new Pin(4, 4, Suit.Goods));
+            Assert.Equal((5, 1), PinsAndExhibits());
+            AssertRefused(run, new Pin(5, 5, Suit.Goods), Rejection.NoPinsLeft);
+            Accept(run, new Unpin(4));
+            Assert.Equal((5, 2), PinsAndExhibits());
+            PullAndScore();
+
+            // One of three is used, so two are left for the next pull and none for the last.
+            Assert.Equal((5, 2), PinsAndExhibits());
+            PinRow(5);
+            PullAndScore();
+            Assert.Equal((3, 0), PinsAndExhibits());
+
+            (int Pins, int Exhibits) PinsAndExhibits()
+            {
+                run = Changed(run, TestRules.Default(), state => { });
+                return (run.Observe().Board.PinsAllowed, run.Observe().Board.ExhibitsLeft);
+            }
+
+            void PinRow(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    Accept(run, new Pin(i, i, Suit.Goods));
+                }
+            }
+
+            void PullAndScore()
+            {
+                Accept(run, new PullLever());
+                Accept(run, new ScoreBoard());
+            }
+        }
+
+        [Fact]
+        public void Only_a_right_stamp_with_a_counted_claim_on_forbidden_goods_is_an_exhibit()
+        {
+            Assert.True(Exhibit.IsEarnedBy(Case(TellKind.ForbiddenGoods)));
+            Assert.False(Exhibit.IsEarnedBy(Case(TellKind.ForbiddenGoods, wasFound: false)));
+            Assert.False(Exhibit.IsEarnedBy(Case(TellKind.ForbiddenGoods, wasRight: false)));
+            Assert.False(Exhibit.IsEarnedBy(Case(TellKind.ForbiddenGoods, wasCancelled: true)));
+            Assert.False(Exhibit.IsEarnedBy(Case(TellKind.WeightMismatch)));
+
+            // With a third claim, one on goods could be cancelled while another still counts. Then the case has to say which.
+            Assert.Equal(2, Cite.MostForOneCase);
         }
 
         [Fact]
@@ -295,14 +395,24 @@ namespace Halt.Tests
             Assert.Equal(12, accepted.Count);
         }
 
+        private static CaseResult Case(TellKind kind, bool wasFound = true, bool wasRight = true, bool wasCancelled = false, int personId = 0) => new CaseResult(
+            personId, "Somebody", PassengerType.Smuggler, Verdict.Detain, Verdict.Detain, wasRight, wasCancelled, Array.Empty<Flap>(),
+            new[] { ATell(kind).AsFound(wasFound) }, Array.Empty<DocumentKind>());
+
+        private static Tell ATell(TellKind kind)
+        {
+            var fact = new Fact(new FactRef(FactSource.Bag, 0, FactField.Goods), FactValue.Of(FactKind.Number, 1));
+            return new Tell(kind, Suit.Goods, fact, fact, Array.Empty<Fact>(), enoughAlone: true);
+        }
+
         private static Simulation AtTheBoard(params Flap[] evidence) => AtTheBoard(9, evidence);
 
         private static Simulation AtTheBoard(ulong seed, params Flap[] evidence) =>
             AtTheBoard(seed, state => state.Flaps.Evidence.AddRange(evidence));
 
-        private static Simulation AtTheBoard(ulong seed, System.Action<RunState> prepare)
+        private static Simulation AtTheBoard(ulong seed, System.Action<RunState> prepare, bool isFirstRun = false)
         {
-            Simulation run = Changed(Simulation.StartRun(seed, TestRules.Default()), TestRules.Default(), prepare);
+            Simulation run = Changed(Simulation.StartRun(seed, TestRules.Default(), new RunOptions(isFirstRun)), TestRules.Default(), prepare);
             Accept(run, new OpenPlatform());
             Accept(run, new SendTrain());
             return run;

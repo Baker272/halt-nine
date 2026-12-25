@@ -21,6 +21,11 @@
   "section.order.note": "From mild to strict. The lowest one on this list that fits is right.",
   "section.class_a": "Forbidden goods, class A",
   "section.class_b": "Forbidden goods, class B",
+  "section.board": "At the Board",
+  "section.board.note": "What the desk leaves over is worth something there, until the day ends.",
+  "board.rule.reflip": "A re-flip costs {price} Pressure, unless it is a free one.",
+  "board.rule.exhibit": "Forbidden goods you find, claim and stamp right are an Exhibit.",
+  "board.rule.exhibit_pin": "Each Exhibit gives one more pin that day, at most {number} more on one pull.",
 
   "rule.today": "Today is {value}.",
   "rule.days_per_month": "Every month has {value}.",

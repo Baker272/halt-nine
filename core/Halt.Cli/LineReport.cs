@@ -117,7 +117,7 @@ namespace Halt.Cli
                 {
                     ulong seed = first + (ulong)n;
                     string[] ids = rack.Append(offer[i]).Select(s => s.Id).ToArray();
-                    Simulation practice = BoardPractice.Start(seed, Days, ids, EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 81)), rules);
+                    Simulation practice = BoardPractice.Start(seed, Days, ids, EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 81)), rules, BoardReport.Pressure);
                     makeBot(seed).Play(practice);
                     return Math.Log(1 + practice.Observe().Board.Results[0].Sheet.Total.Value);
                 })).First();

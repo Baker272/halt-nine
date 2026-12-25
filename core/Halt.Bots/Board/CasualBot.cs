@@ -14,6 +14,9 @@ namespace Halt.Bots.Board
     {
         private const int FirstCell = 6;
 
+        /// <summary>As many pins as fit beside each other from <see cref="FirstCell"/> on.</summary>
+        private const int PinsFromThere = 4;
+
         public CasualBot(ulong seed)
             : base(seed)
         {
@@ -32,7 +35,7 @@ namespace Halt.Bots.Board
             return Enumerable.Range(0, evidence.Count)
                 .OrderByDescending(i => evidence[i].Suit == suit).ThenByDescending(i => evidence[i].Value)
                 .Take(count)
-                .Select((index, place) => new Pin(index, FirstCell + place, suit))
+                .Select((index, place) => new Pin(index, FirstCell + place - (count > PinsFromThere ? 1 : 0), suit))
                 .ToArray();
         }
 

@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Halt.Core;
 using Halt.Core.Board;
@@ -9,6 +10,9 @@ namespace Halt.Bots.Board
     /// <summary>Plays the Board from what a player can see. Its own luck never comes from the run.</summary>
     public abstract class BoardBot
     {
+        /// <summary>Enough for a pattern on their own. More pins than this take an Exhibit.</summary>
+        private const int FullSet = 3;
+
         protected BoardBot(ulong seed)
         {
             Luck = RandomStream.Create(seed, 77);
@@ -57,13 +61,13 @@ namespace Halt.Bots.Board
         protected static long Missing(BoardView board) => board.Duty - board.Total.Value;
 
         /// <summary>
-        /// Pins full sets while they last and brings the rest on the last pull.
+        /// Pins full sets while they last and brings the rest on the last pull. Exhibits are used as soon as there is Evidence for them.
         /// </summary>
         protected static int PinsThisPull(Observation now)
         {
             int evidence = now.Flaps.Evidence.Count;
             bool lastPull = now.Board.Results.Count == now.Board.PullsAllowed - 1;
-            return evidence >= now.Board.PinsAllowed ? now.Board.PinsAllowed : lastPull ? evidence : 0;
+            return evidence >= FullSet || lastPull ? Math.Min(evidence, Math.Min(now.Board.PinsAllowed, BoardGrid.Columns)) : 0;
         }
 
         /// <summary>The cells that are in a pattern right now.</summary>
@@ -86,7 +90,7 @@ namespace Halt.Bots.Board
             Rejection rejection = run.Execute(command).Rejection;
             if (rejection != Rejection.None)
             {
-                throw new System.InvalidOperationException("The bot tried something that is not allowed: " + rejection + ".");
+                throw new InvalidOperationException("The bot tried something that is not allowed: " + rejection + ".");
             }
         }
     }

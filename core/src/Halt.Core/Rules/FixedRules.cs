@@ -59,15 +59,18 @@ namespace Halt.Core.Rules
                     new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal }),
                 World(goods),
                 new BoardRules(
-                    3,
-                    2,
-                    3,
-                    2,
-                    3,
-                    5,
-                    new[] { 800, 3600, 13000, 42000, 95000, 160000 },
-                    new[] { 1000, 1400, 2000 },
-                    new[]
+                    pullsPerTrain: 3,
+                    reflipsPerPull: 2,
+                    reflipPrice: 6,
+                    firstRunReflips: new[] { 1 },
+                    pinsPerPull: 3,
+                    mostExhibitPins: 2,
+                    trueSuitBonus: 2,
+                    sealsOffered: 3,
+                    rackSlots: 5,
+                    dutyByCircuit: new[] { 800, 3600, 13000, 42000, 95000, 160000 },
+                    dutyByDayOfCircuit: new[] { 1000, 1400, 2000 },
+                    patterns: new[]
                     {
                         new PatternValue(10, 1), new PatternValue(30, 3), new PatternValue(60, 6), new PatternValue(10, 1),
                         new PatternValue(15, 2), new PatternValue(30, 2), new PatternValue(40, 4),
