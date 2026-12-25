@@ -23,6 +23,8 @@ namespace Halt.Tests
         private const string PaperTrioAndStack = "P4 P5 P6 ** **  P2 ** ** ** **  P3 ** ** ** **";
         private const string CleanSheetAndSlant = "P2 G3 B4 W5 C6  G1 P3 ** B1 G2  C1 B2 P5 W2 W3";
 
+        private const string CleanSheetWithPinnedCoin = "P2 G3 B4 W5 C6!  G1 P3 ** B1 G2  C1 B2 P5 W2 W3";
+
         private static readonly GameRules Real = ContentLoader.Load(ContentTests.RealFiles()).Rules;
 
         /// <summary>The golden examples of Master 6.4 that need seals. The others are in <see cref="ScoringTests"/>.</summary>
@@ -35,9 +37,16 @@ namespace Halt.Tests
 
         // The Trio and the Stack share the Paper 4: (10 + 15 + 10 + 9) x 2 = 88.
         [Theory]
-        [InlineData(PaperTrioAndStack, 1, "night_clerk", (44 + 24) * 2)]
+        [InlineData(PaperTrioAndStack, 1, "night_clerk", 44 * 6)]
         [InlineData(PaperTrioAndStack, 1, "meat_hook", 88)]
-        [InlineData(PaperTrioAndStack, 1, "red_ink", 44 * 6)]
+        [InlineData(PaperTrioAndStack, 1, "red_ink", 88)]
+        [InlineData("P4! P5 P6 ** **  P2! ** ** ** **  P3! ** ** ** **", 1, "red_ink", 176)]
+        [InlineData("P4! P5 P6 ** **  P2! ** ** ** **  P3 ** ** ** W3!", 1, "red_ink", 88)]
+        [InlineData("G4 G5 G6 ** **  G2 ** ** ** **  G3 ** ** ** **", 1, "meat_hook", 44 * 8)]
+        [InlineData("G4 G5 G6 ** **  G2 ** ** ** **  G3 ** ** ** **", 1, "night_clerk", 88)]
+        [InlineData("** ** ** ** **  ** ** ** ** **  W4 W5 W6 ** **", 1, "loose_tongue", 25 * 5)]
+        [InlineData("W4 W5 W6 ** **  ** ** ** ** **  ** ** ** ** **", 1, "loose_tongue", 25)]
+        [InlineData("C4! C5! C6 ** **  G4! ** ** ** **  ** ** ** ** **", 1, "fat_purse", 45)]
         [InlineData(PaperTrioAndStack, 1, "plumb_bob", 44 * 5)]
         [InlineData(PaperTrioAndStack, 1, "crooked_frame", 88)]
         [InlineData(PaperTrioAndStack, 1, "rubber_stamp", 44 * 4)]
@@ -48,9 +57,9 @@ namespace Halt.Tests
         [InlineData(PaperTrioAndStack, 1, "evidence_locker", 88)]
         [InlineData("P4! P5 P6 ** **  P2 ** ** ** **  P3 ** P6! ** **", 1, "evidence_locker", (44 + 16) * 2)]
         [InlineData(CleanSheetAndSlant, 1, "crooked_frame", 75 * 7)]
-        [InlineData(CleanSheetAndSlant, 1, "meat_hook", 79 * 4)]
-        [InlineData(CleanSheetAndSlant, 1, "loose_tongue", 79 * 4)]
-        [InlineData(CleanSheetAndSlant, 1, "fat_purse", 79 * 4)]
+        [InlineData(CleanSheetAndSlant, 1, "meat_hook", 75 * 4)]
+        [InlineData(CleanSheetAndSlant, 1, "loose_tongue", 75 * 4)]
+        [InlineData(CleanSheetAndSlant, 1, "fat_purse", 75 * 4)]
         public void Each_seal_does_what_it_says(string board, int pull, string seal, long expected) =>
             Assert.Equal(expected, ScoreOf(board, pull, seal).Total.Value);
 
@@ -65,13 +74,12 @@ namespace Halt.Tests
         [Fact]
         public void Proof_comes_before_weight_and_weight_before_multipliers()
         {
-            ScoreSheet sheet = ScoreOf(CleanSheetAndSlant, 3, "last_whistle", "rubber_stamp", "night_clerk", "mixed_freight");
+            ScoreSheet sheet = ScoreOf(CleanSheetWithPinnedCoin, 3, "last_whistle", "rubber_stamp", "fat_purse", "mixed_freight");
             Assert.Equal(
-                new[] { "seal.night_clerk", "seal.rubber_stamp", "seal.last_whistle", "seal.mixed_freight" },
+                new[] { "seal.fat_purse", "seal.rubber_stamp", "seal.last_whistle", "seal.mixed_freight" },
                 sheet.Steps.Select(s => s.SealId).Where(id => id != null));
 
-            // Four Paper flaps score, because the first cell is in both patterns.
-            Assert.Equal((75 + 16) * 6 * 2 * 2, sheet.Total.Value);
+            Assert.Equal((75 + 10) * 6 * 2 * 2, sheet.Total.Value);
         }
 
         [Fact]

@@ -52,7 +52,7 @@ namespace Halt.Tests
             Assert.Equal(hashes[0], hashes[1]);
         }
 
-        /// <summary>The second new player won three days in a row with this line. It has to stay luck.</summary>
+        /// <summary>The second new player won three days in a row with this line. It has to stay luck, as long as no seal asks for it.</summary>
         [Theory]
         [InlineData(Suit.Paper)]
         [InlineData(Suit.Coin)]
@@ -65,7 +65,7 @@ namespace Halt.Tests
             {
                 ulong seed = (ulong)i;
                 Simulation run = BoardPractice.Start(
-                    seed, 3, new[] { "seal.evidence_locker", "seal.night_clerk" }, EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 1)), Real, SomePressure);
+                    seed, 3, new[] { "seal.evidence_locker", "seal.crooked_frame" }, EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 1)), Real, SomePressure);
                 bot(seed).Play(run);
                 return run.Observe().Board.DutyMet;
             });

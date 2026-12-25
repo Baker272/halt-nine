@@ -31,10 +31,10 @@ namespace Halt.Bots.Board
             .Concat(Enumerable.Range(1, 3).Select(c => new[] { c, c + 4, c + 5, c + 6, c + 10 }))
             .ToArray();
 
-        /// <summary>Where up to five pins of one suit can go, the first three in a pattern. Mirrored places are left out.</summary>
+        /// <summary>Where up to five pins of one suit can go, the first three in a pattern. Places mirrored from left to right are left out.</summary>
         private static readonly int[][] PinPlaces =
         {
-            new[] { 7, 6, 8, 5, 9 }, new[] { 6, 5, 7, 8, 9 }, new[] { 2, 1, 3, 0, 4 }, new[] { 7, 2, 12, 6, 8 }, new[] { 5, 0, 10, 6, 7 },
+            new[] { 7, 6, 8, 5, 9 }, new[] { 6, 5, 7, 8, 9 }, new[] { 2, 1, 3, 0, 4 }, new[] { 7, 2, 12, 6, 8 }, new[] { 12, 11, 13, 10, 14 }, new[] { 5, 0, 10, 6, 7 },
             new[] { 7, 1, 13, 6, 8 }, new[] { 6, 0, 12, 7, 8 }, new[] { 8, 2, 14, 7, 6 },
         };
 
