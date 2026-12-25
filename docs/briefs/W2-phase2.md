@@ -56,7 +56,6 @@ W1 hands over `BoardLimits`: patterns that do not score, a filed suit that count
 - The idea of the Fable ticket is in the game on trial: a re-flip costs 8 of the Pressure the train left over (decisions 110, 111 and 113). Report how much of it is spent once there is a shop to win for.
 - Pairs of seals come first. Meat Hook with Red Ink and Fat Purse with Red Ink beat everything for two players. The levers are the numbers of a seal, its price and what the shop offers together. Report before you change a second one.
 - Find out why the best player met 75 percent of the Duties when the re-flips came in and 83 on the same report later. Seals, day themes and two bags were merged in between. Turn them off one at a time, once each.
-- On the first day of a first run, guessing with the likeliest claims earns 59 percent of the solver's Evidence. The limit of 50 is measured on whole runs, where it is 45. One day may stay generous. Say so in the report and do not tune for it.
 - Try the suggestion from the research: one of the three seals on sale fits what the player already holds. Keep it only if it makes runs differ more.
 
 **Also check.** Day 1 without a seal has to be winnable for a new player who stamps 3 of 4 right and proves one thing in every right case on a guilty passenger. If it is not, the lever is one free seal at the first Dawn.
