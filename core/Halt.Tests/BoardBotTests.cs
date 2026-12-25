@@ -15,6 +15,9 @@ namespace Halt.Tests
     {
         private static readonly GameRules Real = ContentLoader.Load(ContentTests.RealFiles()).Rules;
 
+        /// <summary>What a sensible day at the desk leaves for re-flips.</summary>
+        private const int SomePressure = 30;
+
         [Fact]
         public void Every_bot_plays_every_board_to_its_end()
         {
@@ -39,7 +42,7 @@ namespace Halt.Tests
         {
             ulong[] hashes = Enumerable.Range(0, 2).Select(_ =>
             {
-                Simulation run = BoardPractice.Start(3, 2, new string[0], EvidenceDraw.FromGuilty(4, RandomStream.Create(3, 1)), Real);
+                Simulation run = BoardPractice.Start(3, 2, new string[0], EvidenceDraw.FromGuilty(4, RandomStream.Create(3, 1)), Real, SomePressure);
                 new CarefulBot(3, Real).Play(run);
                 return run.StateHash();
             }).ToArray();
@@ -59,7 +62,7 @@ namespace Halt.Tests
             {
                 ulong seed = (ulong)i;
                 Simulation run = BoardPractice.Start(
-                    seed, 3, new[] { "seal.evidence_locker", "seal.night_clerk" }, EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 1)), Real);
+                    seed, 3, new[] { "seal.evidence_locker", "seal.night_clerk" }, EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 1)), Real, SomePressure);
                 bot(seed).Play(run);
                 return run.Observe().Board.DutyMet;
             });
@@ -69,9 +72,10 @@ namespace Halt.Tests
         public void Practice_starts_at_the_board_with_what_was_asked_for()
         {
             var evidence = new[] { new Flap(Suit.Goods, 7) };
-            Observation now = BoardPractice.Start(1, 3, new[] { "seal.iron_rail" }, evidence, Real).Observe();
+            Observation now = BoardPractice.Start(1, 3, new[] { "seal.iron_rail" }, evidence, Real, SomePressure).Observe();
             Assert.Equal(BoardStage.Pinning, now.Board.Stage);
             Assert.Equal(1600, now.Board.Duty);
+            Assert.Equal(SomePressure, now.Board.Pressure);
             Assert.Equal(evidence, now.Flaps.Evidence);
             Assert.Equal("seal.iron_rail", now.Board.Rack.Single().Id);
         }

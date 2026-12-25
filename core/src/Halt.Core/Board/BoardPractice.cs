@@ -12,8 +12,9 @@ namespace Halt.Core.Board
     /// <summary>Starts a run right at the Board with chosen Evidence and seals. For balance reports and for trying out scenes.</summary>
     public static class BoardPractice
     {
+        /// <param name="pressure">What the desk left over, to pay for re-flips.</param>
         /// <exception cref="DataFormatException">A seal does not exist or some Evidence is Soot.</exception>
-        public static Simulation Start(ulong seed, int day, IReadOnlyList<string> sealIds, IReadOnlyList<Flap> evidence, GameRules rules)
+        public static Simulation Start(ulong seed, int day, IReadOnlyList<string> sealIds, IReadOnlyList<Flap> evidence, GameRules rules, int pressure = 0)
         {
             if (day < 1 || day > RunLayout.Days)
             {
@@ -25,6 +26,7 @@ namespace Halt.Core.Board
             state.Flow.Phase = Phase.Train;
             state.Board.Rack.AddRange(sealIds);
             state.Flaps.Evidence.AddRange(evidence);
+            state.Desk.Pressure = pressure;
             FlowArea.FinishPhase(state, rules, new List<GameEvent>());
 
             // Going through a snapshot checks the parts like any loaded run.

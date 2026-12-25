@@ -8,8 +8,9 @@
   "hint.lock.pattern": "You have a {pattern}: +{proof} Proof, +{weight} Weight, and its flaps add their numbers to the Proof.",
   "hint.lock.nothing": "There is no pattern yet, so only the highest flap counts.",
   "hint.lock.how": "Lock the flaps you want to keep. A re-flip turns over all the others, so the score can also fall.",
-  "hint.reflip.one": "Re-flip the rest or score as it is. {number} re-flip is left for this pull.",
-  "hint.reflip.many": "Re-flip the rest or score as it is. {number} re-flips are left for this pull.",
+  "hint.reflip.one": "Re-flip the rest or score as it is. {number} free re-flip is left for this pull.",
+  "hint.reflip.many": "Re-flip the rest or score as it is. {number} free re-flips are left for this pull.",
+  "hint.reflip.paid": "Re-flip the rest for {price} Pressure or score as it is. The desk left you {pressure}.",
   "hint.score": "Score to end this pull. All pulls of a day count together, and they stop when the Duty is met.",
 
   "hint.missed_duty": "A missed Duty costs you nothing yet. The run goes on, and tomorrow has a Duty of its own."

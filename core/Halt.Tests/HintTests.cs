@@ -19,6 +19,9 @@ namespace Halt.Tests
     {
         private const int LongestLine = 120;
 
+        /// <summary>More than a train has Pressure for.</summary>
+        private const int MostReflips = 12;
+
         private static readonly GameText Text = new GameText(PlayedText.Content);
 
         private static GameRules Rules => PlayedText.Content.Rules;
@@ -36,8 +39,14 @@ namespace Halt.Tests
             Assert.Equal(HintKind.Lock, After(new PullLever()));
             Assert.Equal(HintKind.Reflip, After(new SetLock(1, true)));
             Assert.Equal(HintKind.Lock, After(new SetLock(1, false)));
-            Assert.Equal(HintKind.Lock, After(new Reflip()));
-            Assert.Equal(HintKind.Score, After(new Reflip()));
+            HintKind? next = HintKind.Lock;
+            while (run.Observe().Board.ReflipsLeft > 0)
+            {
+                Assert.Equal(HintKind.Lock, next);
+                next = After(new Reflip());
+            }
+
+            Assert.Equal(HintKind.Score, next);
             Assert.Null(After(new ScoreBoard()));
             Assert.Null(After(new PullLever()));
 
@@ -93,8 +102,11 @@ namespace Halt.Tests
                 yield return new Pin(0, 0, Suit.Paper);
                 yield return new PullLever();
                 yield return new SetLock(1, true);
-                yield return new Reflip();
-                yield return new Reflip();
+                for (int i = 0; i < MostReflips; i++)
+                {
+                    yield return new Reflip();
+                }
+
                 yield return new ScoreBoard();
             }
 

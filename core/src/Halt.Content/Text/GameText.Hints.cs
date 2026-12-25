@@ -59,7 +59,9 @@ namespace Halt.Content
 
             if (board.Cells.Any(c => c.IsLocked))
             {
-                return Say(HintKind.Reflip, _table.Line(_table.FormFor("hint.reflip", board.ReflipsLeft), new Slot("number", board.ReflipsLeft)));
+                return Say(HintKind.Reflip, board.FreeReflipsLeft > 0
+                    ? _table.Line(_table.FormFor("hint.reflip", board.FreeReflipsLeft), new Slot("number", board.FreeReflipsLeft))
+                    : _table.Line("hint.reflip.paid", new Slot("price", board.ReflipPrice), new Slot("pressure", board.Pressure)));
             }
 
             ScoreStep? pattern = board.Preview!.Steps.FirstOrDefault(step => step.Kind == ScoreStepKind.Pattern);

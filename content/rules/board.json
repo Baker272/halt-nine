@@ -1,7 +1,10 @@
 {
   "pulls_per_train": 3,
-  "reflips_per_pull": 2,
+  "reflips_per_pull": 0,
+  "reflip_price": 6,
+  "first_run_reflips": [0, 0, 0],
   "pins_per_pull": 3,
+  "most_exhibit_pins": 2,
   "true_suit_bonus": 2,
   "seals_offered": 3,
   "rack_slots": 5,
