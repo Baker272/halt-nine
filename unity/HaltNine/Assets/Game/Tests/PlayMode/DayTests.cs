@@ -770,6 +770,12 @@ public sealed class DayTests
             yield return LookAt("one fact", papers[0]);
             Day.Change(view => view.Toggle(person.Documents[1].Facts[0].Ref));
             yield return LookAt("two facts", papers[1]);
+            Day.Change(view =>
+            {
+                view.LetGo();
+                view.Stamp = Verdict.Detain;
+            });
+            yield return LookAt("stamp without a claim", papers[0]);
             Must(Day.Do(new Cite(person.Documents[0].Facts[0].Ref, person.Documents[1].Facts[0].Ref)));
             Must(Day.Do(new Cite(person.Documents[0].Facts[5].Ref)));
             foreach (Verdict verdict in DeskPhase.Stamps)

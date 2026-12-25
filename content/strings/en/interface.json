@@ -51,6 +51,8 @@
   "ui.pry.hint": "Tap the bag where the bar should go in.",
   "ui.ask": "Ask about it",
   "ui.claim": "Claim it is wrong",
+  "ui.claims.wrong": "{claims} A wrong claim cancels a right one.",
+  "ui.stamp.no_claim": "You have claimed nothing yet, so this pays little.",
   "ui.pick.first": "Tap two details that do not fit together.",
   "ui.pick.second": "Tap a second detail, or claim that this one is wrong by itself.",
   "ui.stamp.again": "{about} Tap again to stamp.",
