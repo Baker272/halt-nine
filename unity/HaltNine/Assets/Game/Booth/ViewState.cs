@@ -24,6 +24,9 @@ namespace HaltNine.Booth
         /// <summary>Which page lies on top. See <see cref="Pages"/>.</summary>
         public string Page { get; set; } = "";
 
+        /// <summary>On a closed phone the open page is folded away, and only its tabs are left.</summary>
+        public bool IsFolded { get; set; }
+
         public FactRef? First { get; set; }
 
         public FactRef? Second { get; set; }
@@ -122,6 +125,7 @@ namespace HaltNine.Booth
                 piece.Write(writer);
             }
 
+            writer.WriteBool(IsFolded);
             return writer.ToArray();
         }
 
@@ -172,6 +176,8 @@ namespace HaltNine.Booth
                     pieces[i] = SavedPiece.Read(reader);
                 }
 
+                // Views from before the page could fold end here.
+                view.IsFolded = reader.Remaining > 0 && reader.ReadBool();
                 view.Papers = papers.Length == 0 ? null : papers;
                 view.Pieces = pieces.Length == 0 ? null : pieces;
                 return view;

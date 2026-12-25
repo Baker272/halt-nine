@@ -231,6 +231,7 @@ namespace HaltNine.Booth
             _booth.Finish();
             SettlePieces();
             _camera.Finish();
+            _focus.Tick(1f);
         }
 
         private void Awake()
@@ -295,6 +296,7 @@ namespace HaltNine.Booth
             FitScreen();
             LogFrame();
             _camera.Tick(Time.deltaTime);
+            _focus.Tick(Time.deltaTime);
             FrameBooth(atOnce: false);
             ReadKeys();
             _shows.Tick(Time.deltaTime);
@@ -354,6 +356,7 @@ namespace HaltNine.Booth
                 case PassengerCalled _:
                     View.LetGo();
                     View.Page = Pages.OfPaper(0);
+                    View.IsFolded = false;
                     View.Slice = -1;
                     _screen.ForgetPlaces();
                     break;
@@ -489,10 +492,23 @@ namespace HaltNine.Booth
                 _booth.Board.Show(Now.Board, CellsThatScore(), atOnce);
             }
 
+            _booth.Find.Show(ClosedCaseOnShow(), atOnce);
             _booth.Outside.Show(Now, atOnce);
             _booth.Slate.Show(Now.Desk.Tally);
             _booth.Tray.Show(Now.Flaps.Evidence, Now.Board, atOnce);
             FrameBooth(atOnce);
+        }
+
+        /// <summary>The case whose card lies open, when the rules let its bag be seen.</summary>
+        private ClosedCaseView? ClosedCaseOnShow()
+        {
+            if (Now.Desk.Passenger != null || View.ResultsSeen >= Now.Desk.Results.Count)
+            {
+                return null;
+            }
+
+            int person = Now.Desk.Results[View.ResultsSeen].PersonId;
+            return Now.Desk.ClosedCases.FirstOrDefault(closed => closed.Result.PersonId == person);
         }
 
         private HashSet<int> CellsThatScore()
@@ -517,6 +533,7 @@ namespace HaltNine.Booth
             _ when _shows.IsAtTheBoard => Shot.Board,
             Phase.Board => Now.Board.Stage == BoardStage.Pinning ? Shot.Lever : Shot.Board,
             _ when Now.DayEnd?.BestPull != null => Shot.Board,
+            Phase.Train when _booth.Find.IsShown => Shot.Bag,
             Phase.Train when Now.Desk.Passenger == null => Shot.Desk,
             Phase.Train when View.IsPrying => Shot.Bag,
             Phase.Train when View.Page == Pages.Plate => Shot.Plate,
@@ -533,8 +550,8 @@ namespace HaltNine.Booth
                 return;
             }
 
-            // When the hole itself changes, the picture jumps along with the panels around it.
-            bool jump = atOnce || Options.ReducedMotion || open != _framedFor || _shape.Aspect != _framedAspect;
+            // Another screen shape jumps. A page that folds away only shows more of the same picture.
+            bool jump = atOnce || Options.ReducedMotion || _shape.Aspect != _framedAspect;
             _framedAspect = _shape.Aspect;
             _framedFor = open;
             _framedShot = shot;
@@ -543,7 +560,7 @@ namespace HaltNine.Booth
             bool drawsAll = _shape.Layout == ScreenLayout.Inner || _shape.Layout == ScreenLayout.Mac;
             _screen.CoverAround(drawsAll ? (Rect?)null : open);
             _camera.Aim(Places.FrameOf(shot, _shape.Layout), open, _shape.Aspect, drawsAll, jump);
-            _focus.Set(_camera.DistanceTo(Places.Window));
+            _focus.Set(_camera.DistanceTo(Places.Window), shot == Shot.Plate);
         }
 
         private Ray RayThrough(Vector2 panel)
@@ -619,7 +636,11 @@ namespace HaltNine.Booth
             }
         }
 
-        private void Turn(string page) => Change(view => view.Page = page);
+        private void Turn(string page) => Change(view =>
+        {
+            view.Page = page;
+            view.IsFolded = false;
+        });
 
         private void ReadKeys()
         {

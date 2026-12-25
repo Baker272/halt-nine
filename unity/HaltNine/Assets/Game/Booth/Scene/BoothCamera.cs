@@ -37,6 +37,8 @@ namespace HaltNine.Booth
         private float _fromView;
         private float _toView;
         private float _view;
+        private Rect _fromOpen = WholeScreen;
+        private Rect _toOpen = WholeScreen;
         private Rect _open = WholeScreen;
         private Rect _drawn = WholeScreen;
         private float _aspect = 1f;
@@ -58,7 +60,7 @@ namespace HaltNine.Booth
         public void Aim(Framing shot, Rect open, float aspect, bool drawsAll, bool atOnce)
         {
             Pose next = Fit(shot.Box, Quaternion.Euler(shot.Pitch, 0f, 0f), WholeScreen, shot.View, open.width / open.height * aspect);
-            if (_placed && !atOnce && next == _to)
+            if (_placed && !atOnce && next == _to && open == _toOpen)
             {
                 return;
             }
@@ -70,7 +72,8 @@ namespace HaltNine.Booth
             _toView = shot.View;
             _time = moves ? 0f : 1f;
             _placed = true;
-            _open = open;
+            _fromOpen = moves ? _open : open;
+            _toOpen = open;
             _aspect = aspect;
             _drawn = drawsAll ? WholeScreen : open;
             _camera.rect = _drawn;
@@ -186,6 +189,13 @@ namespace HaltNine.Booth
         {
             float t = Mathf.SmoothStep(0f, 1f, _time);
             _view = Mathf.Lerp(_fromView, _toView, t);
+
+            // The hole changes at once, and the lens follows. So at first the new hole shows the old picture.
+            _open = Rect.MinMaxRect(
+                Mathf.Lerp(_fromOpen.xMin, _toOpen.xMin, t),
+                Mathf.Lerp(_fromOpen.yMin, _toOpen.yMin, t),
+                Mathf.Lerp(_fromOpen.xMax, _toOpen.xMax, t),
+                Mathf.Lerp(_fromOpen.yMax, _toOpen.yMax, t));
             _camera.projectionMatrix = Lens();
             _camera.transform.SetPositionAndRotation(
                 Vector3.Lerp(_from.position, _to.position, t) + new Vector3(_push.Value, _shake.Value, 0f) + Drifting(), Quaternion.Slerp(_from.rotation, _to.rotation, t));

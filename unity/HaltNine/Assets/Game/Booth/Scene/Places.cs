@@ -14,6 +14,9 @@ namespace HaltNine.Booth
         /// <summary>The middle of the bag's foot.</summary>
         public static readonly Vector3 Bag = new Vector3(0.3f, 0f, 0.1f);
         public static readonly Vector3 Blotter = Bag + new Vector3(0f, -0.004f, -0.19f);
+
+        /// <summary>In the middle of the lamp's pool, where the bag was.</summary>
+        public static readonly Vector3 Find = Bag + new Vector3(0f, 0.002f, -0.12f);
         public static readonly Vector3 Lamp = new Vector3(0.6f, 0f, 0.1f);
         public static readonly Vector3 Tray = new Vector3(0.49f, 0f, -0.5f);
 
