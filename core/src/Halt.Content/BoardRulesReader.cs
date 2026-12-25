@@ -23,6 +23,8 @@ namespace Halt.Content
             IReadOnlyList<int> firstRun = reader.Numbers("first_run_reflips", FirstRunDays, 0, 20);
             int pins = reader.Number("pins_per_pull", 0, BoardGrid.Cells);
             int exhibitPins = reader.Number("most_exhibit_pins", 0, BoardGrid.Cells);
+            int openPins = reader.Number("pins_for_open_goods", 0, BoardGrid.Cells);
+            int hiddenPins = reader.Number("pins_for_hidden_goods", 0, BoardGrid.Cells);
             int bonus = reader.Number("true_suit_bonus", 0, 1000);
             int offered = reader.Number("seals_offered", 0, 10);
             int slots = reader.Number("rack_slots", 0, 20);
@@ -30,7 +32,7 @@ namespace Halt.Content
             IReadOnlyList<int> byDay = reader.Numbers("duty_by_day_of_circuit", RunLayout.DaysPerCircuit, 1000, 10000);
             PatternValue[] patterns = ReadPatterns(reader);
             reader.Finish();
-            return new BoardRules(pulls, reflips, price, firstRun, pins, exhibitPins, bonus, offered, slots, byCircuit, byDay, patterns);
+            return new BoardRules(pulls, reflips, price, firstRun, pins, exhibitPins, openPins, hiddenPins, bonus, offered, slots, byCircuit, byDay, patterns);
         }
 
         private static PatternValue[] ReadPatterns(ObjectReader reader)

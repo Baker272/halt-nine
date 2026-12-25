@@ -24,8 +24,9 @@ namespace Halt.Cli
 
         /// <param name="rules">The rules to play by.</param>
         /// <param name="runs">How many runs each player gets.</param>
+        /// <param name="firstSeed">The seed of the first run. Check a setting on seeds that it was not tuned on.</param>
         /// <param name="isFirstRun">Plays a player's very first run, with the cast of its first day.</param>
-        public static void Print(GameRules rules, int runs, bool isFirstRun)
+        public static void Print(GameRules rules, int runs, int firstSeed, bool isFirstRun)
         {
             var catalogue = new Catalogue(rules);
             Func<ulong, BoardBot> careful = seed => new CarefulBot(seed, rules);
@@ -48,7 +49,7 @@ namespace Halt.Cli
                 ("Solver: looks until it is sure", new CaseSolver(catalogue, Care.WithTally)),
             };
 
-            Console.WriteLine("Share of Duties met on the same " + runs + (isFirstRun ? " first runs" : " runs") + " of " + Days + " days, with a seal every Dawn. \"Behind\" compares run by run, with one standard error.");
+            Console.WriteLine("Share of Duties met on the same " + runs + (isFirstRun ? " first runs" : " runs") + " of " + Days + " days from seed " + firstSeed + " on, with a seal every Dawn. \"Behind\" compares run by run, with one standard error.");
             Console.WriteLine("\n### At the desk, with the careful bot at the Board\n");
             List<(string Name, IDeskPlayer Player, Day[][] Days)> played = desks.Select(d => (d.Name, d.Player, PlayAll(d.Player, careful))).ToList();
             (_, IDeskPlayer best, Day[][] bestDays) = played.OrderByDescending(p => Met(p.Days)).First();
@@ -71,7 +72,7 @@ namespace Halt.Cli
             static int Left(DeskView desk) => desk.Tally!.Rows.Sum(r => r.Left);
 
             Day[][] PlayAll(IDeskPlayer desk, Func<ulong, BoardBot> board) =>
-                Enumerable.Range(0, runs).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, desk, board((ulong)seed))).ToArray();
+                Enumerable.Range(firstSeed, runs).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, desk, board((ulong)seed))).ToArray();
 
             Day[] Play(ulong seed, IDeskPlayer desk, BoardBot board)
             {
@@ -90,7 +91,7 @@ namespace Halt.Cli
                     run.Execute(new SendTrain());
                     int pressure = run.Observe().Board.Pressure;
                     board.Play(run);
-                    days[day] = new Day(cases, run.Observe().Board, pressure, rules.Desk.Costs.Call);
+                    days[day] = new Day(cases, run.Observe().Board, pressure, rules);
                     run.Execute(new LeaveBoard());
                     run.Execute(new EndDay());
                 }
@@ -135,12 +136,12 @@ namespace Halt.Cli
         /// <summary>What one day came to.</summary>
         private sealed class Day
         {
-            public Day(IReadOnlyList<SolvedCase> cases, BoardView board, int pressureAtTheBoard, int callCost)
+            public Day(IReadOnlyList<SolvedCase> cases, BoardView board, int pressureAtTheBoard, GameRules rules)
             {
                 IsMet = board.DutyMet;
                 Passengers = cases.Count;
-                ToolPressure = cases.Sum(c => c.Spent - callCost);
-                Exhibits = cases.Count(c => Exhibit.IsEarnedBy(c.Result));
+                ToolPressure = cases.Sum(c => c.Spent - rules.Desk.Costs.Call);
+                Exhibits = cases.Count(c => Exhibit.PinsFor(c.Result, rules.Board) > 0);
                 Evidence = cases.Sum(c => c.Result.Flaps.Count(f => f.Suit != Suit.Soot));
                 WrongStamps = cases.Count(c => !c.Result.WasRight);
                 PressureUnused = board.Pressure;

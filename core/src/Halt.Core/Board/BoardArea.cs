@@ -43,7 +43,7 @@ namespace Halt.Core.Board
         public static int PinsAllowed(RunState state, GameRules rules)
         {
             int always = PinsWithoutExhibits(state, rules);
-            return always + Math.Min(rules.Board.MostExhibitPins, Exhibit.LeftAfter(state.Desk.Results, state.Board.Results, always));
+            return always + Math.Min(rules.Board.MostExhibitPins, Exhibit.LeftAfter(state.Desk.Results, state.Board.Results, always, rules.Board));
         }
 
         /// <summary>The Exhibits that neither a scored pull nor the pins on the Board use.</summary>
@@ -55,7 +55,7 @@ namespace Halt.Core.Board
             }
 
             int always = PinsWithoutExhibits(state, rules);
-            return Exhibit.LeftAfter(state.Desk.Results, state.Board.Results, always) - Math.Max(0, state.Board.PinsUsed - always);
+            return Exhibit.LeftAfter(state.Desk.Results, state.Board.Results, always, rules.Board) - Math.Max(0, state.Board.PinsUsed - always);
         }
 
         public static bool CanFileUnder(Suit suit) => suit >= Suit.Paper && suit <= Suit.Coin;

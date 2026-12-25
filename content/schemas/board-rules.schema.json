@@ -3,7 +3,7 @@
   "title": "Board rules",
   "type": "object",
   "additionalProperties": false,
-  "required": ["pulls_per_train", "reflips_per_pull", "reflip_price", "first_run_reflips", "pins_per_pull", "most_exhibit_pins", "true_suit_bonus", "seals_offered", "rack_slots", "duty_by_circuit", "duty_by_day_of_circuit", "patterns"],
+  "required": ["pulls_per_train", "reflips_per_pull", "reflip_price", "first_run_reflips", "pins_per_pull", "most_exhibit_pins", "pins_for_open_goods", "pins_for_hidden_goods", "true_suit_bonus", "seals_offered", "rack_slots", "duty_by_circuit", "duty_by_day_of_circuit", "patterns"],
   "properties": {
     "pulls_per_train": { "type": "integer", "minimum": 1, "maximum": 20 },
     "reflips_per_pull": { "type": "integer", "minimum": 0, "maximum": 20, "description": "The free ones" },
@@ -17,6 +17,8 @@
     },
     "pins_per_pull": { "type": "integer", "minimum": 0, "maximum": 15 },
     "most_exhibit_pins": { "type": "integer", "minimum": 0, "maximum": 15, "description": "Pins that Exhibits can add to one pull. An Exhibit is a right stamp with a correct claim on forbidden goods" },
+    "pins_for_open_goods": { "type": "integer", "minimum": 0, "maximum": 15, "description": "For an Exhibit that lay open in the bag" },
+    "pins_for_hidden_goods": { "type": "integer", "minimum": 0, "maximum": 15, "description": "For an Exhibit that lay in a hiding place" },
     "true_suit_bonus": { "type": "integer", "minimum": 0, "maximum": 1000 },
     "seals_offered": { "type": "integer", "minimum": 0, "maximum": 10 },
     "rack_slots": { "type": "integer", "minimum": 0, "maximum": 20 },

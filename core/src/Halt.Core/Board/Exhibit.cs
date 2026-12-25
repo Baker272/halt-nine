@@ -11,33 +11,34 @@ namespace Halt.Core.Board
     /// </summary>
     public static class Exhibit
     {
-        /// <summary>The right stamp and a claim on forbidden goods that counts. Goods that lie open are as good as hidden ones.</summary>
-        public static bool IsEarnedBy(CaseResult result)
+        /// <summary>The right stamp and a claim on forbidden goods that counts. How many pins that is worth depends on where the goods lay.</summary>
+        public static int PinsFor(CaseResult result, BoardRules rules)
         {
             if (!result.WasRight || result.WasProofCancelled)
             {
-                return false;
+                return 0;
             }
 
+            int pins = 0;
             foreach (Tell tell in result.Tells)
             {
                 if (tell.Kind == TellKind.ForbiddenGoods && tell.WasFound)
                 {
-                    return true;
+                    pins = Math.Max(pins, tell.WasHidden ? rules.PinsForHiddenGoods : rules.PinsForOpenGoods);
                 }
             }
 
-            return false;
+            return pins;
         }
 
         /// <summary>What today's cases earned, less what the scored pulls used.</summary>
         /// <param name="pinsPerPull">The pins that every pull has anyway.</param>
-        internal static int LeftAfter(IReadOnlyList<CaseResult> cases, IReadOnlyList<PullResult> pulls, int pinsPerPull)
+        internal static int LeftAfter(IReadOnlyList<CaseResult> cases, IReadOnlyList<PullResult> pulls, int pinsPerPull, BoardRules rules)
         {
             int left = 0;
             foreach (CaseResult result in cases)
             {
-                left += IsEarnedBy(result) ? 1 : 0;
+                left += PinsFor(result, rules);
             }
 
             foreach (PullResult pull in pulls)

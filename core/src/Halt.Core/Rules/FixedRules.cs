@@ -65,6 +65,8 @@ namespace Halt.Core.Rules
                     firstRunReflips: new[] { 1 },
                     pinsPerPull: 3,
                     mostExhibitPins: 2,
+                    pinsForOpenGoods: 1,
+                    pinsForHiddenGoods: 1,
                     trueSuitBonus: 2,
                     sealsOffered: 3,
                     rackSlots: 5,

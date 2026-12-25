@@ -40,6 +40,8 @@ namespace Halt.Core.Board
             IReadOnlyList<int> firstRunReflips,
             int pinsPerPull,
             int mostExhibitPins,
+            int pinsForOpenGoods,
+            int pinsForHiddenGoods,
             int trueSuitBonus,
             int sealsOffered,
             int rackSlots,
@@ -47,7 +49,7 @@ namespace Halt.Core.Board
             IReadOnlyList<int> dutyByDayOfCircuit,
             IReadOnlyList<PatternValue> patterns)
         {
-            if (pullsPerTrain < 1 || reflipsPerPull < 0 || reflipPrice < 0 || pinsPerPull < 0 || mostExhibitPins < 0 || trueSuitBonus < 0 || sealsOffered < 0 || rackSlots < 0)
+            if (pullsPerTrain < 1 || reflipsPerPull < 0 || reflipPrice < 0 || pinsPerPull < 0 || mostExhibitPins < 0 || pinsForOpenGoods < 0 || pinsForHiddenGoods < 0 || trueSuitBonus < 0 || sealsOffered < 0 || rackSlots < 0)
             {
                 throw new ArgumentException("The Board has impossible numbers.");
             }
@@ -57,6 +59,8 @@ namespace Halt.Core.Board
             ReflipPrice = reflipPrice;
             PinsPerPull = pinsPerPull;
             MostExhibitPins = mostExhibitPins;
+            PinsForOpenGoods = pinsForOpenGoods;
+            PinsForHiddenGoods = pinsForHiddenGoods;
             _firstRunReflips = new int[firstRunReflips.Count];
             for (int i = 0; i < _firstRunReflips.Length; i++)
             {
@@ -92,6 +96,12 @@ namespace Halt.Core.Board
 
         /// <summary>How many pins a pull can get on top from <see cref="Exhibit"/>s.</summary>
         public int MostExhibitPins { get; }
+
+        /// <summary>The pins of an <see cref="Exhibit"/> that lay open in the bag.</summary>
+        public int PinsForOpenGoods { get; }
+
+        /// <summary>The pins of an <see cref="Exhibit"/> that lay in a hiding place.</summary>
+        public int PinsForHiddenGoods { get; }
 
         /// <summary>Added to the value of Evidence that is filed under its true suit.</summary>
         public int TrueSuitBonus { get; }

@@ -5,6 +5,8 @@
   "first_run_reflips": [2, 1, 0],
   "pins_per_pull": 3,
   "most_exhibit_pins": 2,
+  "pins_for_open_goods": 0,
+  "pins_for_hidden_goods": 2,
   "true_suit_bonus": 2,
   "seals_offered": 3,
   "rack_slots": 5,
