@@ -39,6 +39,7 @@ namespace HaltNine.Booth
         private RunKeeper _run = null!;
         private BoothSet _booth = null!;
         private BoothCamera _camera = null!;
+        private Focus _focus = null!;
         private BoothScreen _screen = null!;
         private ScreenShape _shape;
         private ScreenShape? _fixedShape;
@@ -241,6 +242,7 @@ namespace HaltNine.Booth
             StartLog();
             _booth = BoothSet.Create(_shelf, steps, transform);
             _camera = new BoothCamera(boothCamera);
+            _focus = new Focus(transform);
             _booth.Shaken += _camera.Shake;
             _steps = steps;
         }
@@ -499,6 +501,7 @@ namespace HaltNine.Booth
             bool isWide = _shape.Layout == ScreenLayout.Mac || _shape.Layout == ScreenLayout.HalfOpen;
             (Bounds box, float pitch) = BoothSet.FrameOf(shot, isWide);
             _camera.Aim(box, pitch, open, _shape.Aspect, jump);
+            _focus.Set(_camera.DistanceTo(BoothSet.OnTheWall));
         }
 
         private Ray RayThrough(Vector2 panel)

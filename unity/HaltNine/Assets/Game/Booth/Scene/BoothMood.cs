@@ -49,6 +49,7 @@ namespace HaltNine.Booth
             BoardCone = 34f,
             Face = 2.1f,
             Left = 0.35f,
+            Cabinet = 1.6f,
             Glow = 0.9f,
             Night = 5f,
 
@@ -90,6 +91,8 @@ namespace HaltNine.Booth
         public float Face { get; private set; }
 
         public float Left { get; private set; }
+
+        public float Cabinet { get; private set; }
 
         /// <summary>Tints the light of the look. The lamp is the only warm thing in a cold night.</summary>
         public Color KeyColour { get; private set; }

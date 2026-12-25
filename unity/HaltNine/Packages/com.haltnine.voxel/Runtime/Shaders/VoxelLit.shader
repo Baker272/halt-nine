@@ -43,6 +43,7 @@ Shader "Halt Nine/Voxel Lit"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "VoxelDetail.hlsl"
+            #include "BakedLight.hlsl"
 
             struct Attributes
             {
@@ -116,7 +117,7 @@ Shader "Halt Nine/Voxel Lit"
                 lighting.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 lighting.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 lighting.fogCoord = input.fog;
-                lighting.bakedGI = SampleSH(lighting.normalWS);
+                lighting.bakedGI = HaltRoomLight(input.positionWS, lighting.normalWS, SampleSH(lighting.normalWS));
                 lighting.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 lighting.shadowMask = half4(1, 1, 1, 1);
 

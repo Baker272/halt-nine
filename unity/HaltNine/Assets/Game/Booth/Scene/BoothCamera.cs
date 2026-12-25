@@ -31,6 +31,7 @@ namespace HaltNine.Booth
         private Pose _to;
         private float _time = 1f;
         private readonly Spring _shake = new Spring(9f, 0.22f, 0.00005f);
+        private float _drift;
         private bool _placed;
 
         public BoothCamera(Camera camera)
@@ -69,6 +70,12 @@ namespace HaltNine.Booth
 
         public void Tick(float seconds)
         {
+            if (!Options.ReducedMotion)
+            {
+                _drift += seconds;
+                Apply();
+            }
+
             if (!_shake.IsStill)
             {
                 _shake.Tick(seconds);
@@ -81,6 +88,9 @@ namespace HaltNine.Booth
                 Apply();
             }
         }
+
+        /// <summary>How far ahead of the camera a place lies once it has arrived at its shot.</summary>
+        public float DistanceTo(Vector3 place) => Vector3.Dot(place - _to.position, _to.rotation * Vector3.forward);
 
         public void Finish()
         {
@@ -120,11 +130,16 @@ namespace HaltNine.Booth
             return new Pose(rotation * place, rotation);
         }
 
+        /// <summary>A millimetre or two, slow enough that nobody sees it move. It keeps the picture alive.</summary>
+        private Vector3 Drifting() => Options.ReducedMotion
+            ? Vector3.zero
+            : new Vector3(Mathf.Sin(_drift * 0.31f) * 0.0022f, Mathf.Sin(_drift * 0.23f) * 0.0014f, 0f);
+
         private void Apply()
         {
             float t = Mathf.SmoothStep(0f, 1f, _time);
             _camera.transform.SetPositionAndRotation(
-                Vector3.Lerp(_from.position, _to.position, t) + new Vector3(0f, _shake.Value, 0f), Quaternion.Slerp(_from.rotation, _to.rotation, t));
+                Vector3.Lerp(_from.position, _to.position, t) + new Vector3(0f, _shake.Value, 0f) + Drifting(), Quaternion.Slerp(_from.rotation, _to.rotation, t));
         }
     }
 }

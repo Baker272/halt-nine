@@ -61,6 +61,9 @@ namespace HaltNine.Booth
     {
         public static readonly Vector3 BagPlace = new Vector3(0.3f, 0f, 0.05f);
 
+        /// <summary>The middle of the window, from where on the picture may turn soft.</summary>
+        public static readonly Vector3 OnTheWall = new Vector3(-0.5f, 0.4f, WallFront);
+
         private const float WallFront = 0.33f;
         private const int WallMillimetres = 10;
         private const int GlassWidth = 96;
@@ -109,6 +112,7 @@ namespace HaltNine.Booth
         private readonly Spring _slice = new Spring(3f, 0.6f, 0.05f);
         private readonly Spring _surge = new Spring(0.7f, 0.9f, 0.005f);
         private Light _boardLight = null!;
+        private Light _plateLight = null!;
         private bool _isLeverHeld;
         private StepLoop _steps = null!;
         private RigView _lamp = null!;
@@ -162,7 +166,7 @@ namespace HaltNine.Booth
             Shot.Lever when !isWide => (Between(new Vector3(0.47f, 0.02f, 0f), new Vector3(1.86f, 1.44f, 0.3f)), 3f),
             Shot.Lever => FrameOf(Shot.Board, isWide),
             Shot.Bag => (Between(new Vector3(-0.02f, 0f, -0.33f), new Vector3(0.62f, 0.36f, 0.1f)), 30f),
-            Shot.Plate => (Between(new Vector3(0.84f, 0f, -0.04f), new Vector3(1.58f, 0.56f, 0f)), 6f),
+            Shot.Plate => (Between(new Vector3(0.85f, 0f, -0.16f), new Vector3(1.57f, 0.54f, 0f)), 14f),
             Shot.Board => isWide
                 ? (Between(new Vector3(0.05f, -0.02f, 0f), new Vector3(1.95f, 1.44f, 0.3f)), 3f)
                 : (Between(new Vector3(0.47f, 0.57f, 0.2f), new Vector3(1.54f, 1.44f, 0.3f)), 2f),
@@ -362,6 +366,7 @@ namespace HaltNine.Booth
             if (_glass != null)
             {
                 _glass.Power = _power.Value;
+                _plateLight.intensity = _plate == null ? 0f : _power.Value * PlateLightStrength;
             }
 
             // The shade carries its bulb, and the big light sways a little with it, so all shadows move.
@@ -446,6 +451,7 @@ namespace HaltNine.Booth
             static float Lean(float grams) => Mathf.Clamp(grams * DegreesPerGram, -MostLean, MostLean);
         }
 
+        private const float PlateLightStrength = 2.4f;
         private const float LeverRest = 16f;
         private const float LeverDown = -25f;
         private const float LeverNotch = -13f;
@@ -533,6 +539,10 @@ namespace HaltNine.Booth
             _platformRest = _scale.Joint("platform").transform.localPosition;
             _cabinet = _shelf.PutRig("rig.booth_xray_cabinet", transform, CabinetCorner);
             MakeGlass(1f);
+
+            // What a lit plate throws on the desk in front of it. It is the same for every bag.
+            _plateLight = AddLamp("Plate Light", CabinetCorner + new Vector3(0.29f, 0.3f, -0.03f), new Color(0.44f, 0.82f, 0.84f), 0f, 0.9f);
+            Narrow(_plateLight, CabinetCorner + new Vector3(0.29f, 0f, -0.34f), 110f, 20f);
             ShowPlate(null, -1);
             _leverRig = _shelf.PutRig("rig.booth_lever", transform, new Vector3(1.68f, 0f, 0f));
             _lever.JumpTo(LeverRest);
@@ -647,6 +657,9 @@ namespace HaltNine.Booth
                 AddLamp("Night Light", new Vector3(-0.6f, 1.6f, 1.9f), new Color(0.5f, 0.72f, 0.9f), mood.Night, 4.5f);
             }
 
+            // The front of the cabinet, or its dials would be lost in the dark.
+            Light cabinet = AddLamp("Cabinet Light", new Vector3(0.75f, 0.9f, -1.3f), Lamplight, mood.Cabinet, 2.6f);
+            Narrow(cabinet, new Vector3(1.24f, 0.22f, -0.02f), 34f, 10f);
             AddLamp("Left Light", new Vector3(-0.9f, 0.9f, -0.7f), Lamplight, mood.Left, 2.6f);
         }
 
