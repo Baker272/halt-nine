@@ -482,6 +482,7 @@ namespace HaltNine.Booth
             _booth.Show(person, View, atOnce);
             _booth.Board.Show(Now.Board, CellsThatScore(), atOnce);
             _booth.Outside.Show(Now, atOnce);
+            _booth.Slate.Show(Now.Desk.Tally);
             _booth.Tray.Show(Now.Flaps.Evidence, Now.Board, atOnce);
             FrameBooth(atOnce);
         }

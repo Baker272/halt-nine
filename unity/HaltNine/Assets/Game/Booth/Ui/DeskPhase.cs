@@ -41,8 +41,17 @@ namespace HaltNine.Booth
             bool canCall = left > 0 && now.Pressure >= now.Costs.Call;
             string text = now.PassengersCalled == 0 ? "platform.all"
                 : left > 0 && !canCall ? "platform.no_pressure" : left == 0 ? "platform.zero" : left == 1 ? "platform.one" : "platform.many";
-            content.Pages.Add(new Page("platform", desk.Words.Ui("page.platform"), () => Make.Box("sheet").Holding(
-                Make.Text(desk.Words.Ui("page.platform"), "sheet-title", "tab-title"), Make.Text(desk.Words.Ui(text, ("number", left)), "body"))));
+            content.Pages.Add(new Page("platform", desk.Words.Ui("page.platform"), () =>
+            {
+                VisualElement sheet = Make.Box("sheet").Holding(
+                    Make.Text(desk.Words.Ui("page.platform"), "sheet-title", "tab-title"), Make.Text(desk.Words.Ui(text, ("number", left)), "body"));
+                if (now.Tally is { } tally)
+                {
+                    sheet.Add(Make.Text(desk.Words.Game.Tally(tally).ToString(), "body"));
+                }
+
+                return sheet;
+            }));
             if (canCall)
             {
                 content.Controls.Add(Make.Button(desk.Words.Ui(now.PassengersCalled == 0 ? "call.first" : "call.next"), () => desk.Do(new CallNextPassenger()), "main"));

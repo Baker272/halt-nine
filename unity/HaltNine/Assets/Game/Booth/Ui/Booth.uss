@@ -96,6 +96,13 @@
 .steam-full { background-color: var(--fog); }
 .steam-rest { height: 100%; background-color: var(--steel); }
 
+.tally { position: absolute; right: 6px; top: 6px; flex-direction: row; padding: 3px 6px; border-radius: 6px; background-color: var(--night-soft); }
+.tally-row { flex-direction: row; align-items: center; margin: 0 4px; }
+.tally-sign { width: 20px; height: 20px; margin-right: 4px; }
+.tally-left { font-size: var(--text-value); -unity-font-style: bold; color: var(--pale); }
+.tally-done > .tally-left { color: var(--fog); -unity-font-style: normal; }
+.tally-done > .tally-sign { opacity: 0.5; }
+
 /* Tabs and pages */
 .tabs { flex-direction: row; padding: 4px 4px 0 4px; flex-shrink: 0; }
 .tabs-sliding { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }

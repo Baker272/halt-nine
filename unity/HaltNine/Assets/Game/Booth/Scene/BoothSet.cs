@@ -502,6 +502,8 @@ namespace HaltNine.Booth
             _glass.transform.localPosition = new Vector3(10f, 24f, 9.9f) * Shelf.Voxel;
         }
 
+        public TallySlate Slate { get; private set; } = null!;
+
         /// <summary>Makes the photographs, for the papers on the desk and for their pages.</summary>
         public Portrait Portraits { get; private set; } = null!;
 
@@ -557,6 +559,7 @@ namespace HaltNine.Booth
             BuildLampLight();
             Person = PersonAtWindow.Create(_shelf, transform, Places.Person);
 
+            Slate = TallySlate.Create(_shelf, transform, Places.Slate);
             Tray = EvidenceTray.Create(_shelf, Board, transform, Places.Tray + new Vector3(0f, 2f * Shelf.Voxel, 0f));
 
             var verdicts = new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };
