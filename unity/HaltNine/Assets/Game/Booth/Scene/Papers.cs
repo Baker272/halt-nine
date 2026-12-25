@@ -52,6 +52,14 @@ namespace HaltNine.Booth
         private const float HandStiffness = 26f;
         private const float FastestFlick = 1.6f;
 
+        // One paper follows the other out of the hand.
+        private const float DealEvery = 0.085f;
+        private const float LeaveEvery = 0.05f;
+
+        // A blow below this only makes them tremble where they lie.
+        private const float MovesFrom = 0.3f;
+        private const float MostTilt = 24f;
+
         // Papers stay where a finger can reach them in every shot of the desk.
         private static Rect Reach => Places.PaperReach;
 
@@ -69,6 +77,7 @@ namespace HaltNine.Booth
         /// <summary>A paper began to slide: how fast, from 0 to 1.</summary>
         public event Action<float>? Slid;
 
+        /// <summary>Every paper has found its place. It may still tremble there, which changes nothing.</summary>
         public bool IsStill => _held == null && _leaving.Count == 0 && _sheets.All(s => s.IsStill);
 
         public static Papers Create(Shelf shelf, Portrait portraits, Transform parent)
@@ -117,6 +126,8 @@ namespace HaltNine.Booth
                 sheet.Turn += sheet.Spin * Mathf.Abs(sheet.Spin) / (2f * TurnFriction);
                 sheet.Speed = Vector2.zero;
                 sheet.Spin = 0f;
+                sheet.Wait = 0f;
+                sheet.Hop.Finish();
             }
 
             Pose();
@@ -150,6 +161,7 @@ namespace HaltNine.Booth
             _sheets.Remove(sheet);
             _sheets.Add(sheet);
             _held = sheet;
+            sheet.Wait = 0f;
             _grip = Turned(_finger - sheet.Place, sheet.Turn);
             return true;
         }
@@ -167,18 +179,40 @@ namespace HaltNine.Booth
             if (_held != null)
             {
                 _held.Speed = Vector2.ClampMagnitude(_held.Speed, FastestFlick);
-                Slid?.Invoke(_held.Speed.magnitude / FastestFlick);
+                float flick = _held.Speed.magnitude / FastestFlick;
+                _held.Hop.Kick(0.4f * flick * flick);
+                Slid?.Invoke(flick);
                 _held = null;
             }
         }
 
-        /// <summary>The desk was hit: every paper jumps a little.</summary>
+        /// <summary>
+        /// The desk was hit. Every paper hops, the upper ones higher, so that none falls through another.
+        /// A hard blow also moves them. A train going by does not, or nobody could save a quiet desk.
+        /// </summary>
+        /// <param name="strength">From 0 to 1, and up to 2 when the Board overloads.</param>
         public void Nudge(float strength, System.Random random)
         {
-            foreach (Sheet sheet in _sheets)
+            float speed = 0.06f + (0.42f * strength);
+            for (int i = 0; i < _sheets.Count; i++)
             {
-                sheet.Speed += new Vector2(Between(random, -0.16f, 0.16f), Between(random, -0.16f, 0.1f)) * strength;
-                sheet.Spin += Between(random, -70f, 70f) * strength;
+                Sheet sheet = _sheets[i];
+                if (sheet == _held || sheet.Wait > 0f)
+                {
+                    continue;
+                }
+
+                if (sheet.Hop.IsStill)
+                {
+                    sheet.Flutter = Between(random, 0f, 2f * Mathf.PI);
+                }
+
+                sheet.Hop.Kick(speed * (0.75f + (0.25f * (i + 1) / _sheets.Count)));
+                if (strength > MovesFrom)
+                {
+                    sheet.Speed += new Vector2(Between(random, -0.16f, 0.16f), Between(random, -0.16f, 0.1f)) * strength;
+                    sheet.Spin += Between(random, -70f, 70f) * strength;
+                }
             }
         }
 
@@ -204,7 +238,7 @@ namespace HaltNine.Booth
 
         private void Update()
         {
-            if (IsStill)
+            if (IsStill && _sheets.All(s => s.Hop.IsStill))
             {
                 return;
             }
@@ -212,6 +246,19 @@ namespace HaltNine.Booth
             float seconds = Mathf.Min(Time.deltaTime, 0.05f);
             foreach (Sheet sheet in _sheets)
             {
+                if (sheet.Wait > 0f && sheet != _held)
+                {
+                    sheet.Wait -= seconds;
+                    if (sheet.Wait <= 0f)
+                    {
+                        // The later ones are softer, so that five papers do not sound like five passengers.
+                        Slid?.Invoke(0.4f);
+                    }
+
+                    continue;
+                }
+
+                sheet.Hop.Tick(seconds);
                 if (sheet == _held)
                 {
                     Follow(sheet, seconds);
@@ -231,6 +278,13 @@ namespace HaltNine.Booth
             for (int i = _leaving.Count - 1; i >= 0; i--)
             {
                 Sheet sheet = _leaving[i];
+                if (sheet.Wait > 0f)
+                {
+                    sheet.Wait -= seconds;
+                    continue;
+                }
+
+                sheet.Hop.Tick(seconds);
                 sheet.Speed = Vector2.MoveTowards(sheet.Speed, (WindowSill - sheet.Place).normalized * 1.5f, 9f * seconds);
                 sheet.Place += sheet.Speed * seconds;
                 if (sheet.Place.y > WindowSill.y - 0.02f)
@@ -289,6 +343,11 @@ namespace HaltNine.Booth
                 Vector2 way = target - WindowSill;
                 sheet.Speed = way.normalized * Mathf.Sqrt(2f * SlideFriction * way.magnitude);
                 sheet.Spin = Options.ReducedMotion ? 0f : Between(random, -120f, 120f);
+                sheet.Flutter = Between(random, 0f, 2f * Mathf.PI);
+                sheet.Hop.Kick(Between(random, 0.35f, 0.6f));
+
+                // The lowest one comes first, and the rest of the pile stays in the hand for a moment.
+                sheet.Wait = Options.ReducedMotion ? 0f : (_sheets.Count - 1) * DealEvery;
             }
 
             Slid?.Invoke(0.7f);
@@ -319,6 +378,14 @@ namespace HaltNine.Booth
             }
             else
             {
+                // The top one goes first.
+                for (int i = _sheets.Count - 1; i >= 0; i--)
+                {
+                    Sheet sheet = _sheets[i];
+                    sheet.Wait = Options.ReducedMotion ? 0f : (_sheets.Count - 1 - i) * LeaveEvery;
+                    sheet.Hop.Kick(0.35f);
+                }
+
                 _leaving.AddRange(_sheets);
             }
 
@@ -340,11 +407,31 @@ namespace HaltNine.Booth
 
         private static void Lay(Sheet sheet, float height)
         {
-            sheet.Prop.transform.localPosition = new Vector3(sheet.Place.x, height, sheet.Place.y);
-            sheet.Prop.transform.localRotation = Quaternion.Euler(0f, sheet.Turn, 0f);
+            sheet.Prop.transform.localPosition = new Vector3(sheet.Place.x, height + sheet.Hop.Height, sheet.Place.y);
+            sheet.Prop.transform.localRotation = Quaternion.Euler(0f, sheet.Turn, 0f) * Tilt(sheet);
 
             // A sheet is two voxels thick. Real paper is thinner.
             sheet.Prop.transform.localScale = new Vector3(1f, Thickness * 1000f / (2 * PaperMillimetres), 1f);
+        }
+
+        /// <summary>
+        /// In the air a paper sways from side to side. It never tilts further than its height allows, so no
+        /// edge dips into the desk and it always comes down flat.
+        /// </summary>
+        private static Quaternion Tilt(Sheet sheet)
+        {
+            float height = sheet.Hop.Height;
+            if (height <= 0f)
+            {
+                return Quaternion.identity;
+            }
+
+            float sway = sheet.Flutter + (height * 40f);
+            float side = Room(height * 0.6f, sheet.Size.x) * Mathf.Sin(sway);
+            float front = Room(height * 0.6f, sheet.Size.y) * Mathf.Cos(sway);
+            return Quaternion.Euler(front, 0f, side);
+
+            static float Room(float height, float size) => Mathf.Min(MostTilt, Mathf.Asin(Mathf.Clamp01(height / (size / 2f))) * Mathf.Rad2Deg);
         }
 
         private Sheet? Under(Ray ray)
@@ -424,6 +511,15 @@ namespace HaltNine.Booth
             public Vector2 Speed { get; set; }
 
             public float Spin { get; set; }
+
+            /// <summary>How long it still stays in the hand, in seconds.</summary>
+            public float Wait { get; set; }
+
+            /// <summary>How high it is over its place in the pile. The air lets paper down slowly.</summary>
+            public Jump Hop { get; } = new Jump(7f, 0.45f, 0f);
+
+            /// <summary>To which side it tilts in the air, as an angle.</summary>
+            public float Flutter { get; set; }
 
             public bool IsStill => Speed == Vector2.zero && Spin == 0f;
         }

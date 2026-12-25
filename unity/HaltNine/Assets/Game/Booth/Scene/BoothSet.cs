@@ -69,6 +69,10 @@ namespace HaltNine.Booth
         private const float MostLean = 2.5f;
         private const float PlateTop = 12 * Shelf.Voxel;
 
+        // Only a hard blow moves the bag and the loose pieces. A train makes the small things rattle.
+        private const float HardBlow = 0.3f;
+        private const float OverloadJump = 1.8f;
+
         // From the corner of the scale to the middle of its plate, and a little back so that the post is free.
         private static readonly Vector3 ScaleMiddle = new Vector3(36f, 0f, 19f) * Shelf.Voxel;
 
@@ -77,6 +81,7 @@ namespace HaltNine.Booth
         private readonly Spring _needle = new Spring(1.4f, 0.22f, 0.05f);
         private readonly Spring _lever = new Spring(4.5f, 0.35f, 0.05f);
         private readonly Dictionary<Verdict, Transform> _stamps = new Dictionary<Verdict, Transform>();
+        private readonly Dictionary<Verdict, Rattle> _rattles = new Dictionary<Verdict, Rattle>();
         private Shelf _shelf = null!;
         private RigView _scale = null!;
         private Vector3 _platformRest;
@@ -104,6 +109,7 @@ namespace HaltNine.Booth
         private bool _isLeverHeld;
         private StepLoop _steps = null!;
         private RigView _lamp = null!;
+        private LampGlow _glow = null!;
         private Transform _keyLight = null!;
         private Quaternion _keyAim;
         private BakedLight? _baked;
@@ -184,6 +190,12 @@ namespace HaltNine.Booth
             _needle.Finish();
             _lever.Finish();
             _surge.Finish();
+            _glow.Finish();
+            foreach (Rattle rattle in _rattles.Values)
+            {
+                rattle.Hop.Finish();
+            }
+
             Pose(1f);
         }
 
@@ -204,17 +216,34 @@ namespace HaltNine.Booth
             _lampX.Kick(Between(-90f, 90f) * strength);
             _lampZ.Kick((_random.Next(2) == 0 ? -1f : 1f) * Between(50f, 110f) * strength);
             _needle.Kick(160f * strength);
-            if (strength > 0.3f)
+            _glow.Stir(strength);
+            ThrowUp(strength, sideways);
+            Shaken?.Invoke(strength, sideways);
+        }
+
+        /// <summary>Everything loose on the desk hops, each thing as its weight allows.</summary>
+        /// <param name="strength">From 0 to 1, and up to 2 when the Board overloads.</param>
+        private void ThrowUp(float strength, float sideways)
+        {
+            Papers.Nudge(strength, _random);
+            Tray.Jolt(strength, _random);
+            foreach (KeyValuePair<Verdict, Rattle> stamp in _rattles)
             {
-                Papers.Nudge(strength, _random);
+                if (_strike?.Verdict != stamp.Key)
+                {
+                    stamp.Value.Hop.Kick(Between(0.3f, 0.45f) * strength);
+                }
+            }
+
+            if (strength > HardBlow)
+            {
+                Bag.Jolt(strength, sideways, _random);
                 Pieces.Wake();
                 foreach (Piece piece in Pieces.InUse)
                 {
                     piece.Body.linearVelocity += new Vector3(Between(-0.12f, 0.12f), Between(0.3f, 0.7f), Between(-0.12f, 0.12f)) * strength;
                 }
             }
-
-            Shaken?.Invoke(strength, sideways);
         }
 
         /// <summary>The stamp swings up, comes down on the papers and goes back. The rules have long decided.</summary>
@@ -222,6 +251,8 @@ namespace HaltNine.Booth
         {
             EndStrike();
             Transform stamp = _stamps[verdict];
+            _rattles[verdict].Hop.Finish();
+            _rattles[verdict].Shown = 0f;
             _strike = new Strike(verdict, stamp.localPosition, Papers.StampPlace());
         }
 
@@ -269,6 +300,15 @@ namespace HaltNine.Booth
         public void Overload()
         {
             Shake(1f);
+            if (!Options.ReducedMotion)
+            {
+                ThrowUp(OverloadJump, 0f);
+            }
+
+            VoxelVolume frame = _shelf.Model("booth_board_frame").Volume;
+            float right = (frame.SizeX * Shelf.Voxel) - 0.04f;
+            float top = (frame.SizeY * Shelf.Voxel) - 0.03f;
+            _glow.Overload(Places.Board + new Vector3(0.04f, top, -0.02f), Places.Board + new Vector3(right, top, -0.02f));
             if (!Options.NoFlash)
             {
                 _surge.JumpTo(1f);
@@ -345,6 +385,11 @@ namespace HaltNine.Booth
             _lever.StopAt(LeverDown, isUpper: false, bounce: 0.1f);
             _lever.StopAt(25f, isUpper: true, bounce: 0.2f);
             _surge.Tick(seconds);
+            foreach (Rattle rattle in _rattles.Values)
+            {
+                rattle.Hop.Tick(seconds);
+            }
+
             _boardLight.intensity = BoothMood.Now.Board * (1f + (_surge.Value * 1.6f));
             Pose(1f - Mathf.Exp(-14f * Time.deltaTime));
         }
@@ -374,7 +419,10 @@ namespace HaltNine.Booth
 
                 Vector3 place = stamp.Value.localPosition;
                 float height = PadTop + (_raised == stamp.Key ? 0.05f : 0f);
-                stamp.Value.localPosition = new Vector3(place.x, Mathf.Lerp(place.y, height, follow), place.z);
+                Rattle rattle = _rattles[stamp.Key];
+                float stands = Mathf.Lerp(place.y - rattle.Shown, height, follow);
+                rattle.Shown = rattle.Hop.Height;
+                stamp.Value.localPosition = new Vector3(place.x, stands + rattle.Shown, place.z);
             }
         }
 
@@ -566,6 +614,7 @@ namespace HaltNine.Booth
                 var place = Places.FirstStamp + new Vector3(i * Places.StampStep, 0f, 0f);
                 _shelf.Stand("booth_pad_" + name, transform, place);
                 _stamps.Add(verdicts[i], _shelf.Stand("booth_stamp_" + name, transform, place + new Vector3(0f, PadTop, 0f)).transform);
+                _rattles.Add(verdicts[i], new Rattle());
                 if (!_shelf.Content.Rules.Desk.IsInUse(verdicts[i]))
                 {
                     Cover(_stamps[verdicts[i]]);
@@ -777,7 +826,8 @@ namespace HaltNine.Booth
             // The metal is thinner than the bake can tell, so the light from below would shine through it.
             BakedLight.SkipLamp(_lamp.Joint("shade").GetComponent<Renderer>());
             Transform shade = _lamp.Joint("shade").transform;
-            LampGlow.Create(shade, new Vector3(0f, -0.07f, 0f), 0.055f, 0.17f, 0.2f, new Color(1f, 0.72f, 0.36f) * BoothMood.Now.Glow);
+            _glow = LampGlow.Create(
+                shade, new Vector3(0f, -0.07f, 0f), 0.055f, 0.17f, 0.2f, new Color(1f, 0.72f, 0.36f) * BoothMood.Now.Glow, transform, _keyLight.GetComponent<Light>(), bulb);
         }
 
         private void MoveStrike(float seconds)
@@ -853,6 +903,14 @@ namespace HaltNine.Booth
             lamp.range = range;
             lamp.shadows = LightShadows.None;
             return lamp;
+        }
+
+        /// <summary>A stamp that hops on its pad, and how much of that its place shows right now.</summary>
+        private sealed class Rattle
+        {
+            public Jump Hop { get; } = new Jump(9.8f, 5f, 0.32f);
+
+            public float Shown { get; set; }
         }
 
         /// <summary>One blow: up and back, down hard, a moment of rest, and home again.</summary>

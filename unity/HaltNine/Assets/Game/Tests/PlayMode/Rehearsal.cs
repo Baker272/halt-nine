@@ -97,11 +97,13 @@ internal sealed class Rehearsal
     private int _filmed;
 
     /// <summary>From now on the scene draws for a closed phone at a third of its size, 15 pictures a second.</summary>
-    public void StartFilm(string name)
+    /// <param name="scale">1 for the usual size. A film for people to look at can be larger.</param>
+    /// <param name="isSmooth">Twice as many pictures a second.</param>
+    public void StartFilm(string name, float scale = 1f, bool isSmooth = false)
     {
         _filmName = name;
         _filmed = 0;
-        ScreenShape shape = Shape(432, 1008, 1.052f, ScreenLayout.Cover);
+        ScreenShape shape = Shape(Mathf.RoundToInt(432 * scale), Mathf.RoundToInt(1008 * scale), 1.052f * scale, ScreenLayout.Cover);
         _filmFlat = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         _filmRoom = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         PanelSettings panel = Day.GetComponent<UIDocument>().panelSettings;
@@ -110,7 +112,7 @@ internal sealed class Rehearsal
         panel.colorClearValue = Color.clear;
         Day.Camera.targetTexture = _filmRoom;
         Day.Pretend(shape);
-        Time.captureDeltaTime = 1f / 60f;
+        Time.captureDeltaTime = isSmooth ? 1f / 120f : 1f / 60f;
     }
 
     public IEnumerator Film(int pictures)
