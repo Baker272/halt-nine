@@ -25,6 +25,8 @@ namespace Halt.Cli
             "halt variety-report [<runs>]    print how often each tell appears and how many cases look alike\n" +
             "halt case-report [<cases>]      let the solver judge passengers and list every case that is not fair\n" +
             "halt first-days [<days>]        let the solver judge the first days of first runs in the same way\n" +
+            "halt tally-report [<runs>]      show what the conductor's tally and the pay for a stamp do to different players\n" +
+            "halt duty-report [<runs>]       show how often the first Duties are met with the Evidence of real days at the desk\n" +
             "halt check-content              load all content and list every mistake\n" +
             "halt pack-content <file>        write all content into one file for the Unity build\n";
 
@@ -32,6 +34,9 @@ namespace Halt.Cli
         private const int DefaultReportRuns = 200;
         private const int DefaultReportCases = 10_000;
         private const int DefaultFirstDays = 1_000;
+        private const int DefaultTallyRuns = 100;
+        private const int DefaultDutyRuns = 400;
+        private const int FirstDaysPerRun = 10;
 
         private static int Main(string[] args)
         {
@@ -63,6 +68,14 @@ namespace Halt.Cli
                         return CaseReport.PrintFirstDays(LoadContent().Rules, DefaultFirstDays) ? 0 : 1;
                     case "first-days" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int firstDays) && firstDays > 0:
                         return CaseReport.PrintFirstDays(LoadContent().Rules, firstDays) ? 0 : 1;
+                    case "tally-report" when args.Length == 1:
+                        return PrintTally(DefaultTallyRuns);
+                    case "tally-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int tallyRuns) && tallyRuns > 0:
+                        return PrintTally(tallyRuns);
+                    case "duty-report" when args.Length == 1:
+                        return PrintDuties(DefaultDutyRuns);
+                    case "duty-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int dutyRuns) && dutyRuns > 0:
+                        return PrintDuties(dutyRuns);
                     case "check-content":
                         return CheckContent();
                     case "pack-content" when args.Length == 2:
@@ -78,6 +91,29 @@ namespace Halt.Cli
                 Console.Error.WriteLine(e.Problems.Count + " mistakes in content.");
                 return 1;
             }
+        }
+
+        /// <summary>Whole runs first, and then as many first days of first runs times <see cref="FirstDaysPerRun"/>.</summary>
+        private static int PrintTally(int runs)
+        {
+            GameRules rules = LoadContent().Rules;
+            Console.WriteLine("## Whole runs\n");
+            TallyReport.Print(rules, runs, isFirstDay: false);
+            Console.WriteLine("## The first day of first runs\n");
+            TallyReport.Print(rules, runs * FirstDaysPerRun, isFirstDay: true);
+            return 0;
+        }
+
+        private static int PrintDuties(int runs)
+        {
+            GameRules rules = LoadContent().Rules;
+            foreach (bool isFirstRun in new[] { false, true })
+            {
+                Console.WriteLine(isFirstRun ? "## A player's very first run\n" : "## Any other run\n");
+                TallyReport.PrintDuties(rules, runs, isFirstRun);
+            }
+
+            return 0;
         }
 
         private static int Play(string[] args)
@@ -154,6 +190,11 @@ namespace Halt.Cli
             Console.WriteLine();
             Console.WriteLine("Day " + now.Day + ", " + text.NameOf(now.Phase) + ". " + now.Desk.PassengersCalled + " of " +
                 now.Desk.PassengersOnTrain + " passengers called, " + now.Desk.Pressure + " Pressure.");
+            if (now.Phase == Phase.Train)
+            {
+                Console.WriteLine(text.Tally(now.Desk.Tally!));
+            }
+
             desk.Show(now);
             if (now.Phase == Phase.Dawn)
             {

@@ -67,17 +67,27 @@ namespace Halt.Bots.Solver
             }).ToList();
         }
 
-        /// <summary>True when the game accepts these facts as proof of that tell.</summary>
-        public static bool Proves(Finding finding, Tell tell)
-        {
-            if (finding.Against == null)
+        /// <summary>Lets one player work the first days of many runs, one per seed from 0, and gives back its cases run by run.</summary>
+        public static IReadOnlyList<IReadOnlyList<SolvedCase>> PlayRuns(GameRules rules, int runs, int days, RunOptions options, IDeskPlayer player) =>
+            Enumerable.Range(0, runs).AsParallel().AsOrdered().Select(seed =>
             {
-                return tell.EnoughAlone && finding.Wrong.Equals(tell.Fact.Ref);
+                var solved = new List<SolvedCase>();
+                PlayDays(Simulation.StartRun((ulong)seed, rules, options), days, run => solved.AddRange(player.PlayTrain(run)));
+                return (IReadOnlyList<SolvedCase>)solved;
+            }).ToList();
+
+        /// <summary>True when the game accepts these facts as proof of that tell.</summary>
+        public static bool Proves(Finding finding, Tell tell) => Proves(finding.Wrong, finding.Against, tell);
+
+        internal static bool Proves(FactRef wrong, FactRef? against, Tell tell)
+        {
+            if (against == null)
+            {
+                return tell.EnoughAlone && wrong.Equals(tell.Fact.Ref);
             }
 
-            FactRef against = finding.Against.Value;
-            return (finding.Wrong.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(against))) ||
-                (against.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(finding.Wrong)));
+            return (wrong.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(against.Value))) ||
+                (against.Value.Equals(tell.Fact.Ref) && tell.Against.Any(f => f.Ref.Equals(wrong)));
         }
 
         private static FairnessAudit Joined(IEnumerable<FairnessAudit> runs)
@@ -97,6 +107,8 @@ namespace Halt.Bots.Solver
             PlayDays(start, days, run =>
             {
                 Simulation copy = Simulation.FromSnapshot(run.TakeSnapshot(), rules);
+                TallyView tally = run.Observe().Desk.Tally!;
+                int first = thorough.Count;
                 IReadOnlyList<SolvedCase> train = new CaseSolver(catalogue, Care.Sensible).PlayTrain(run);
                 foreach (SolvedCase solved in train)
                 {
@@ -110,8 +122,23 @@ namespace Halt.Bots.Solver
                         CheckStamp(whole, Report(whole));
                     }
                 }
+
+                CheckTally(run.Observe().Day, tally, thorough.Skip(first).ToList());
             });
             return new FairnessAudit(sensible, thorough, disagreements);
+
+            // The rulebook says that the tally is always right, so the solver counts for itself.
+            void CheckTally(int day, TallyView tally, List<SolvedCase> train)
+            {
+                foreach (TallyRow row in tally.Rows)
+                {
+                    int counted = train.Count(c => c.Findings.Any(f => f.Suit == row.Suit));
+                    if (row.Count != counted || row.Left != counted)
+                    {
+                        disagreements.Add(new Disagreement(seed, day, 0, 5, "The tally says " + row.Count + " for " + row.Suit + " and the solver counted " + counted + "."));
+                    }
+                }
+            }
 
             Action<int, string> Report(SolvedCase solved) => (point, what) =>
                 disagreements.Add(new Disagreement(seed, solved.Day, solved.Result.PersonId, point, what));
@@ -124,7 +151,7 @@ namespace Halt.Bots.Solver
         }
 
         /// <summary>Plays that many days of a new run and hands it over each morning when the train stands at the platform.</summary>
-        private static void PlayDays(Simulation run, int days, Action<Simulation> playTrain)
+        internal static void PlayDays(Simulation run, int days, Action<Simulation> playTrain)
         {
             for (int day = 1; day <= days; day++)
             {
