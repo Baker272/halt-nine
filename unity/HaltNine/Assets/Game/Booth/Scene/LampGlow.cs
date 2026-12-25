@@ -31,6 +31,7 @@ namespace HaltNine.Booth
         private float _keyStrength;
         private Light _bulb = null!;
         private float _bulbStrength;
+        private float _dimmed = 1f;
         private float _radius;
         private Flecks _dust = null!;
         private Flecks _sparks = null!;
@@ -55,6 +56,16 @@ namespace HaltNine.Booth
             glow._dust = Flecks.Create("Dust", room, isSmall ? 12 : 40, Dust, weight: 0.5f, drag: 2.6f, streak: 0f);
             glow._sparks = Flecks.Create("Sparks", room, isSmall ? 24 : 96, Spark, weight: 7f, drag: 0.7f, streak: 0.014f);
             return glow;
+        }
+
+        /// <summary>How bright the lamp burns at this time of day, where 1 is the working day.</summary>
+        public float Dimmed
+        {
+            set
+            {
+                _dimmed = value;
+                Shine();
+            }
         }
 
         /// <summary>The booth was hit. From 0 to 1.</summary>
@@ -149,7 +160,7 @@ namespace HaltNine.Booth
         /// <summary>The lamp, the air under it and the light that comes back from the walls all follow one number.</summary>
         private void Shine()
         {
-            float strength = Mathf.Max(Darkest, 1f + (_flare.Value * FlareStrength));
+            float strength = _dimmed * Mathf.Max(Darkest, 1f + (_flare.Value * FlareStrength));
             _key.intensity = _keyStrength * strength;
             _bulb.intensity = _bulbStrength * strength;
             _air.color = _airColour * strength;

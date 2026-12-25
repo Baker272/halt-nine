@@ -18,6 +18,8 @@ namespace HaltNine.Voxel.Baked
         private static readonly int OnId = Shader.PropertyToID("_HaltLightOn");
         private static readonly int LampId = Shader.PropertyToID("_HaltLightLamp");
         private static readonly int StillId = Shader.PropertyToID("_HaltLightStill");
+        private static readonly int NextStillId = Shader.PropertyToID("_HaltLightNextStill");
+        private static readonly int NextPartId = Shader.PropertyToID("_HaltLightNextPart");
         private static readonly int ToBoothId = Shader.PropertyToID("_HaltLightToBooth");
         private static readonly int LowId = Shader.PropertyToID("_HaltLightLow");
         private static readonly int HighId = Shader.PropertyToID("_HaltLightHigh");
@@ -30,7 +32,9 @@ namespace HaltNine.Voxel.Baked
         private static BakedLight? _shown;
 
         private readonly uint[][] _numbers;
-        private readonly Texture3D[] _textures;
+
+        // Made when they are first shown. Three times of day share one lamp layer, so two of those are never needed.
+        private readonly Texture3D?[] _textures;
 
         private BakedLight(Header header, uint[][] numbers)
         {
@@ -39,7 +43,7 @@ namespace HaltNine.Voxel.Baked
             Counts = new Vector3Int(header.counts[0], header.counts[1], header.counts[2]);
             Lift = header.lift;
             _numbers = numbers;
-            _textures = Array.ConvertAll(numbers, MakeTexture);
+            _textures = new Texture3D?[numbers.Length];
         }
 
         public enum Layer
@@ -136,13 +140,36 @@ namespace HaltNine.Voxel.Baked
         public void Show(Transform booth)
         {
             _shown = this;
-            Shader.SetGlobalTexture(LampId, _textures[(int)Layer.Lamp]);
-            Shader.SetGlobalTexture(StillId, _textures[(int)Layer.Still]);
+            Shader.SetGlobalTexture(LampId, TextureOf(Layer.Lamp));
+            ShowStill(this, this, 0f);
             Shader.SetGlobalMatrix(ToBoothId, booth.worldToLocalMatrix);
             Shader.SetGlobalVector(LowId, new Vector4(Low.x, Low.y, Low.z, Lift));
             Shader.SetGlobalVector(HighId, High);
             Shader.SetGlobalVector(CountsId, (Vector3)Counts);
             Shader.SetGlobalFloat(OnId, 1f);
+        }
+
+        /// <summary>
+        /// Takes the cold light from other bakes of the same booth, such as another time of day, or from a
+        /// mix of two. The lamp's layer stays the one of this bake, which has to be the light that is shown.
+        /// </summary>
+        /// <param name="part">0 is only the first, 1 only the second. A mix costs the shader one more look.</param>
+        public void ShowStill(BakedLight first, BakedLight second, float part)
+        {
+            if (_shown != this)
+            {
+                throw new InvalidOperationException("Show this light before it takes the cold light of others.");
+            }
+
+            if (!FitsWith(first) || !FitsWith(second))
+            {
+                throw new ArgumentException("These lights were baked for another box, so their points do not lie in the same places.");
+            }
+
+            bool isMix = part > 0f && part < 1f;
+            Shader.SetGlobalTexture(StillId, (part >= 1f ? second : first).TextureOf(Layer.Still));
+            Shader.SetGlobalTexture(NextStillId, (isMix ? second : first).TextureOf(Layer.Still));
+            Shader.SetGlobalFloat(NextPartId, isMix ? part : 0f);
         }
 
         /// <summary>Back to the flat room light. Every start of the game begins with it.</summary>
@@ -151,6 +178,7 @@ namespace HaltNine.Voxel.Baked
         {
             _shown = null;
             Shader.SetGlobalFloat(OnId, 0f);
+            Shader.SetGlobalFloat(NextPartId, 0f);
         }
 
         /// <summary>
@@ -220,8 +248,13 @@ namespace HaltNine.Voxel.Baked
                 Hide();
             }
 
-            foreach (Texture3D texture in _textures)
+            foreach (Texture3D? texture in _textures)
             {
+                if (texture == null)
+                {
+                    continue;
+                }
+
                 if (Application.isPlaying)
                 {
                     UnityEngine.Object.Destroy(texture);
@@ -231,6 +264,21 @@ namespace HaltNine.Voxel.Baked
                     UnityEngine.Object.DestroyImmediate(texture);
                 }
             }
+        }
+
+        private bool FitsWith(BakedLight other) =>
+            other.Low == Low && other.High == High && other.Counts == Counts && Mathf.Approximately(other.Lift, Lift);
+
+        private Texture3D TextureOf(Layer layer)
+        {
+            Texture3D? made = _textures[(int)layer];
+            if (made == null)
+            {
+                made = MakeTexture(_numbers[(int)layer]);
+                _textures[(int)layer] = made;
+            }
+
+            return made;
         }
 
         private Texture3D MakeTexture(uint[] numbers)

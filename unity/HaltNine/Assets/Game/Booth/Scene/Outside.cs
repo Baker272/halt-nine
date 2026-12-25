@@ -70,6 +70,8 @@ namespace HaltNine.Booth
         /// <summary>The ground shakes a little. From 0 to 1.</summary>
         public event Action<float>? Rumbled;
 
+        public Haze Haze { get; private set; } = null!;
+
         public static Outside Create(Shelf shelf, Transform parent)
         {
             var holder = new GameObject("Outside");
@@ -198,7 +200,7 @@ namespace HaltNine.Booth
             }
 
             BuildHouse(shelf);
-            Haze.Create(transform);
+            Haze = Haze.Create(transform);
             _steam = Steam.Create(transform);
             shelf.Stand("booth_platform_lamp", transform, new Vector3(0.05f, Ground - 0.45f, 3.7f));
             var lamp = new GameObject("Platform Light").AddComponent<Light>();

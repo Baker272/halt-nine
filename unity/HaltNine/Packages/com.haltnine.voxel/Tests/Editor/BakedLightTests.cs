@@ -90,6 +90,46 @@ namespace HaltNine.Voxel.Tests
         }
 
         [Test]
+        public void TheColdLightPassesFromOneBakeToAnother()
+        {
+            // The same file with its layers called the other way round, so that its cold light is another one.
+            string header = File.ReadAllText(Path.GetFullPath(Example + ".json"));
+            byte[] data = File.ReadAllBytes(Path.GetFullPath(Example + ".bytes"));
+            using BakedLight other = BakedLight.Read(header.Replace("[\"lamp\", \"still\"]", "[\"still\", \"lamp\"]"), data);
+            _light.Show(_booth.transform);
+            foreach (float part in new[] { 0f, 0.25f, 1f })
+            {
+                _light.ShowStill(_light, other, part);
+                foreach (Answer answer in _answers)
+                {
+                    Vector3 expected = Vector3.Lerp(ToVector(answer.still), ToVector(answer.lamp), part);
+                    AssertSame(Ask(1, ToVector(answer.spot), ToVector(answer.normal)), expected, answer.where + " at " + part);
+                    AssertNear(Ask(0, ToVector(answer.spot), ToVector(answer.normal)), answer.lamp, "the lamp stays");
+                }
+            }
+
+            using BakedLight? booth = BakedLight.Load("HaltLight/booth");
+            Assert.Throws<ArgumentException>(() => _light.ShowStill(_light, booth!, 0.5f), "another box");
+            Assert.Throws<InvalidOperationException>(() => other.ShowStill(other, _light, 0.5f), "not the light that is shown");
+        }
+
+        [Test]
+        public void AllTimesOfDayShareOneBoxAndOneLamp()
+        {
+            using BakedLight? day = BakedLight.Load("HaltLight/booth");
+            day!.Show(_booth.transform);
+            foreach (string time in new[] { "HaltLight/dawn", "HaltLight/evening" })
+            {
+                using BakedLight? other = BakedLight.Load(time);
+                Assert.That(other, Is.Not.Null, time);
+                Assert.DoesNotThrow(() => day.ShowStill(day, other!, 0.5f), time);
+                var desk = new Vector3(0.3f, 0f, -0.1f);
+                Assert.That(other!.Sample(BakedLight.Layer.Lamp, desk, Vector3.up), Is.EqualTo(day.Sample(BakedLight.Layer.Lamp, desk, Vector3.up)), time);
+                Assert.That(other.Sample(BakedLight.Layer.Still, desk, Vector3.up), Is.Not.EqualTo(day.Sample(BakedLight.Layer.Still, desk, Vector3.up)), time);
+            }
+        }
+
+        [Test]
         public void TheBoothsOwnLightLoads()
         {
             using BakedLight? booth = BakedLight.Load("HaltLight/booth");

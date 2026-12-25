@@ -112,7 +112,8 @@ namespace HaltNine.Booth
         private LampGlow _glow = null!;
         private Transform _keyLight = null!;
         private Quaternion _keyAim;
-        private BakedLight? _baked;
+        private Light _windowLight = null!;
+        private Light? _nightLight;
         private System.Random _random = new System.Random(9);
         private Strike? _strike;
 
@@ -126,6 +127,9 @@ namespace HaltNine.Booth
         public event Action<Verdict>? Struck;
 
         public Outside Outside { get; private set; } = null!;
+
+        /// <summary>The light of the time of day. Null when the booth has no baked light.</summary>
+        public Daylight? Daylight { get; private set; }
 
         public EvidenceTray Tray { get; private set; } = null!;
 
@@ -191,6 +195,7 @@ namespace HaltNine.Booth
             _lever.Finish();
             _surge.Finish();
             _glow.Finish();
+            Daylight?.Finish();
             foreach (Rattle rattle in _rattles.Values)
             {
                 rattle.Hop.Finish();
@@ -624,7 +629,6 @@ namespace HaltNine.Booth
 
         private void OnDestroy()
         {
-            _baked?.Dispose();
             Portraits.Dispose();
         }
 
@@ -766,20 +770,13 @@ namespace HaltNine.Booth
             RenderSettings.ambientEquatorColor *= mood.RoomColour * mood.Room;
             RenderSettings.ambientGroundColor *= mood.RoomColour * mood.Room;
             RenderSettings.reflectionIntensity = mood.Shine;
-            look.Find("Window").GetComponent<Light>().intensity *= mood.Window;
+            _windowLight = look.Find("Window").GetComponent<Light>();
+            _windowLight.intensity *= mood.Window;
             var key = _keyLight.GetComponent<Light>();
             key.intensity *= mood.Key;
             key.color *= mood.KeyColour;
             key.spotAngle = mood.KeyAngle;
             key.innerSpotAngle = mood.KeyCore;
-            _baked = mood.IsBaked ? BakedLight.Load("HaltLight/booth") : null;
-            if (_baked != null)
-            {
-                // The dusk is in there already.
-                look.Find("Window").GetComponent<Light>().enabled = false;
-                _baked.Show(transform);
-                BakedLight.SetStrength(key, mood.ColdColour, mood.Cold);
-            }
 
             _boardLight = AddLamp("Board Light", mood.BoardFrom, Lamplight, mood.Board, 6f);
             if (mood.BoardCone > 0f)
@@ -792,7 +789,7 @@ namespace HaltNine.Booth
             Narrow(face, new Vector3(-0.27f, 0.48f, 0.4f), 44f, 12f);
             if (mood.Night > 0f)
             {
-                AddLamp("Night Light", new Vector3(-0.6f, 1.6f, 1.9f), new Color(0.5f, 0.72f, 0.9f), mood.Night, 4.5f);
+                _nightLight = AddLamp("Night Light", new Vector3(-0.6f, 1.6f, 1.9f), new Color(0.5f, 0.72f, 0.9f), mood.Night, 4.5f);
             }
 
             // The front of the cabinet, or its dials would be lost in the dark.
@@ -828,6 +825,13 @@ namespace HaltNine.Booth
             Transform shade = _lamp.Joint("shade").transform;
             _glow = LampGlow.Create(
                 shade, new Vector3(0f, -0.07f, 0f), 0.055f, 0.17f, 0.2f, new Color(1f, 0.72f, 0.36f) * BoothMood.Now.Glow, transform, _keyLight.GetComponent<Light>(), bulb);
+            if (BoothMood.Now.IsBaked)
+            {
+                Daylight = Daylight.Create(transform, _glow, Outside.Haze, _nightLight);
+
+                // What comes through the window is in there already.
+                _windowLight.enabled = Daylight == null;
+            }
         }
 
         private void MoveStrike(float seconds)
