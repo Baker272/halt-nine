@@ -72,6 +72,19 @@ namespace HaltNine.Voxel.Tests
             AssertSame(surface.Mesh, volume, Vector3.zero, "filled again");
         }
 
+        [TestCase("wood", SurfaceKind.Wood)]
+        [TestCase("wool_rose", SurfaceKind.Cloth)]
+        [TestCase("brass", SurfaceKind.Metal)]
+        [TestCase("skin_umber", SurfaceKind.Plain)]
+        [TestCase("skin_sand", SurfaceKind.Plain)]
+        [TestCase("skin_deep", SurfaceKind.Plain)]
+        [TestCase("scar_tissue", SurfaceKind.Plain)]
+        [TestCase("painted_pine", SurfaceKind.Plain)]
+        [TestCase("enamel_signal_red", SurfaceKind.Plain)]
+        [TestCase("straw", SurfaceKind.Rough)]
+        public void MaterialsHaveTheRightPattern(string key, object kind) =>
+            Assert.That(VoxelPalette.KindOf(_content.Rules.Materials.ByKey(key)), Is.EqualTo(kind));
+
         [Test]
         public void ReportsHowLongALargeBagTakes()
         {

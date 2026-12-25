@@ -1,7 +1,9 @@
 #nullable enable
 using System.Collections;
+using System.IO;
 using System.Linq;
 using Halt.Core.Voxels;
+using HaltNine.Voxel.Baked;
 using HaltNine.Voxel.Look;
 using NUnit.Framework;
 using UnityEngine;
@@ -158,6 +160,51 @@ namespace HaltNine.Voxel.Tests
             SurfaceDetail.Strength = 1f;
             desk.Save("surface-2-detail", 1600, 1200);
             Object.Destroy(plain);
+        }
+
+        [UnityTest]
+        public IEnumerator BakedLightReachesTheDeskAndGoesAgain()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac);
+            desk.Stand("suitcase_oxblood", new Vector3(-0.12f, 0f, 0.02f), 18f);
+            desk.LookFrom(new Vector3(0.12f, 0.55f, -1.3f), new Vector3(0.06f, 0.1f, 0f));
+            yield return null;
+            Texture2D flat = desk.Photograph(800, 600);
+
+            // The example is loud on purpose: every point has another colour. Only that it arrives counts here.
+            const string Example = "Packages/com.haltnine.film/Tests/Light/example";
+            using BakedLight light = BakedLight.Read(File.ReadAllText(Path.GetFullPath(Example + ".json")), File.ReadAllBytes(Path.GetFullPath(Example + ".bytes")));
+            Light lamp = desk.Root.GetComponentsInChildren<Light>().First(l => l.type == LightType.Spot);
+            light.Show(desk.Root);
+            BakedLight.SetStrength(lamp, Color.white, 0.2f);
+            Texture2D baked = desk.Photograph(800, 600);
+            desk.Save("baked-example", 1600, 1200);
+            BakedLight.Hide();
+            Texture2D again = desk.Photograph(800, 600);
+
+            float changed = Difference(flat, baked);
+            float left = Difference(flat, again);
+            foreach (Texture2D image in new[] { flat, baked, again })
+            {
+                Object.Destroy(image);
+            }
+
+            Debug.Log($"MEASURED baked light moves a pixel by {changed * 255f:0.0} of 255 steps on average, {left * 255f:0.0} after it is hidden");
+            Assert.That(changed, Is.GreaterThan(3f / 255f));
+            Assert.That(left, Is.LessThan(0.5f / 255f));
+        }
+
+        private static float Difference(Texture2D one, Texture2D other)
+        {
+            Color32[] a = one.GetPixels32();
+            Color32[] b = other.GetPixels32();
+            long sum = 0;
+            for (int i = 0; i < a.Length; i++)
+            {
+                sum += Mathf.Abs(a[i].r - b[i].r) + Mathf.Abs(a[i].g - b[i].g) + Mathf.Abs(a[i].b - b[i].b);
+            }
+
+            return sum / (a.Length * 3f * 255f);
         }
 
         private static float Brightness(Texture2D image, Vector3 at) =>
