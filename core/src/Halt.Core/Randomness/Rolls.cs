@@ -29,6 +29,12 @@ namespace Halt.Core.Randomness
         /// <summary>The order of the cast on the first day of a first run. The index is 0.</summary>
         FirstDayCast = 207,
 
+        /// <summary>The order of the day themes. The day is 0, and the index counts how often all of them were used up.</summary>
+        DayThemes = 208,
+
+        /// <summary>Which passengers talk about the theme of the day. The index is 0.</summary>
+        ThemeTalkers = 209,
+
         /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
         BoardLever = 301,
 

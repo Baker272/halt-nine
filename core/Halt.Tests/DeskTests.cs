@@ -473,7 +473,7 @@ namespace Halt.Tests
             GameRules rules = TestRules.Default();
             byte[] snapshot = TestRules.AtTheDesk(4).TakeSnapshot();
             WorldDefinition world = rules.World;
-            var poorer = new WorldDefinition(world.Regions, world.Places, world.Purposes, world.People, Array.Empty<GoodsDefinition>());
+            var poorer = new WorldDefinition(world.Regions, world.Places, world.Purposes, world.People, Array.Empty<GoodsDefinition>(), world.Themes);
             var changed = new GameRules(rules.Desk, poorer, rules.Board, rules.Materials, rules.Models, rules.Seals, 2);
             Assert.Throws<DataFormatException>(() => Simulation.FromSnapshot(snapshot, changed));
         }

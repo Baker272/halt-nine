@@ -30,10 +30,16 @@ namespace Halt.Content
             return new CaseSummary(Headline(result), result.Flaps.Select(flap => Earned(flap, result)).ToArray(), exhibit, findings);
         }
 
-        /// <summary>What hangs on the wall at Dawn.</summary>
+        /// <summary>What hangs on the wall at Dawn. The first line says what today's train is like, if there is something to say.</summary>
         public IReadOnlyList<TextLine> Bulletin(Observation now)
         {
-            var lines = new List<TextLine> { _table.Line("bulletin.opening." + (((now.Day - 1) % Openings) + 1)) };
+            var lines = new List<TextLine>();
+            if (now.Theme is { } theme)
+            {
+                lines.Add(_table.Line(theme.Id + ".today"));
+            }
+
+            lines.Add(_table.Line("bulletin.opening." + (((now.Day - 1) % Openings) + 1)));
             foreach (Fact line in now.Desk.Rulebook)
             {
                 if (line.Ref.Field == FactField.Today)
@@ -66,6 +72,10 @@ namespace Halt.Content
             {
                 lines.Add(_table.Line("bulletin.offer"));
             }
+            else if (now.Board.Rack.Count >= _rules.Board.RackSlots)
+            {
+                lines.Add(_table.Line("bulletin.full_rack", new Slot("number", _rules.Board.RackSlots)));
+            }
 
             return lines;
         }
@@ -94,6 +104,12 @@ namespace Halt.Content
             }
 
             lines.Add(_table.Line("day_end.closing." + (right == results.Count ? "all" : right > 0 ? "some" : "none")));
+            if (now.NextTheme is { } next)
+            {
+                // Last, because it is the reason to go on.
+                lines.Add(_table.Line(next.Id + ".tomorrow"));
+            }
+
             return lines;
         }
 
