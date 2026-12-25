@@ -459,17 +459,42 @@ namespace HaltNine.Booth
             }
             else
             {
-                // An empty frame would look like a photograph that is missing. The back of the sheet is plain.
-                for (int x = field.xMin - 1; x <= field.xMax; x++)
+                Clear(field);
+            }
+
+            // The marks at the corners of the seal are for an empty form.
+            RectInt seal = SealOn(document.Kind);
+            Clear(seal);
+            if (document.Facts.FirstOrDefault(fact => fact.Ref.Field == FactField.SealShape) is { } shape)
+            {
+                // A sign keeps the outermost of its 16 dots free.
+                Texture2D sign = Signs.OfSeal(shape.Value.Text);
+                byte ink = shelf.Material("leather_oxblood");
+                for (int x = 0; x < seal.width; x++)
                 {
-                    for (int y = field.yMin - 1; y <= field.yMax; y++)
+                    for (int y = 0; y < seal.height; y++)
                     {
-                        lying[x, standing.SizeZ - 1, y] = standing[x, y, standing.SizeZ - 1];
+                        if (Signs.HasDot(sign, x + 1, y + 1))
+                        {
+                            lying[seal.x + x, standing.SizeZ - 1, seal.y + y] = ink;
+                        }
                     }
                 }
             }
 
             return lying;
+
+            // An empty frame would look like something that is missing. The back of the sheet is plain.
+            void Clear(RectInt part)
+            {
+                for (int x = part.xMin - 1; x <= part.xMax; x++)
+                {
+                    for (int y = part.yMin - 1; y <= part.yMax; y++)
+                    {
+                        lying[x, standing.SizeZ - 1, y] = standing[x, y, standing.SizeZ - 1];
+                    }
+                }
+            }
         }
 
         /// <summary>The field each model leaves for a photograph. The numbers are those of assets-src/haltvox/papers.py.</summary>
@@ -481,6 +506,17 @@ namespace HaltNine.Booth
             DocumentKind.InvitationLetter => new RectInt(6, 36, 13, 17),
             DocumentKind.FreightWaybill => new RectInt(58, 22, 11, 14),
             _ => new RectInt(4, 30, 13, 17),
+        };
+
+        /// <summary>The same for the seal.</summary>
+        private static RectInt SealOn(DocumentKind kind) => kind switch
+        {
+            DocumentKind.Passport => new RectInt(48, 6, 14, 14),
+            DocumentKind.TransitCard => new RectInt(40, 5, 13, 13),
+            DocumentKind.WorkOrder => new RectInt(28, 6, 14, 14),
+            DocumentKind.InvitationLetter => new RectInt(29, 7, 14, 14),
+            DocumentKind.FreightWaybill => new RectInt(56, 4, 14, 14),
+            _ => new RectInt(23, 5, 14, 14),
         };
 
         private static string ModelOf(DocumentKind kind) => kind switch

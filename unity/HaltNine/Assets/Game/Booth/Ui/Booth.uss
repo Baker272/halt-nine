@@ -153,6 +153,9 @@
 .field-label { font-size: var(--text-small); color: var(--ink-soft); }
 .field-value { font-size: var(--text-value); color: var(--ink); }
 .typed { -unity-font-definition: url("ShareTechMono-Regular.ttf"); }
+.seal-line { flex-direction: row; align-items: center; flex-shrink: 1; }
+.sign.seal-picture { width: 32px; height: 32px; margin-right: 6px; -unity-background-image-tint-color: var(--ink-red); }
+.seal-line > Label { flex-shrink: 1; }
 .photo-row { flex-direction: row; margin-bottom: 4px; }
 .photo { width: 112px; height: 104px; flex-shrink: 0; margin-right: 8px; border-width: 2px; border-color: var(--ink-soft); background-size: cover; background-position: center; }
 .photo-words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; justify-content: center; }

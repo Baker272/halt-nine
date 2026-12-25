@@ -19,7 +19,7 @@ namespace HaltNine.Booth
                 label = desk.Words.Digits(label, fact);
             }
 
-            return Tappable(desk, fact, "field").Holding(Make.Text(label, "field-label"), Make.Text(desk.Words.Value(fact), "field-value").When(IsTyped(fact.Ref.Field), "typed"));
+            return Tappable(desk, fact, "field").Holding(Make.Text(label, "field-label"), WithSeal(fact, Make.Text(desk.Words.Value(fact), "field-value").When(IsTyped(fact.Ref.Field), "typed")));
         }
 
         /// <summary>A sentence. With one fact in it the whole line can be tapped, with more each has its own place.</summary>
@@ -34,7 +34,7 @@ namespace HaltNine.Booth
             // A plate line names its place and its shadow, and both are the same fact.
             if (facts.All(part => part.Fact!.Ref.Equals(facts[0].Fact!.Ref)))
             {
-                return Tappable(desk, facts[0].Fact!, look).Holding(Make.Text(line.ToString(), "sentence-text"));
+                return Tappable(desk, facts[0].Fact!, look).Holding(WithSeal(facts[0].Fact!, Make.Text(line.ToString(), "sentence-text")));
             }
 
             VisualElement row = Make.Box("mixed");
@@ -77,6 +77,11 @@ namespace HaltNine.Booth
             sheet.Add(grid);
             return sheet;
         }
+
+        /// <summary>A seal shows its picture beside the word, on a paper and in the rulebook alike.</summary>
+        private static VisualElement WithSeal(Fact fact, Label text) => fact.Value.Kind != FactKind.SealShape
+            ? text
+            : Make.Box("seal-line").Holding(Make.Sign(Signs.OfSeal(fact.Value.Text), "seal-picture"), text);
 
         private static bool IsInPicture(Fact fact) => fact.Ref.Field == FactField.Hat || fact.Ref.Field == FactField.Scar;
 

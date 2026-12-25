@@ -702,6 +702,37 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator EverySealHasAPictureOfItsOwn()
+    {
+        yield return AtTheDesk();
+        var known = new HashSet<string>();
+        foreach (var region in Day.Rules.World.Regions)
+        {
+            Texture2D sign = Signs.OfSeal(region.SealShape.Id);
+            string dots = "";
+            for (int i = 0; i < 256; i++)
+            {
+                bool isInk = Signs.HasDot(sign, i % 16, i / 16);
+                dots += isInk ? "#" : ".";
+                Assert.That(isInk && (i % 16 is 0 or 15 || i / 16 is 0 or 15), Is.False, region.SealShape.Id + " needs its rim free, or a paper cuts it off");
+            }
+
+            Assert.That(dots, Does.Contain("#"));
+            Assert.That(known.Add(dots), region.SealShape.Id + " looks like another one");
+        }
+
+        // The chapters of the rulebook that name the seals, for a look with one's own eyes.
+        for (int region = 0; region < Day.Rules.World.Regions.Count; region++)
+        {
+            const int BeforeRegions = 2;
+            Day.View.Chapters.Clear();
+            Day.View.Chapters.Add(BeforeRegions + region);
+            Day.Change(view => view.Page = Pages.Rules);
+            yield return _rehearsal.Frames("32-seal" + region, ScreenLayout.Cover);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator TheThreadIsPulledOnlyOnce()
     {
         yield return AtTheDesk();
