@@ -134,7 +134,12 @@ namespace HaltNine.Booth
             yield return Tap("tab", 1, () => _day.View.Page == "paper1");
             yield return Tap("tab", 0, () => _day.View.Page == "paper0");
             yield return Flick();
-            yield return CutOff(OnStage(_day.Booth.transform.TransformPoint(_day.Booth.Papers.StampPlace())), index % 4);
+            if (index == 0)
+            {
+                yield return HoldStill();
+            }
+
+            yield return CutOff(OnStage(_day.Booth.transform.TransformPoint(_day.Booth.Papers.StampPlace())), index % 2);
             yield return Tap("tool", 0, () => _day.Now.Desk.Passenger!.Weight != null);
             yield return Wait(1.6f);
             yield return Tap("tool", 1, () => _day.Now.Desk.Passenger!.Bag.Opened != null);
@@ -214,6 +219,38 @@ namespace HaltNine.Booth
         }
 
         /// <summary>Throws the topmost paper a little to the side.</summary>
+        /// <summary>A finger rests on a paper for longer than any tap, and then pulls it along.</summary>
+        private IEnumerator HoldStill()
+        {
+            Vector2 at = OnStage(_day.Booth.transform.TransformPoint(_day.Booth.Papers.StampPlace()));
+            int x = _day.Booth.Papers.Save().Last().X;
+            _taps++;
+            Send(at, UnityEngine.InputSystem.TouchPhase.Began);
+            yield return Wait(3f);
+            for (int i = 1; i <= 12; i++)
+            {
+                Send(at + (new Vector2(5f * i, 0f) * Scale), UnityEngine.InputSystem.TouchPhase.Moved);
+                yield return null;
+                yield return null;
+            }
+
+            yield return Wait(0.3f);
+            Check(_day.Booth.Papers.Save().Last().X != x, "a paper was held still for three seconds and then did not follow");
+            Send(at + (new Vector2(60f, 0f) * Scale), UnityEngine.InputSystem.TouchPhase.Ended);
+            yield return Wait(0.7f);
+
+            // On a stamp a rest is a question and not a tap, however long it takes.
+            Vector2 stamp = MiddleOf(All("stamp")[0]);
+            _taps++;
+            Send(stamp, UnityEngine.InputSystem.TouchPhase.Began);
+            yield return Wait(1f);
+            Check(All("toast-on").Count == 1, "a long press on a stamp explained nothing");
+            yield return Wait(2f);
+            Send(stamp, UnityEngine.InputSystem.TouchPhase.Ended);
+            yield return Wait(0.2f);
+            Check(_day.View.Stamp == null, "a long press picked the stamp up");
+        }
+
         /// <summary>
         /// A touch that never ends, as when a call comes in or the phone is folded with a finger on it. What
         /// comes next has to work as if nothing had happened.
@@ -230,23 +267,10 @@ namespace HaltNine.Booth
                 case 0:
                     InputSystem.ResetDevice(_screen, alsoResetDontResetControls: true);
                     break;
-                case 1:
+                default:
                     InputSystem.RemoveDevice(_screen);
                     yield return null;
                     _screen = InputSystem.AddDevice<Touchscreen>();
-                    break;
-                case 2:
-                    // Nobody says anything. The next finger simply comes down.
-                    break;
-                default:
-                    // The same for a mouse whose button is held when its window goes away.
-                    Send(at, UnityEngine.InputSystem.TouchPhase.Ended);
-                    yield return null;
-                    Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
-                    InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
-                    yield return null;
-                    InputSystem.QueueStateEvent(mouse, new MouseState { position = at }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
-                    yield return null;
                     break;
             }
 

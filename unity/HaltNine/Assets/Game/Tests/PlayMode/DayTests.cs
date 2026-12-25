@@ -420,6 +420,36 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator AFingerMayHoldStill()
+    {
+        yield return AtTheDesk();
+        yield return new WaitForSeconds(2f);
+        LyingPaper Top() => Day.Booth.Papers.Save()[^1];
+        Vector2 at = OnPanel(Day.Booth.transform.TransformPoint(Day.Booth.Papers.StampPlace()));
+        LyingPaper before = Top();
+        Day.Touch.Down(1, at);
+        Day.Touch.Move(1, at);
+        yield return new WaitForSecondsRealtime(3f);
+
+        // A palm comes down beside it while the finger is still there.
+        Day.Touch.FingersDown = () => 2;
+        Day.Touch.Down(2, at + new Vector2(60f, 0f));
+        Day.Touch.Up(2, at + new Vector2(60f, 0f));
+        for (int i = 1; i <= 10; i++)
+        {
+            Day.Touch.Move(1, at + new Vector2(-4f * i, 0f));
+            yield return null;
+        }
+
+        yield return new WaitForSecondsRealtime(3f);
+        Day.Touch.Move(1, at + new Vector2(-60f, 0f));
+        yield return new WaitForSecondsRealtime(0.4f);
+        Assert.That(Top().Document, Is.EqualTo(before.Document));
+        Assert.That(Top().X, Is.LessThan(before.X - 10), "the paper still follows");
+        Day.Touch.Up(1, at + new Vector2(-60f, 0f));
+    }
+
+    [UnityTest]
     public IEnumerator OnlyACleanTapCuts()
     {
         yield return AtTheDesk();

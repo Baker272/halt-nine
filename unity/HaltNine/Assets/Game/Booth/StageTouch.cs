@@ -1,6 +1,8 @@
 #nullable enable
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UIElements;
 
 namespace HaltNine.Booth
@@ -12,8 +14,14 @@ namespace HaltNine.Booth
         private const float LongestTap = 0.6f;
         private const float FullPull = 130f;
 
-        /// <summary>A finger that has done nothing for this long does not keep the next one from working.</summary>
+        /// <summary>
+        /// A finger that was silent for this long, and that no screen feels any more, does not keep the next
+        /// one from working. A finger that only holds still is silent too, so time alone proves nothing.
+        /// </summary>
         private const float Forgotten = 1.5f;
+
+        /// <summary>After this long even a finger that the screen still reports is given up for the next one.</summary>
+        private const float LongestRest = 6f;
 
         private readonly VisualElement _stage;
         private readonly BoothSet _booth;
@@ -40,6 +48,9 @@ namespace HaltNine.Booth
         /// <summary>Something flat covers the booth, or it is moving, so that a tap could not mean what is under it.</summary>
         public Func<bool> IsBlocked { get; set; } = () => false;
 
+        /// <summary>How many fingers and mouse buttons are down right now, the one that just came down with them.</summary>
+        public Func<int> FingersDown { get; set; } = CountFingers;
+
         public Func<bool> CanGrabPapers { get; set; } = () => false;
 
         public Func<bool> CanPullLever { get; set; } = () => false;
@@ -65,7 +76,8 @@ namespace HaltNine.Booth
 
         internal void Down(int pointer, Vector2 at)
         {
-            if (pointer == _pointer || Time.unscaledTime - _lastHeard > Forgotten)
+            float silent = Time.unscaledTime - _lastHeard;
+            if (pointer == _pointer || silent > LongestRest || (silent > Forgotten && FingersDown() < 2))
             {
                 Forget();
             }
@@ -134,6 +146,23 @@ namespace HaltNine.Booth
                 // What the finger went down on counts, not what is there now.
                 Tapped?.Invoke(_ray);
             }
+        }
+
+        private static int CountFingers()
+        {
+            int fingers = Mouse.current != null && Mouse.current.leftButton.isPressed ? 1 : 0;
+            foreach (InputDevice device in InputSystem.devices)
+            {
+                if (device is Touchscreen screen)
+                {
+                    foreach (TouchControl touch in screen.touches)
+                    {
+                        fingers += touch.isInProgress ? 1 : 0;
+                    }
+                }
+            }
+
+            return fingers;
         }
 
         private void LetGo(int pointer)
