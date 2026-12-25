@@ -35,5 +35,22 @@ namespace Halt.Core.Board
 
         /// <summary>True when its numbers were part of a balance simulation.</summary>
         public bool Tested { get; }
+
+        /// <summary>True when both ask for the same suit, row or pattern.</summary>
+        internal bool Overlaps(SealDefinition other)
+        {
+            foreach (SealEffect mine in Effects)
+            {
+                foreach (SealEffect theirs in other.Effects)
+                {
+                    if (mine.Ask.Overlaps(theirs.Ask))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
     }
 }
