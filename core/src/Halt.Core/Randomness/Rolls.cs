@@ -35,6 +35,9 @@ namespace Halt.Core.Randomness
         /// <summary>Which passengers talk about the theme of the day. The index is 0.</summary>
         ThemeTalkers = 209,
 
+        /// <summary>Who becomes a smuggler on a train where nobody was one. The index is 0.</summary>
+        SmugglerSeat = 210,
+
         /// <summary>The flaps that fall when the lever is pulled. The index is the pull, from 1.</summary>
         BoardLever = 301,
 

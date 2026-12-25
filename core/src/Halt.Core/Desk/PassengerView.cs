@@ -13,11 +13,12 @@ namespace Halt.Core.Desk
     /// <summary>The passenger at the desk, as far as the player knows them.</summary>
     public sealed class PassengerView
     {
-        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag, bool mentionsTheme)
+        internal PassengerView(PersonRecord person, Knowledge knowledge, int number, BagOnDesk bag, bool mentionsTheme, bool wasCounted)
         {
             PersonId = person.Id;
             Number = number;
             MentionsTheme = mentionsTheme;
+            WasCounted = wasCounted;
             BodyId = person.BodyId;
             HatId = person.FaceValue(FactField.Hat);
             ScarId = person.FaceValue(FactField.Scar);
@@ -53,6 +54,9 @@ namespace Halt.Core.Desk
         /// seats, whoever sits there. So it means nothing.
         /// </summary>
         public bool MentionsTheme { get; }
+
+        /// <summary>False for the one who got on after the conductor's count. The tally says nothing about them.</summary>
+        public bool WasCounted { get; }
 
         /// <summary>The rig of their body, such as rig.porter.</summary>
         public string BodyId { get; }

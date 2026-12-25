@@ -3,7 +3,7 @@ namespace Halt.Bots.Solver
 {
     /// <summary>
     /// How a player decides whether a bag is worth the Pressure. The numbers are shares of the
-    /// passengers that are left, in the row for bags of the conductor's tally: 0.5 means "every second
+    /// counted passengers that are left, in the row for bags of the conductor's tally: 0.5 means "every second
     /// one still has something". Above 1 is never, and 0 takes any chance there is.
     /// </summary>
     public sealed class BagPlan

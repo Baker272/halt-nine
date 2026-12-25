@@ -97,17 +97,24 @@ namespace Halt.Core.Desk
         }
 
         /// <summary>The conductor's tally of today's train. Null while no train stands at the platform.</summary>
-        public TallyView? Tally(GameRules rules)
+        /// <param name="missesTheLast">See <see cref="ConductorsCount.MissesTheLast"/>.</param>
+        public TallyView? Tally(GameRules rules, bool missesTheLast)
         {
             if (Train.Count == 0)
             {
                 return null;
             }
 
+            PersonRecord? uncounted = missesTheLast ? Train[Train.Count - 1] : null;
             var closed = new List<IReadOnlyList<Tell>>();
             var open = new List<IReadOnlyList<Tell>>();
             foreach (PersonRecord person in Train)
             {
+                if (person == uncounted)
+                {
+                    continue;
+                }
+
                 CaseResult? result = Results.Find(r => r.PersonId == person.Id);
                 if (result != null)
                 {
@@ -119,7 +126,7 @@ namespace Halt.Core.Desk
                 }
             }
 
-            return new TallyView(closed, open, Context.Tools);
+            return new TallyView(closed, open, Context.Tools, uncounted != null, uncounted != null && !Results.Exists(r => r.PersonId == uncounted.Id));
         }
 
         /// <summary>Keeps what the fairness check already found out.</summary>

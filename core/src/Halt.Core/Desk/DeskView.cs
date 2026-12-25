@@ -21,8 +21,9 @@ namespace Halt.Core.Desk
             Rulebook = desk.Context.Rulebook;
             Passenger = desk.Knowledge == null
                 ? null
-                : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules), MentionsTheme(state, rules));
-            Tally = desk.Tally(rules);
+                : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules), MentionsTheme(state, rules), DeskArea.WasCounted(state));
+            MissesTheLast = ConductorsCount.MissesTheLast(state);
+            Tally = desk.Tally(rules, MissesTheLast);
             Stamps = Array.ConvertAll(DeskArea.Verdicts, verdict => new StampView(verdict, rules.Desk.IsInUse(verdict)));
             Results = desk.Results.ToArray();
             ClosedCases = desk.ClosedCases(rules);
@@ -52,6 +53,9 @@ namespace Halt.Core.Desk
 
         /// <summary>All five, always in the same order. Not every one of them is in use.</summary>
         public IReadOnlyList<StampView> Stamps { get; }
+
+        /// <summary>True when today's last passenger gets on after the conductor's count. Known from Dawn on.</summary>
+        public bool MissesTheLast { get; }
 
         /// <summary>How many passengers have something wrong, by kind. Null from Dawn until the train arrives.</summary>
         public TallyView? Tally { get; }

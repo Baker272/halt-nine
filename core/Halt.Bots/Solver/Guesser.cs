@@ -141,7 +141,7 @@ namespace Halt.Bots.Solver
             CaseSolver.Do(run, new CallNextPassenger());
             DeskView now = run.Observe().Desk;
             findings = _hints.HasFlag(Hints.Papers) ? CaseReader.Read(now, _catalogue) : Array.Empty<Finding>();
-            string tally = _hints.HasFlag(Hints.Tally) ? string.Join("/", desk.Tally!.Rows.Select(r => r.Left)) : "";
+            string tally = _hints.HasFlag(Hints.Tally) && now.Passenger!.WasCounted ? string.Join("/", desk.Tally!.Rows.Select(r => r.Left)) : "";
             return new Situation(desk.PassengersOnTrain - desk.PassengersCalled, tally, CaseSolver.StampFor(findings, CaseReader.StampsInOrder(now)));
         }
 
@@ -163,7 +163,8 @@ namespace Halt.Bots.Solver
 
             return chosen;
 
-            int LeftWith(Suit suit) => desk.Tally!.Rows.Single(r => r.Suit == suit).Left;
+            // Whoever got on after the count can have any kind of trouble.
+            int LeftWith(Suit suit) => !desk.Passenger!.WasCounted ? 1 : desk.Tally!.Rows.Single(r => r.Suit == suit).Left;
         }
 
         /// <summary>All that a guesser knows when it stamps.</summary>

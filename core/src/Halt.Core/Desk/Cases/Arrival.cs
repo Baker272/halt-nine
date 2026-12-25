@@ -27,22 +27,32 @@ namespace Halt.Core.Desk.Cases
             DayTheme theme = ThemeOfDay.Of(day, state.Rolls, rules.World.Themes) ?? DayTheme.Ordinary;
             int seats = rules.Desk.PassengersOnDay(day);
             IReadOnlyList<Lesson>? cast = FirstDay.IsToday(state) ? FirstDay.Cast(state.Rolls, seats) : null;
+            PassengerType[] types = RollTypes(state, rules, cast, seats);
             for (int seat = 0; seat < seats; seat++)
             {
-                Lesson lesson = cast == null ? Lesson.None : cast[seat];
-                PassengerType type = rules.Desk.Shares.Roll(state.Rolls.For(RollPurpose.PassengerTypes, day, seat));
-                if (cast != null)
-                {
-                    type = FirstDay.TypeFor(lesson, type);
-                }
-                else if (desk.Expected.Count > 0)
-                {
-                    type = desk.Expected[0];
-                    desk.Expected.RemoveAt(0);
-                }
-
-                desk.Train.Add(BuildFairly(desk.NextPersonId++, type, lesson, theme, names, state, rules, costs));
+                desk.Train.Add(BuildFairly(desk.NextPersonId++, types[seat], cast == null ? Lesson.None : cast[seat], theme, names, state, rules, costs));
             }
+        }
+
+        private static PassengerType[] RollTypes(RunState state, GameRules rules, IReadOnlyList<Lesson>? cast, int seats)
+        {
+            List<PassengerType> expected = state.Desk.Expected;
+            int day = state.Flow.Day;
+            int booked = cast == null ? Math.Min(expected.Count, seats) : 0;
+            var types = new PassengerType[seats];
+            for (int seat = 0; seat < seats; seat++)
+            {
+                PassengerType usual = rules.Desk.Shares.Roll(state.Rolls.For(RollPurpose.PassengerTypes, day, seat));
+                types[seat] = cast != null ? FirstDay.TypeFor(cast[seat], usual) : seat < booked ? expected[seat] : usual;
+            }
+
+            expected.RemoveRange(0, booked);
+            if (ConductorsCount.MissesTheLast(state) && rules.Desk.Shares.HasSmugglers)
+            {
+                ConductorsCount.EnsureWrongBag(types, booked, day, state.Rolls);
+            }
+
+            return types;
         }
 
         /// <summary>Builds the case again with the next stream when the check finds it unfair.</summary>

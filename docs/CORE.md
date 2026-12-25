@@ -32,7 +32,7 @@ Each area is one folder with an `Area` class, its state, its commands, its event
 
 - A **fact** is one detail with a `FactRef` that says where it is: a paper, the rulebook, the scale, the bag, the plate, an answer or the face. Its value is typed. Names of ids come from `WorldDefinition.NameOf`.
 - Papers, face and first words are free. Tools and questions add facts to `Knowledge`. `PassengerView` shows exactly these.
-- `DeskView.Tally` counts the passengers with something wrong in their papers, their bag and their story (decision 103). It is worked out from `DeskState.TellsOf` and never saved.
+- `DeskView.Tally` counts the passengers with something wrong in their papers, their bag and their story (decision 103). It is worked out from `DeskState.TellsOf` and never saved. The last passenger got on after the count and is in no row (decision 121): `TallyView.HasUncounted`, `IsUncountedLeft` and `PassengerView.WasCounted` say so. `ConductorsCount` also makes one of the counted a smuggler when nobody is (decision 120). Neither touches the first day of a first run.
 - `stamps_in_use` in `content/rules/desk.json` says which stamps can be used. The others stand in `DeskView.Stamps` with `IsInUse` false, and `Stamp` refuses them.
 - A claim is judged by the fault it names. `ClaimReader` says which one that is, only from where its facts stand. `Tell.IsProvenBy` then wants the fact that is wrong in it. Any line about that kind of fault will do beside it. A wrong weight always needs the scale: the waybill alone proves nothing.
 - A claim that proves nothing cancels a right one in the same case (`Judge`), so guessing doesn't pay. `CaseResult.WasProofCancelled` says when that left nothing to pay for.

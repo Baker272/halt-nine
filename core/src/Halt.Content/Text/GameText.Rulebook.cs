@@ -16,7 +16,7 @@ namespace Halt.Content
         {
             var sections = new List<RulebookSection>();
             TextLine[] today = LinesOf(FactField.Today, FactField.RequiredDocument);
-            IEnumerable<TextLine> always = new[] { "tally.rule.counts", "tally.rule.right", "claims.rule.wrong" }.Select(key => _table.Line(key));
+            IEnumerable<TextLine> always = new[] { "tally.rule.counts", "tally.rule.right", "tally.rule.late", "claims.rule.wrong" }.Select(key => _table.Line(key));
             sections.Add(Section("today", today.Concat(always).ToArray()));
             Add("dates", FactField.DaysPerMonth, FactField.MonthsPerYear);
             foreach (IGrouping<string, Fact> region in lines.Where(IsAboutRegion).GroupBy(line => line.Subject))
