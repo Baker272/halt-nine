@@ -49,7 +49,7 @@ namespace Halt.Tests
                     var bag = new BagContents(person.Bag, Rules);
                     IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, rulebook, Rules));
                     Assert.Equal(draft.Planted, new SortedSet<TellKind>(tells.Select(t => t.Kind)));
-                    Assert.True(Fairness.IsFair(type, tells, bag, DeskTools.All, Rules.Desk.Costs));
+                    Assert.True(Fairness.IsFair(type, tells, DeskTools.All, Rules.Desk.Costs));
                     foreach (TellKind kind in draft.Planted)
                     {
                         seen[kind] = true;
