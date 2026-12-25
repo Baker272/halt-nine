@@ -1,0 +1,13 @@
+{
+  "id": "rig.knitter_b",
+  "parts": [
+    {"name": "hips", "model": "model.person_knitter_b_hips"},
+    {"name": "torso", "model": "model.person_knitter_b_torso", "parent": "hips", "joint": [10, 8, 6], "pivot": [12, 0, 7], "turns": {"x": [-15, 10], "z": [-8, 8]}},
+    {"name": "head", "model": "model.person_knitter_b_head", "parent": "torso", "joint": [12, 23, 7], "pivot": [7, 0, 7], "turns": {"x": [-25, 20], "y": [-45, 45], "z": [-12, 12]}},
+    {"name": "arm_left", "model": "model.person_knitter_b_arm_left", "parent": "torso", "joint": [0, 20, 7], "pivot": [7, 24, 4], "turns": {"x": [-45, 75], "z": [-25, 5]}},
+    {"name": "arm_right", "model": "model.person_knitter_b_arm_right", "parent": "torso", "joint": [24, 20, 7], "pivot": [0, 24, 4], "turns": {"x": [-45, 75], "z": [-5, 25]}},
+    {"name": "leg_left", "model": "model.person_knitter_b_leg_left", "parent": "hips", "joint": [5, 1, 6], "pivot": [4, 26, 7], "turns": {"x": [-35, 35]}},
+    {"name": "leg_right", "model": "model.person_knitter_b_leg_right", "parent": "hips", "joint": [15, 1, 6], "pivot": [4, 26, 7], "turns": {"x": [-35, 35]}},
+    {"name": "luggage", "model": "model.person_knitter_b_luggage", "parent": "arm_right", "joint": [3, 5, 4], "pivot": [2, 5, 2], "turns": {"x": [-30, 30], "z": [-12, 12]}}
+  ]
+}

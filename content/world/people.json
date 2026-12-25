@@ -67,5 +67,5 @@
     {"id": "scar.cheek", "name": "a scar on the right cheek"}
   ],
   "height_cm": [150, 198],
-  "bodies": ["rig.bundler", "rig.cloaked", "rig.joiner", "rig.knitter", "rig.porter", "rig.stilts"]
+  "bodies": ["rig.bundler", "rig.bundler_b", "rig.cloaked", "rig.cloaked_b", "rig.joiner", "rig.joiner_b", "rig.knitter", "rig.knitter_b", "rig.porter", "rig.porter_b", "rig.stilts", "rig.stilts_b"]
 }

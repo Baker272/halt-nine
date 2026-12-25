@@ -6,5 +6,5 @@
   "lift": 0.02,
   "layers": ["lamp", "still"],
   "lamp": {"place": [0.0, 0.95, -0.42], "aim": [0.2, 0.08, 0.0], "cone": 58.0, "core": 8.0, "bulb": [0.61, 0.2, 0.125], "bulb_share": 0.11},
-  "inputs": "c058a0b77e86eb7a"
+  "inputs": "f38ece6e27b251a1"
 }

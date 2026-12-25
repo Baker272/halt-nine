@@ -19,6 +19,5 @@
   "hint.reflip.keep": "What you keep can pay for a re-flip in a later pull today.",
   "hint.score": "Score to end this pull. All pulls of a day count together, and they stop when the Duty is met.",
 
-  "hint.missed_duty": "A missed Duty costs you nothing yet. The run goes on, and tomorrow has a Duty of its own.",
-  "hint.missed_duty.tools": "Every tool at the desk leaves less Pressure for re-flips. The tally shows what is worth looking for."
+  "hint.missed_duty": "Every tool at the desk leaves less Pressure for re-flips. The tally shows what is worth looking for."
 }
