@@ -17,11 +17,14 @@ namespace Halt.Cli
 {
     /// <summary>
     /// Shows and plays the desk in a terminal. Facts about the passenger are numbered f0, f1 and so
-    /// on, and lines of the rulebook r0, r1 and so on.
+    /// on. Lines of the rulebook have the names in <see cref="LineNames"/>.
     /// </summary>
     internal sealed class DeskConsole
     {
         private const int LabelWidth = 5;
+        private const string CutHelp = "cut <side> <across> <up>";
+        private const string AskHelp = "ask <fact> <fact>";
+        private const string ClaimHelp = "claim <fact> [fact]";
 
         private readonly GameText _text;
         private int _shownPerson;
@@ -40,9 +43,9 @@ namespace Halt.Cli
             Weigh _ => "weigh",
             OpenBag _ => "open",
             TakeXRay _ => "xray",
-            Cut _ => "cut <side> <u> <v>",
-            Ask _ => "ask <fact> <fact>",
-            Cite _ => "claim <fact> [fact]",
+            Cut _ => CutHelp,
+            Ask _ => AskHelp,
+            Cite _ => ClaimHelp,
             Withdraw _ => "withdraw <number>",
             Stamp stamp => "stamp " + stamp.Verdict.ToString().ToLowerInvariant(),
             _ => null,
@@ -75,9 +78,42 @@ namespace Halt.Cli
                     return new Cite(first.Ref, second.Ref);
                 case 3 when name == "ask" && FactAt(words[1], now) is { } first && FactAt(words[2], now) is { } second:
                     return new Ask(first.Ref, second.Ref);
-                case 4 when name == "cut" && Enum.TryParse(words[1], ignoreCase: true, out FaceDirection face) &&
+                case 4 when name == "cut" && TryFace(words[1], out FaceDirection face) &&
                     TryNumber(words[2], out int u) && TryNumber(words[3], out int v):
                     return new Cut(face, u, v);
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>What is wrong with a line that <see cref="Parse"/> could not read. Null when it is no desk command.</summary>
+        public static string? WhyNot(string line, Observation now)
+        {
+            string[] words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            switch (words.Length > 0 ? words[0] : "")
+            {
+                case "cut":
+                    PassengerView? person = now.Desk.Passenger;
+                    string sizes = "";
+                    if (person != null && words.Length > 1 && TryFace(words[1], out FaceDirection face))
+                    {
+                        var side = new FaceFrame(person.Bag.Closed, face);
+                        sizes = " On that side <across> goes from 0 to " + (side.SizeU - 1) + " and <up> from 0 to " + (side.SizeV - 1) + ".";
+                    }
+
+                    return "Type it like this: " + CutHelp + ". The sides are " + string.Join(", ", Enum.GetNames<FaceDirection>()).ToLowerInvariant() +
+                        ", and toward is the front." + sizes;
+                case "stamp":
+                    return "Type it like this: stamp <" + string.Join("|", now.Desk.Stamps.Where(s => s.IsInUse).Select(s => s.Verdict)).ToLowerInvariant() + ">.";
+                case "withdraw":
+                    return "Type it like this: withdraw <number>. The number stands in front of the claim.";
+                case "ask":
+                case "claim":
+                case "cite":
+                    string? unknown = words.Skip(1).FirstOrDefault(word => FactAt(word, now) == null);
+                    return unknown != null
+                        ? "There is no fact or rule called " + unknown + ". Facts are called f0, f1 and so on. \"rules\" shows the names of the rules in brackets."
+                        : "Type it like this: " + (words[0] == "ask" ? AskHelp : ClaimHelp) + ".";
                 default:
                     return null;
             }
@@ -96,8 +132,8 @@ namespace Halt.Cli
 
                 foreach (TextLine line in section.Lines)
                 {
-                    string labels = string.Join(" ", line.Parts.Where(p => p.Fact != null).Select(p => "r" + p.Fact!.Ref.Index));
-                    Console.WriteLine("    " + labels.PadRight(LabelWidth + 3) + line);
+                    string labels = string.Join(", ", line.Parts.Where(p => p.Fact != null).Select(p => LineNames.NameOf(p.Fact!)).Distinct());
+                    Console.WriteLine("    " + line + (labels.Length == 0 ? "" : "  [" + labels + "]"));
                 }
             }
         }
@@ -167,13 +203,17 @@ namespace Halt.Cli
 
         private static string Paid(DeskActionEvent action) => "(-" + action.PressureSpent + ", " + action.PressureLeft + " Pressure left)";
 
+        private static bool TryFace(string text, out FaceDirection face) => Enum.TryParse(text, ignoreCase: true, out face) && Enum.IsDefined(face);
+
         private static bool TryNumber(string text, out int number) =>
             int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number);
 
         private static Fact? FactAt(string label, Observation now)
         {
-            IReadOnlyList<Fact> facts = label.StartsWith('r') ? now.Desk.Rulebook : now.Desk.Passenger?.Facts ?? Array.Empty<Fact>();
-            return label.Length > 1 && "rf".Contains(label[0]) && TryNumber(label.Substring(1), out int index) && index < facts.Count ? facts[index] : null;
+            IReadOnlyList<Fact> facts = now.Desk.Passenger?.Facts ?? Array.Empty<Fact>();
+            return label.StartsWith('f') && TryNumber(label.Substring(1), out int index)
+                ? index < facts.Count ? facts[index] : null
+                : LineNames.Find(label, now.Desk.Rulebook);
         }
 
         private void ShowPassenger(Observation now, PassengerView person)

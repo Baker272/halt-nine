@@ -163,7 +163,7 @@ namespace Halt.Cli
                 Command? command = desk.Parse(line, session.Observe()) ?? BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => string.Equals(NameOf(c), line, StringComparison.OrdinalIgnoreCase));
                 if (command == null)
                 {
-                    Console.WriteLine("That is not possible now.");
+                    Console.WriteLine(DeskConsole.WhyNot(line, session.Observe()) ?? BoardConsole.WhyNot(line) ?? "There is no command \"" + line + "\". The list below has all that are possible now.");
                     continue;
                 }
 
