@@ -16,13 +16,13 @@ namespace Halt.Tests
         private static readonly GameRules Real = ContentLoader.Load(ContentTests.RealFiles()).Rules;
 
         [Fact]
-        public void Both_bots_play_every_board_to_its_end()
+        public void Every_bot_plays_every_board_to_its_end()
         {
             for (ulong seed = 0; seed < 12; seed++)
             {
                 List<Flap> evidence = EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 1));
                 string[] rack = { Real.Seals[(int)seed].Id };
-                foreach (BoardBot bot in new BoardBot[] { new CasualBot(seed), new CarefulBot(seed, Real) })
+                foreach (BoardBot bot in new BoardBot[] { new CasualBot(seed), new CarefulBot(seed, Real), new OneLineBot(seed, Real, Suit.Paper) })
                 {
                     Simulation run = BoardPractice.Start(seed, 1 + ((int)seed % 3), rack, evidence, Real);
                     bot.Play(run);
@@ -44,6 +44,25 @@ namespace Halt.Tests
                 return run.StateHash();
             }).ToArray();
             Assert.Equal(hashes[0], hashes[1]);
+        }
+
+        /// <summary>The second new player won three days in a row with this line. It has to stay luck.</summary>
+        [Theory]
+        [InlineData(Suit.Paper)]
+        [InlineData(Suit.Coin)]
+        public void Everything_as_one_suit_in_the_top_row_is_no_way_to_win(Suit suit)
+        {
+            const int Days = 600;
+            Assert.True(DaysMet(seed => new OneLineBot(seed, Real, suit)) + (Days / 5) < DaysMet(seed => new CasualBot(seed)));
+
+            static int DaysMet(System.Func<ulong, BoardBot> bot) => Enumerable.Range(0, Days).AsParallel().Count(i =>
+            {
+                ulong seed = (ulong)i;
+                Simulation run = BoardPractice.Start(
+                    seed, 3, new[] { "seal.evidence_locker", "seal.night_clerk" }, EvidenceDraw.FlawlessTrain(4, RandomStream.Create(seed, 1)), Real);
+                bot(seed).Play(run);
+                return run.Observe().Board.DutyMet;
+            });
         }
 
         [Fact]
