@@ -30,7 +30,11 @@ namespace Halt.Cli
             "halt duty-report [<runs>]       show how often the first Duties are met with the Evidence of real days at the desk\n" +
             "halt line-report [<runs>]       show how far one simple line gets at the Board, beside bots that think\n" +
             "halt check-content              load all content and list every mistake\n" +
-            "halt pack-content <file>        write all content into one file for the Unity build\n";
+            "halt pack-content <file>        write all content into one file for the Unity build\n"
+#if HALT_DEBUG
+            + "halt debug [<line>...]          run lines of the debug console, or type them when there are none\n"
+#endif
+            ;
 
         private const int DefaultReportDays = 400;
         private const int DefaultReportRuns = 200;
@@ -89,6 +93,10 @@ namespace Halt.Cli
                         return CheckContent();
                     case "pack-content" when args.Length == 2:
                         return PackContent(args[1]);
+#if HALT_DEBUG
+                    case "debug":
+                        return DebugTerminal.Run(LoadContent(), args.Skip(1).ToArray());
+#endif
                     default:
                         Console.Error.Write(Usage);
                         return 2;

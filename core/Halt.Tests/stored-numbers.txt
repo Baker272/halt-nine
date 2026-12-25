@@ -5,11 +5,13 @@ AreaId.Economy 4
 AreaId.Town 5
 AreaId.Night 6
 AreaId.Meta 7
+AreaId.Debug 90
 StatePart.Flow 101
 StatePart.Options 102
 StatePart.Desk 201
 StatePart.Flaps 301
 StatePart.Board 302
+StatePart.Debug 9001
 Phase.Dawn 1
 Phase.Train 2
 Phase.Board 3
@@ -33,6 +35,7 @@ RollPurpose.FirstDayCast 207
 RollPurpose.BoardLever 301
 RollPurpose.BoardReflip 302
 RollPurpose.SealOffer 303
+RollPurpose.DebugCase 9001
 BoardStage.Idle 0
 BoardStage.Pinning 1
 BoardStage.Flipping 2
@@ -183,3 +186,14 @@ ScoreBoard 306
 FileIntoPool 307
 LeaveBoard 308
 TakeSeal 309
+StartDebugging 9001
+JumpTo 9002
+SetPressure 9003
+GiveEvidence 9004
+GiveSeal 9005
+RemoveSeal 9006
+BringPassenger 9007
+SkipPassenger 9008
+StampRight 9009
+FinishTrainRight 9010
+CloseBoard 9011

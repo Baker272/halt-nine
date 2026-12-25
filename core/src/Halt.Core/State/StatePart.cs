@@ -12,5 +12,8 @@ namespace Halt.Core.State
         Desk = 201,
         Flaps = 301,
         Board = 302,
+
+        /// <summary>Only in runs that debug commands may change. A game without them refuses such a run.</summary>
+        Debug = 9001,
     }
 }

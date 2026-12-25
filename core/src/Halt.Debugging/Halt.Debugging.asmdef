@@ -1,0 +1,14 @@
+{
+  "name": "Halt.Debugging",
+  "rootNamespace": "Halt.Debugging",
+  "references": ["Halt.Core", "Halt.Content"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_EDITOR || HALT_DEBUG"],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

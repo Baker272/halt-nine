@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Halt.Tests", "Halt.Tests\Ha
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Halt.Bots", "Halt.Bots\Halt.Bots.csproj", "{63E5DCE7-6AC9-49EE-9E9D-765EB29D8BAE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Halt.Debugging", "src\Halt.Debugging\Halt.Debugging.csproj", "{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -85,6 +87,18 @@ Global
 		{63E5DCE7-6AC9-49EE-9E9D-765EB29D8BAE}.Release|x64.Build.0 = Release|Any CPU
 		{63E5DCE7-6AC9-49EE-9E9D-765EB29D8BAE}.Release|x86.ActiveCfg = Release|Any CPU
 		{63E5DCE7-6AC9-49EE-9E9D-765EB29D8BAE}.Release|x86.Build.0 = Release|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Debug|x64.Build.0 = Debug|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Debug|x86.Build.0 = Debug|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Release|x64.ActiveCfg = Release|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Release|x64.Build.0 = Release|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Release|x86.ActiveCfg = Release|Any CPU
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -92,5 +106,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{87FB7EBF-AB5A-420B-B0EF-2997BA069574} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{A3D8A00C-9D6A-4C62-8437-17D4B0418559} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{CAB5F8D8-86D1-4149-99B7-C34C21E73CD5} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
