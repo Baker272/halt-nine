@@ -194,6 +194,47 @@ namespace HaltNine.Voxel.Tests
             Assert.That(left, Is.LessThan(0.5f / 255f));
         }
 
+        [UnityTest]
+        public IEnumerator OneThingCanSkipTheBouncedLampLight()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac, withCounter: false);
+            var block = new VoxelVolume(20, 20, 6);
+            block.Fill(block.Bounds, desk.Content.Rules.Materials.ByKey("paper").Id);
+            GameObject skips = desk.Show(block, new Vector3(10f, 0f, 3f));
+            GameObject other = desk.Show(block, new Vector3(10f, 0f, 3f));
+            skips.transform.localPosition = new Vector3(-0.1f, 0.1f, 0f);
+            other.transform.localPosition = new Vector3(0.1f, 0.1f, 0f);
+            desk.LookFrom(new Vector3(0f, 0.15f, -0.9f), new Vector3(0f, 0.15f, 0f));
+
+            const string Example = "Packages/com.haltnine.film/Tests/Light/example";
+            using BakedLight light = BakedLight.Read(File.ReadAllText(Path.GetFullPath(Example + ".json")), File.ReadAllBytes(Path.GetFullPath(Example + ".bytes")));
+            Light lamp = desk.Root.GetComponentsInChildren<Light>().First(l => l.type == LightType.Spot);
+            light.Show(desk.Root);
+            BakedLight.SetStrength(lamp, Color.white, 0.1f);
+            yield return null;
+
+            var middle = new Vector3(10f, 10f, 0f);
+            Vector3 left = PixelOf(desk, skips, middle), right = PixelOf(desk, other, middle);
+            Texture2D before = desk.Photograph(800, 600);
+            Renderer renderer = skips.GetComponent<Renderer>();
+            BakedLight.SkipLamp(renderer);
+            Texture2D without = desk.Photograph(800, 600);
+            BakedLight.SkipLamp(renderer, false);
+            Texture2D again = desk.Photograph(800, 600);
+            float darker = Brightness(before, left) - Brightness(without, left);
+            float otherMoved = Mathf.Abs(Brightness(before, right) - Brightness(without, right));
+            float back = Mathf.Abs(Brightness(before, left) - Brightness(again, left));
+            foreach (Texture2D image in new[] { before, without, again })
+            {
+                Object.Destroy(image);
+            }
+
+            Debug.Log($"MEASURED without the bounced lamp light {darker * 255f:0.0} steps darker, the thing beside it moved {otherMoved * 255f:0.0}");
+            Assert.That(darker, Is.GreaterThan(4f / 255f));
+            Assert.That(otherMoved, Is.LessThan(1.5f / 255f));
+            Assert.That(back, Is.LessThan(1.5f / 255f));
+        }
+
         private static float Difference(Texture2D one, Texture2D other)
         {
             Color32[] a = one.GetPixels32();

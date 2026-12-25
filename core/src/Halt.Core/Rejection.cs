@@ -39,5 +39,8 @@ namespace Halt.Core
         NothingToFlip,
         NotOnOffer,
         NothingChanges,
+
+        /// <summary>Nothing in the game needs that stamp yet. See <see cref="Desk.DeskView.Stamps"/>.</summary>
+        StampNotInUse,
     }
 }

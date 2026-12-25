@@ -19,5 +19,6 @@
   "belongings": [2, 5],
   "evidence_value": [4, 7],
   "coin_value": [4, 6],
-  "value_bonus_by_circuit": [0, 0, 1, 1, 2, 2]
+  "value_bonus_by_circuit": [0, 0, 1, 1, 2, 2],
+  "stamps_in_use": ["pass", "refuse", "detain"]
 }

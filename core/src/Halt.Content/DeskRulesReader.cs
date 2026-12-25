@@ -1,6 +1,9 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Flow;
 
 namespace Halt.Content
@@ -9,6 +12,9 @@ namespace Halt.Content
     internal static class DeskRulesReader
     {
         private const int Highest = 1000;
+
+        /// <summary>In the order of the numbers of <see cref="Verdict"/>.</summary>
+        private static readonly string[] StampNames = { "pass", "refuse", "detain", "settle", "seal" };
 
         public static DeskRules Read(ObjectReader reader)
         {
@@ -26,8 +32,35 @@ namespace Halt.Content
             NumberRange evidence = reader.Range("evidence_value", 1, Highest);
             NumberRange coin = reader.Range("coin_value", 1, Highest);
             IReadOnlyList<int> bonus = reader.Numbers("value_bonus_by_circuit", RunLayout.Circuits, 0, Highest);
+            IReadOnlyList<Verdict> stamps = ReadStamps(reader);
             reader.Finish();
-            return new DeskRules(pressure, passengers, costs, allowances, shares, panel, clothes, belongings, evidence, coin, bonus);
+            return new DeskRules(pressure, passengers, costs, allowances, shares, panel, clothes, belongings, evidence, coin, bonus, stamps);
+        }
+
+        private static IReadOnlyList<Verdict> ReadStamps(ObjectReader reader)
+        {
+            IReadOnlyList<string> named = reader.Texts("stamps_in_use");
+            foreach (string name in named.Where(name => Array.IndexOf(StampNames, name) < 0))
+            {
+                reader.Report("There is no stamp " + name + ".");
+            }
+
+            Verdict[] always = { Verdict.Pass, Verdict.Refuse, Verdict.Detain };
+            var inUse = new List<Verdict>(always);
+            for (var stamp = Verdict.Pass; stamp <= Verdict.Seal; stamp++)
+            {
+                bool isNamed = named.Contains(StampNames[(int)stamp - 1]);
+                if (isNamed && !inUse.Contains(stamp))
+                {
+                    inUse.Add(stamp);
+                }
+                else if (!isNamed && inUse.Contains(stamp))
+                {
+                    reader.Report("The rulebook calls for " + StampNames[(int)stamp - 1] + ", so it has to be in use.");
+                }
+            }
+
+            return inUse;
         }
 
         private static PassengerShares ReadShares(ObjectReader reader)

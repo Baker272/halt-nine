@@ -7,6 +7,7 @@ using System.Linq;
 using Halt.Content;
 using Halt.Core;
 using Halt.Core.Commands;
+using Halt.Core.Desk;
 using Halt.Core.Events;
 using Halt.Core.Flow;
 using Halt.Core.Rules;
@@ -170,7 +171,7 @@ namespace Halt.Cli
                 Command? command = desk.Parse(line, session.Observe()) ?? BoardConsole.Parse(line) ?? legal.FirstOrDefault(c => string.Equals(NameOf(c), line, StringComparison.OrdinalIgnoreCase));
                 if (command == null)
                 {
-                    Console.WriteLine("That is not possible now.");
+                    Console.WriteLine(DeskConsole.WhyNot(line, session.Observe()) ?? BoardConsole.WhyNot(line) ?? "There is no command \"" + line + "\". The list below has all that are possible now.");
                     continue;
                 }
 
@@ -178,6 +179,10 @@ namespace Halt.Cli
                 if (!result.Accepted)
                 {
                     Console.WriteLine(text.Refusal(result.Rejection));
+                    if (command is Stamp stamp && result.Rejection == Rejection.StampNotInUse)
+                    {
+                        Console.WriteLine(text.WhyNotInUse(stamp.Verdict));
+                    }
                 }
 
                 foreach (GameEvent gameEvent in result.Events)
@@ -212,6 +217,11 @@ namespace Halt.Cli
             if (now.Phase == Phase.Board)
             {
                 board.Show(now);
+            }
+
+            foreach (TextLine line in text.HintFor(now)?.Lines ?? Array.Empty<TextLine>())
+            {
+                Console.WriteLine("? " + line);
             }
         }
 

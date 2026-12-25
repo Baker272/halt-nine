@@ -14,6 +14,12 @@ namespace Halt.Content
 
         public string About(Verdict stamp) => Explained("stamp", stamp);
 
+        /// <summary>
+        /// Why a stamp is not in use, for one where <see cref="Halt.Core.Desk.StampView.IsInUse"/> is false. Show it
+        /// when somebody reaches for the stamp.
+        /// </summary>
+        public string WhyNotInUse(Verdict stamp) => Explained("unused_stamp", stamp);
+
         public string About(Suit suit) => Explained("suit", suit);
 
         /// <summary>With what the pattern is worth.</summary>
