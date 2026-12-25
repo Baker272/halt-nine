@@ -64,7 +64,7 @@ The desk and the Board get fixed. We do not add content to cover them.
 
 **The rules** (decision 110, on trial until the owner has played).
 
-1. A pull has no free re-flip. A re-flip costs Pressure out of what the desk left over. The price is `reflip_price` in `content/rules/board.json` and starts at 6. Pressure that is left when the day ends is gone.
+1. A pull has no free re-flip. A re-flip costs Pressure out of what the desk left over. The price is `reflip_price` in `content/rules/board.json`. It is 8 (decision 111). Pressure that is left when the day ends is gone.
 2. Re-flips that a seal or a first run gives are free and are used first.
 3. An **Exhibit** is a right stamp with a correct claim on forbidden goods, hidden or open. It gives one pin on top of the three on one pull of that day, two at most on one pull. A claim that a wrong one cancelled earns none.
 4. Nothing new is saved. Both follow from the Pressure, the closed cases and the scored pulls.
@@ -82,6 +82,12 @@ The desk and the Board get fixed. We do not add content to cover them.
 - The solver settles every case with no wrong stamp, and guessing without looking stays under half of its flaps.
 
 If one of these can't be met, W2 says which and stops there. No third rule gets added to save the first two.
+
+**Result (PR 109), bots only.** The best way to play the desk meets 75.2 percent of the Duties. Behind it: every tool on everyone by 15.0 points, never looking in a bag by 19.3, calling half the train by 22.0, stopping early by 22.6, the one-line Board by 20.9. A thorough new player meets the first Duty in 99 percent of first runs. All 10,080 cases settle with no wrong stamp. Three things to keep in mind:
+
+- **The limit for hunting over searching is not met.** The report had 3.2 points, but 200 of those runs were the ones the price was tuned on. On 800 fresh seeds the Reviewer measured 2.2 with an error of 0.7, and the limit is 3. It is merged as a trial anyway (decision 113). If players find hunting pointless, the first thing to try is an Exhibit for hidden goods only that is worth two pins.
+- Guessing earns 49.3 percent of the solver's flaps on ordinary days. On a very first day it is 59.2, which was accepted with the tally.
+- Being thorough costs more from day 3 on: 68 percent of the Duties that day, it was 87. Watch the next two new players there.
 
 **On screen, by W4, after the merge.** The gauge comes along from the desk to the Board and is marked in steps of the price. The re-flip button shows the price, or "free". An Exhibit is a small tag that opens the fourth and fifth pin. A count at zero reads as good news, never as something missing. Every one of them has words for big text and screen readers. W9 polishes the texts.
 
