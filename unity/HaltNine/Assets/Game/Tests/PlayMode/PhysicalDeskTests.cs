@@ -56,6 +56,19 @@ public sealed class PhysicalDeskTests
     }
 
     [UnityTest]
+    public IEnumerator EveryBagHasLatchesThatCanFlick()
+    {
+        yield return _rehearsal.Open(21);
+        byte steel = Day.Rules.Materials.ByKey("steel").Id;
+        byte brass = Day.Rules.Materials.ByKey("brass").Id;
+        foreach ((string bag, int latches) in new[] { ("suitcase_oxblood", 2), ("doctor_bag", 1), ("instrument_case", 3), ("hat_box", 1), ("tool_chest", 1) })
+        {
+            VoxelVolume volume = Day.Rules.Models.Single(m => m.Id == "model." + bag).Volume;
+            Assert.That(Latch.FindOn(volume, steel, brass), Has.Count.EqualTo(latches), bag);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator AnOverloadThrowsEverythingAndItAllLandsWhereItStood()
     {
         yield return AtTheDesk();

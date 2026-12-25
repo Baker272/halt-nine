@@ -59,6 +59,7 @@ namespace HaltNine.Booth
         // A blow below this only makes them tremble where they lie.
         private const float MovesFrom = 0.3f;
         private const float MostTilt = 24f;
+        private const float TrembleSpeed = 0.75f;
 
         // Papers stay where a finger can reach them in every shot of the desk.
         private static Rect Reach => Places.PaperReach;
@@ -128,6 +129,7 @@ namespace HaltNine.Booth
                 sheet.Spin = 0f;
                 sheet.Wait = 0f;
                 sheet.Hop.Finish();
+                sheet.Tremble.Finish();
             }
 
             Pose();
@@ -207,9 +209,15 @@ namespace HaltNine.Booth
                     sheet.Flutter = Between(random, 0f, 2f * Mathf.PI);
                 }
 
-                sheet.Hop.Kick(speed * (0.75f + (0.25f * (i + 1) / _sheets.Count)));
-                if (strength > MovesFrom)
+                float share = 0.75f + (0.25f * (i + 1) / _sheets.Count);
+                if (strength <= MovesFrom)
                 {
+                    // A hop this small would be over before anybody sees it. The edges rattle instead.
+                    sheet.Tremble.Kick(TrembleSpeed * strength * share);
+                }
+                else
+                {
+                    sheet.Hop.Kick(speed * share);
                     sheet.Speed += new Vector2(Between(random, -0.16f, 0.16f), Between(random, -0.16f, 0.1f)) * strength;
                     sheet.Spin += Between(random, -70f, 70f) * strength;
                 }
@@ -238,7 +246,7 @@ namespace HaltNine.Booth
 
         private void Update()
         {
-            if (IsStill && _sheets.All(s => s.Hop.IsStill))
+            if (IsStill && _sheets.All(s => s.Hop.IsStill && s.Tremble.IsStill))
             {
                 return;
             }
@@ -259,6 +267,7 @@ namespace HaltNine.Booth
                 }
 
                 sheet.Hop.Tick(seconds);
+                sheet.Tremble.Tick(seconds);
                 if (sheet == _held)
                 {
                     Follow(sheet, seconds);
@@ -407,7 +416,7 @@ namespace HaltNine.Booth
 
         private static void Lay(Sheet sheet, float height)
         {
-            sheet.Prop.transform.localPosition = new Vector3(sheet.Place.x, height + sheet.Hop.Height, sheet.Place.y);
+            sheet.Prop.transform.localPosition = new Vector3(sheet.Place.x, height + sheet.Above, sheet.Place.y);
             sheet.Prop.transform.localRotation = Quaternion.Euler(0f, sheet.Turn, 0f) * Tilt(sheet);
 
             // A sheet is two voxels thick. Real paper is thinner.
@@ -420,7 +429,7 @@ namespace HaltNine.Booth
         /// </summary>
         private static Quaternion Tilt(Sheet sheet)
         {
-            float height = sheet.Hop.Height;
+            float height = sheet.Above;
             if (height <= 0f)
             {
                 return Quaternion.identity;
@@ -517,6 +526,11 @@ namespace HaltNine.Booth
 
             /// <summary>How high it is over its place in the pile. The air lets paper down slowly.</summary>
             public Jump Hop { get; } = new Jump(7f, 0.45f, 0f);
+
+            /// <summary>The rattle of a train that goes by. It rests at exactly 0.</summary>
+            public Spring Tremble { get; } = new Spring(8f, 0.13f, 0.00002f);
+
+            public float Above => Hop.Height + Mathf.Abs(Tremble.Value);
 
             /// <summary>To which side it tilts in the air, as an angle.</summary>
             public float Flutter { get; set; }
