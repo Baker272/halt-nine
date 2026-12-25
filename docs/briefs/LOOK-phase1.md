@@ -70,7 +70,7 @@ Frost and snow stay off the open half of the window (decision 79). Hats and mark
 ## Phase 1 is polished when
 
 - Booth and plate stand beside their hero frames in all four layouts. The Reviewer scores them with the visual scorecard, every row is 4 or more, and the only large gaps left are those of decision 86.
-- The fixes in `docs/briefs/FUN-phase1.md` are in, and a second fresh player on other seeds no longer calls the desk homework.
+- The fixes in `docs/briefs/FUN-phase1.md` are in, with the three from the last two players. No further round of players is needed for that (decision 122).
 - A fresh Claude thread that knows nothing about the game plays in the terminal without help, and its three worst moments of confusion are fixed. That is no person and no phone, and we say so.
 - The Fable ticket after Phase 1 (Master 19) is answered: is the loop fun, and what is the one change that matters most. That change is made.
 - No review finding of medium or higher is open. Open means neither fixed nor answered by a decision.
