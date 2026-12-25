@@ -39,7 +39,17 @@ public sealed class DayTests
     public IEnumerator OnePassengerFromArrivalToStamp()
     {
         yield return _rehearsal.Open(21);
-        yield return _rehearsal.Frames("01-dawn", ScreenLayout.Cover, ScreenLayout.Mac);
+        yield return _rehearsal.Frames("01-dawn", ScreenLayout.Cover, ScreenLayout.Inner, ScreenLayout.Mac);
+        yield return _rehearsal.LayOut(ScreenLayout.Cover);
+        ScrollView dawn = Day.GetComponent<UIDocument>().rootVisualElement.Q<ScrollView>(className: "page");
+        Assert.That(
+            dawn.Query(className: "seal-offer").ToList().Count(offer => offer.worldBound.yMax <= dawn.worldBound.yMax + 1f),
+            Is.EqualTo(Day.Now.Board.Offer.Count),
+            "every seal on offer shows on a closed phone without scrolling");
+        _rehearsal.EndFilm();
+        Assert.That(
+            Day.GetComponent<UIDocument>().rootVisualElement.Query<Label>(className: "seal-plan").ToList().Select(plan => plan.text),
+            Is.EqualTo(Day.Now.Board.Offer.Select(seal => Day.Words.Game.Today(seal)).Where(plan => plan.Length > 0)));
         Must(Day.Do(new TakeSeal(0)));
         Must(Day.Do(new OpenPlatform()));
         yield return _rehearsal.Frames("02-train", ScreenLayout.Cover);
@@ -681,6 +691,16 @@ public sealed class DayTests
         }
 
         yield return _rehearsal.Frames("38-no-steam");
+        while (Day.Now.Board.Stage != BoardStage.Closed)
+        {
+            Must(Day.Do(Day.Now.Board.Stage == BoardStage.Flipping ? (Command)new ScoreBoard() : new PullLever()));
+        }
+
+        Must(Day.Do(new LeaveBoard()));
+        Day.FinishMotion();
+        yield return null;
+        Assert.That(root.Query(className: "moment").ToList().Count(moment => moment.Q(className: "exhibit-tag") != null), Is.EqualTo(1), "the evening says what the find was worth");
+        yield return _rehearsal.Frames("40-exhibit-evening", ScreenLayout.Cover);
     }
 
     private static GameRules? _rules;

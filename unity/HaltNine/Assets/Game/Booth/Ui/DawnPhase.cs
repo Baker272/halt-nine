@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using Halt.Content;
 using Halt.Core.Board;
 using Halt.Core.Flow;
@@ -21,26 +22,37 @@ namespace HaltNine.Booth
         {
             BoardView board = desk.Now.Board;
             VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(Phase.Dawn), "sheet-title", "tab-title"));
-            foreach (TextLine line in desk.Words.Game.Bulletin(desk.Now))
-            {
-                sheet.Add(Make.Text(line.ToString(), "body"));
-            }
+            string[] lines = desk.Words.Game.Bulletin(desk.Now).Select(line => line.ToString()).ToArray();
+            sheet.Add(Make.Text(lines[0], "body"));
 
+            // The choice of the morning comes before everything else there is to read, so that it fits on a closed phone.
             for (int i = 0; i < board.Offer.Count; i++)
             {
                 int index = i;
-                sheet.Add(BoardPhase.SealCard(board.Offer[i], () => desk.Do(new TakeSeal(index))));
+                sheet.Add(WithPlan(desk, board.Offer[i], BoardPhase.SealCard(board.Offer[i], () => desk.Do(new TakeSeal(index)))));
+            }
+
+            foreach (string line in lines.Skip(1))
+            {
+                sheet.Add(Make.Text(line, "body"));
             }
 
             if (board.Offer.Count == 0)
             {
                 foreach (SealDefinition seal in board.Rack)
                 {
-                    sheet.Add(BoardPhase.SealCard(seal, null));
+                    sheet.Add(WithPlan(desk, seal, BoardPhase.SealCard(seal, null)));
                 }
             }
 
             return sheet;
+        }
+
+        /// <summary>Under each seal stands what it changes today, so that a choice at Dawn is a plan for the desk.</summary>
+        private static VisualElement WithPlan(IDesk desk, SealDefinition seal, VisualElement card)
+        {
+            string plan = desk.Words.Game.Today(seal);
+            return plan.Length == 0 ? card : card.Holding(Make.Text(plan, "body", "seal-plan"));
         }
     }
 }
