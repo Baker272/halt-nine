@@ -221,6 +221,8 @@ namespace HaltNine.Booth
         /// <summary>A stamp, a wave or a count-up is running.</summary>
         internal bool IsShowing => _shows.IsRunning;
 
+        internal Shows Shows => _shows;
+
         internal void FinishMotion()
         {
             _shows.Skip();
@@ -380,6 +382,9 @@ namespace HaltNine.Booth
                     break;
                 case FlapsFlipped flipped when flipped.Reflip == 0:
                     View.Evidence = null;
+
+                    // The Maths page of the last pull would give away what this one is worth.
+                    View.Page = Pages.Evidence;
                     _booth.ThrowLever();
                     _foley.LeverPassedNotch();
                     break;
