@@ -412,7 +412,9 @@ namespace Halt.Tests
             Assert.Equal(Enum.GetValues<Verdict>().Select(v => (v, !unused.Contains(v))), run.Observe().Desk.Stamps.Select(s => (s.Verdict, s.IsInUse)));
             Assert.All(unused, stamp => AssertRefused(run, new Stamp(stamp), Rejection.StampNotInUse));
             Assert.Equal(new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain }, run.LegalCommands().OfType<Stamp>().Select(s => s.Verdict));
-            Assert.Equal(2, unused.Select(new GameText(PlayedText.Content).WhyNotInUse).Distinct().Count());
+            var text = new GameText(PlayedText.Content);
+            Assert.Equal(2, unused.Select(text.WhyNotInUse).Distinct().Count());
+            Assert.All(text.Rulebook(run.Observe().Desk.Rulebook), section => Assert.DoesNotContain("SETTLE", section.Note ?? ""));
         }
 
         [Fact]
