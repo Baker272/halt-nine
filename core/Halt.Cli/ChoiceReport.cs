@@ -42,6 +42,7 @@ namespace Halt.Cli
                 ("Hunt, and stops once every count is zero", Leaves(desk => Left(desk) == 0)),
                 ("Hunt, but calls only the first half", Leaves(desk => 2 * desk.PassengersCalled >= desk.PassengersOnTrain)),
                 ("Hunt, but stops while one count is left", Leaves(desk => Left(desk) <= 1)),
+                ("Hunt, but stops once no bag is left", Leaves(desk => desk.Tally!.Rows.Single(r => r.Suit == Suit.Goods).Left == 0)),
                 ("Hunt, but never calls the last one", Leaves(desk => desk.PassengersCalled == desk.PassengersOnTrain - 1)),
                 ("Calls nobody", Leaves(desk => true)),
                 ("Solver: looks until it is sure", new CaseSolver(catalogue, Care.WithTally)),
