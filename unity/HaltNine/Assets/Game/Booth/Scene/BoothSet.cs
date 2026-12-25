@@ -429,6 +429,9 @@ namespace HaltNine.Booth
                 float height = PadTop + (_raised == stamp.Key ? 0.05f : 0f);
                 Rattle rattle = _rattles[stamp.Key];
                 float stands = Mathf.Lerp(place.y - rattle.Shown, height, follow);
+
+                // Adding a hop and taking it away again leaves the last bits different.
+                stands = Mathf.Abs(stands - height) < 0.00001f ? height : stands;
                 rattle.Shown = rattle.Hop.Height;
                 stamp.Value.localPosition = new Vector3(place.x, stands + rattle.Shown, place.z);
             }

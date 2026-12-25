@@ -67,7 +67,7 @@ public sealed class DayTests
         Must(Day.Do(new OpenBag()));
         yield return _rehearsal.Frames("04-open");
         Must(Day.Do(new TakeXRay()));
-        yield return _rehearsal.Frames("05-plate", ScreenLayout.Cover, ScreenLayout.Inner);
+        yield return _rehearsal.Frames("05-plate");
         Day.FinishMotion();
         yield return null;
         Assert.That(VolumeManager.instance.stack.GetComponent<Bloom>().intensity.value, Is.EqualTo(0f), "no halo lies over an empty space on the plate");

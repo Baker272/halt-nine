@@ -356,7 +356,8 @@ namespace HaltNine.Booth
                 sheet.Hop.Kick(Between(random, 0.35f, 0.6f));
 
                 // The lowest one comes first, and the rest of the pile stays in the hand for a moment.
-                sheet.Wait = Options.ReducedMotion ? 0f : (_sheets.Count - 1) * DealEvery;
+                // With less motion too, because each one is heard when it comes.
+                sheet.Wait = (_sheets.Count - 1) * DealEvery;
             }
 
             Slid?.Invoke(0.7f);
