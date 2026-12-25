@@ -13,9 +13,13 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class Latch
     {
-        // A tongue of steel in a frame of brass. The lines of a label are steel too, but on paper.
+        // Most latches are a tongue of steel that touches brass. The lines of a label are steel too, but on paper.
         private const int FewestVoxels = 4;
-        private const int MostVoxels = 40;
+        private const int MostVoxels = 64;
+
+        // Some are one plain plate of brass on the front. Buckles have a hole, and corners are no rectangles.
+        private const int FewestInPlate = 20;
+        private const int LongestPlate = 10;
 
         private const float FlickedOpen = 118f;
         private const float FlickSpeed = 2600f;
@@ -73,10 +77,11 @@ namespace HaltNine.Booth
                 {
                     for (int x = 0; x < bag.SizeX; x++)
                     {
-                        if (bag[x, y, z] == steel && seen.Add((x, y, z)))
+                        byte metal = bag[x, y, z];
+                        if ((metal == steel || metal == brass) && seen.Add((x, y, z)))
                         {
                             open.Push((x, y, z));
-                            Follow();
+                            Follow(metal);
                         }
                     }
                 }
@@ -84,7 +89,7 @@ namespace HaltNine.Booth
 
             return found;
 
-            void Follow()
+            void Follow(byte metal)
             {
                 (int X, int Y, int Z) low = open.Peek();
                 (int X, int Y, int Z) high = low;
@@ -107,7 +112,12 @@ namespace HaltNine.Booth
                 // Flat on the top or flat on the front. Anything else is no tongue.
                 bool isOnTop = low.Y == high.Y && high.Z > low.Z;
                 bool isOnFront = low.Z == high.Z && high.Y > low.Y;
-                if (isFramed && count >= FewestVoxels && count <= MostVoxels && (isOnTop || isOnFront))
+                bool isTongue = metal == steel && isFramed && count >= FewestVoxels && count <= MostVoxels;
+                int wide = high.X - low.X + 1;
+                int tall = high.Y - low.Y + 1;
+                bool isPlate = metal == brass && isOnFront && low.Z < bag.SizeZ / 2 &&
+                    count >= FewestInPlate && count == wide * tall && wide <= LongestPlate && tall <= LongestPlate;
+                if (isPlate || (isTongue && (isOnTop || isOnFront)))
                 {
                     int up = isOnTop ? 0 : 1;
                     int back = isOnTop ? 1 : 0;
@@ -126,7 +136,7 @@ namespace HaltNine.Booth
                     {
                         byte there = bag[x, y, z];
                         isFramed |= there == brass;
-                        if (there == steel && seen.Add((x, y, z)))
+                        if (there == metal && seen.Add((x, y, z)))
                         {
                             open.Push((x, y, z));
                         }
