@@ -17,6 +17,9 @@ namespace Halt.Cli
         private const int Days = 3;
         private const int Passengers = 4;
 
+        /// <summary>What a sensible day at the desk leaves for re-flips, from the choice report.</summary>
+        public const int Pressure = 30;
+
         private static readonly (string Name, Func<RandomStream, List<Flap>> Draw)[] Hands =
         {
             ("0", luck => new List<Flap>()),
@@ -59,7 +62,7 @@ namespace Halt.Cli
             bool IsDutyMet(ulong seed, int day, bool casual, string? sealId, Func<RandomStream, List<Flap>> draw)
             {
                 string[] rack = sealId == null ? Array.Empty<string>() : new[] { sealId };
-                Simulation run = BoardPractice.Start(seed, day, rack, draw(RandomStream.Create(seed, 78)), rules);
+                Simulation run = BoardPractice.Start(seed, day, rack, draw(RandomStream.Create(seed, 78)), rules, Pressure);
                 BoardBot bot = casual ? new CasualBot(seed) : (BoardBot)new CarefulBot(seed, rules);
                 bot.Play(run);
                 return run.Observe().Board.DutyMet;
