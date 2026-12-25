@@ -387,7 +387,8 @@ namespace HaltNine.Booth
                     verticalScrollerVisibility = ScrollerVisibility.Hidden,
                 };
                 sliding.AddToClassList("tabs-sliding");
-                VisualElement tabs = Make.Box("tabs").Holding(sliding);
+                TabStrip.Follow(sliding, out VisualElement edges);
+                VisualElement tabs = Make.Box("tabs").Holding(Make.Box("tabs-window").Holding(sliding, edges));
                 VisualElement? openTab = null;
                 foreach (Page page in pages)
                 {
@@ -418,7 +419,7 @@ namespace HaltNine.Booth
                     sliding.scrollOffset = new Vector2(_tabsOffset, 0f);
                     if (openTab != null)
                     {
-                        sliding.ScrollTo(openTab);
+                        TabStrip.SlideTo(sliding, openTab);
                         openTab = null;
                     }
                 });
