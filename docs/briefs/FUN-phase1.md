@@ -85,7 +85,7 @@ If one of these can't be met, W2 says which and stops there. No third rule gets 
 
 **Result (PR 109), bots only.** The best way to play the desk meets 75.2 percent of the Duties. Behind it: every tool on everyone by 15.0 points, never looking in a bag by 19.3, calling half the train by 22.0, stopping early by 22.6, the one-line Board by 20.9. A thorough new player meets the first Duty in 99 percent of first runs. All 10,080 cases settle with no wrong stamp. Three things to keep in mind:
 
-- **The limit for hunting over searching is not met.** The report had 3.2 points, but 200 of those runs were the ones the price was tuned on. On 800 fresh seeds the Reviewer measured 2.2 with an error of 0.7. The limit is 3. W2 tries the first way out named above, an Exhibit for hidden goods only that is worth two pins: tuned on old seeds, measured once on 800 untouched ones. PR 109 waits for that.
+- **The limit for hunting over searching is not met.** The report had 3.2 points, but 200 of those runs were the ones the price was tuned on. On 800 fresh seeds the Reviewer measured 2.2 with an error of 0.7, and the limit is 3. It is merged as a trial anyway (decision 113). If players find hunting pointless, the first thing to try is an Exhibit for hidden goods only that is worth two pins.
 - Guessing earns 49.3 percent of the solver's flaps on ordinary days. On a very first day it is 59.2, which was accepted with the tally.
 - Being thorough costs more from day 3 on: 68 percent of the Duties that day, it was 87. Watch the next two new players there.
 
