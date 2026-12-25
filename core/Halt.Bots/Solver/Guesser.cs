@@ -38,6 +38,9 @@ namespace Halt.Bots.Solver
 
         /// <summary>The same with the two claims that are most often true.</summary>
         BestOdds,
+
+        /// <summary>Only the one claim that is most often true.</summary>
+        BestSingle,
     }
 
     /// <summary>
@@ -122,7 +125,7 @@ namespace Halt.Bots.Solver
             while (run.Observe().Desk is { } desk && desk.PassengersCalled < desk.PassengersOnTrain)
             {
                 Situation situation = Call(run, out _);
-                List<ClaimGuess> claims = _claims == ClaimHabit.BestOdds ? ClaimGuess.AllFor(run.Observe().Desk) : new List<ClaimGuess>();
+                List<ClaimGuess> claims = _claims == ClaimHabit.BestOdds || _claims == ClaimHabit.BestSingle ? ClaimGuess.AllFor(run.Observe().Desk) : new List<ClaimGuess>();
                 CaseResult result = CaseSolver.Do(run, new Stamp(Verdict.Pass)).Events.OfType<PassengerStamped>().Single().Result;
                 learned.Add(new Lesson(situation, result.RightVerdict,
                     claims.Select(c => (c.Shape, result.Tells.Any(t => FairnessAudit.Proves(c.Wrong, c.Against, t)))).ToList()));
@@ -143,9 +146,9 @@ namespace Halt.Bots.Solver
         private IEnumerable<ClaimGuess> Guess(DeskView desk, RandomStream luck)
         {
             List<ClaimGuess> open = ClaimGuess.AllFor(desk).Where(c => desk.Tally!.Rows.Any(r => r.Suit == c.Suit && r.Left > 0)).ToList();
-            if (_claims == ClaimHabit.BestOdds)
+            if (_claims != ClaimHabit.Random)
             {
-                return open.OrderByDescending(c => _odds.GetValueOrDefault(c.Shape)).Take(MostClaims).ToList();
+                return open.OrderByDescending(c => _odds.GetValueOrDefault(c.Shape)).Take(_claims == ClaimHabit.BestSingle ? 1 : MostClaims).ToList();
             }
 
             var chosen = new List<ClaimGuess>();

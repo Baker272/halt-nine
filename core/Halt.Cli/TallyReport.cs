@@ -21,7 +21,7 @@ namespace Halt.Cli
         private const int DutyDays = 3;
 
         /// <param name="rules">The rules to play by.</param>
-        /// <param name="runs">Desks of whole runs. The Duties are played this many times too.</param>
+        /// <param name="runs">How many runs.</param>
         /// <param name="isFirstDay">Plays only the first day of first runs, with its own cast.</param>
         public static void Print(GameRules rules, int runs, bool isFirstDay)
         {
@@ -40,9 +40,9 @@ namespace Halt.Cli
                 ("Looks at nothing, tally", Guesser(Hints.Tally)),
                 ("Looks at nothing, tally, random claims", Guesser(Hints.Tally, ClaimHabit.Random)),
                 ("Looks at nothing, tally, likeliest claims", Guesser(Hints.Tally, ClaimHabit.BestOdds)),
+                ("Looks at nothing, tally, likeliest claim only", Guesser(Hints.Tally, ClaimHabit.BestSingle)),
             };
             PrintDesk();
-            PrintDuties();
 
             IDeskPlayer Guesser(Hints hints, ClaimHabit claims = ClaimHabit.Honest) => new Guesser(rules, runs * Lessons, days, options, hints, claims);
 
@@ -66,35 +66,45 @@ namespace Halt.Cli
 
                 double PerDay(int all) => (double)all / (runs * days);
             }
+        }
 
-            void PrintDuties()
+        /// <summary>How often the first Duties are met with what different players bring from the desk.</summary>
+        /// <param name="rules">The rules to play by.</param>
+        /// <param name="runs">Real days in a row, so that Soot and Evidence that was not used come along.</param>
+        /// <param name="isFirstRun">Starts with the first day of a first run, with its own cast.</param>
+        public static void PrintDuties(GameRules rules, int runs, bool isFirstRun)
+        {
+            var options = new RunOptions(isFirstRun);
+            var catalogue = new Catalogue(rules);
+            (string Name, IDeskPlayer Player)[] players =
             {
-                int duties = Math.Min(days, DutyDays);
-                Console.WriteLine("Share of days on which the Duty is met, in " + runs + " runs without a seal. Each is good to about " +
-                    Text(100 / Math.Sqrt(runs)) + " points either way.");
-                Console.WriteLine();
-                Console.WriteLine("| At the desk | At the Board | " + string.Join(" | ", Enumerable.Range(1, duties).Select(d => "Day " + d)) + " |");
-                Console.WriteLine("|---|---|" + string.Concat(Enumerable.Repeat("---|", duties)));
-                foreach ((string name, IDeskPlayer player) in players)
+                ("Two claims a passenger", new CaseSolver(catalogue, Care.WithTally)),
+                ("One claim a passenger", new CaseSolver(catalogue, Care.WithTally, mostCitations: 1)),
+                ("Right stamps without a claim", new CaseSolver(catalogue, Care.WithTally, mostCitations: 0)),
+            };
+            Console.WriteLine("Share of days on which the Duty is met, in " + runs + " runs without a seal. Each is good to about " +
+                Text(100 / Math.Sqrt(runs)) + " points either way.");
+            Console.WriteLine();
+            Console.WriteLine("| At the desk | At the Board | " + string.Join(" | ", Enumerable.Range(1, DutyDays).Select(d => "Day " + d)) + " |");
+            Console.WriteLine("|---|---|" + string.Concat(Enumerable.Repeat("---|", DutyDays)));
+            foreach ((string name, IDeskPlayer player) in players)
+            {
+                foreach (bool isCasual in new[] { true, false })
                 {
-                    foreach (bool isCasual in new[] { true, false })
-                    {
-                        List<bool[]> met = Enumerable.Range(0, runs).AsParallel().Select(seed => PlayDuties((ulong)seed, player, isCasual, duties)).ToList();
-                        Console.WriteLine("| " + name + " | " + (isCasual ? "Casual" : "Careful") + " | " +
-                            string.Join(" | ", Enumerable.Range(0, duties).Select(d => Text(100.0 * met.Count(m => m[d]) / runs) + "%")) + " |");
-                    }
+                    List<bool[]> met = Enumerable.Range(0, runs).AsParallel().Select(seed => Play((ulong)seed, player, isCasual)).ToList();
+                    Console.WriteLine("| " + name + " | " + (isCasual ? "Casual" : "Careful") + " | " +
+                        string.Join(" | ", Enumerable.Range(0, DutyDays).Select(d => Text(100.0 * met.Count(m => m[d]) / runs) + "%")) + " |");
                 }
-
-                Console.WriteLine();
             }
 
-            // Real days in a row, so that Soot and Evidence that was not used come along.
-            bool[] PlayDuties(ulong seed, IDeskPlayer player, bool isCasual, int duties)
+            Console.WriteLine();
+
+            bool[] Play(ulong seed, IDeskPlayer player, bool isCasual)
             {
                 Simulation run = Simulation.StartRun(seed, rules, options);
                 BoardBot bot = isCasual ? new CasualBot(seed) : (BoardBot)new CarefulBot(seed, rules);
-                var met = new bool[duties];
-                for (int day = 0; day < duties; day++)
+                var met = new bool[DutyDays];
+                for (int day = 0; day < DutyDays; day++)
                 {
                     run.Execute(new OpenPlatform());
                     player.PlayTrain(run);
