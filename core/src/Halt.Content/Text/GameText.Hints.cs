@@ -76,7 +76,7 @@ namespace Halt.Content
                 return Say(HintKind.Reflip, AboutReflips(now).ToArray());
             }
 
-            ScoreStep? pattern = board.Preview!.Steps.FirstOrDefault(step => step.Kind == ScoreStepKind.Pattern);
+            ScoreStep? pattern = board.Preview?.Steps.FirstOrDefault(step => step.Kind == ScoreStepKind.Pattern);
             TextLine first = pattern == null
                 ? _table.Line("hint.lock.nothing")
                 : _table.Line(

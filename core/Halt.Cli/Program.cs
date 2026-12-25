@@ -29,6 +29,8 @@ namespace Halt.Cli
             "halt tally-report [<runs>]      show what the conductor's tally and the pay for a stamp do to different players\n" +
             "halt duty-report [<runs>]       show how often the first Duties are met with the Evidence of real days at the desk\n" +
             "halt line-report [<runs>]       show how far one simple line gets at the Board, beside bots that think\n" +
+            "halt choice-report [--first-run] [<runs>]\n" +
+            "                                show whether choices at the desk and the Board change how many Duties are met\n" +
             "halt check-content              load all content and list every mistake\n" +
             "halt pack-content <file>        write all content into one file for the Unity build\n";
 
@@ -39,6 +41,7 @@ namespace Halt.Cli
         private const int DefaultTallyRuns = 100;
         private const int DefaultLineRuns = 300;
         private const int DefaultDutyRuns = 400;
+        private const int DefaultChoiceRuns = 800;
         private const int FirstDaysPerRun = 10;
 
         private static int Main(string[] args)
@@ -84,6 +87,17 @@ namespace Halt.Cli
                         return 0;
                     case "line-report" when args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int lineRuns) && lineRuns >= 10:
                         LineReport.Print(LoadContent().Rules, lineRuns);
+                        return 0;
+                    case "choice-report":
+                        bool isFirstRun = args.Length > 1 && args[1] == "--first-run";
+                        string[] rest = args.Skip(isFirstRun ? 2 : 1).ToArray();
+                        int choiceRuns = DefaultChoiceRuns;
+                        if (rest.Length > 1 || (rest.Length == 1 && (!int.TryParse(rest[0], NumberStyles.None, CultureInfo.InvariantCulture, out choiceRuns) || choiceRuns < 2)))
+                        {
+                            goto default;
+                        }
+
+                        ChoiceReport.Print(LoadContent().Rules, choiceRuns, isFirstRun);
                         return 0;
                     case "check-content":
                         return CheckContent();

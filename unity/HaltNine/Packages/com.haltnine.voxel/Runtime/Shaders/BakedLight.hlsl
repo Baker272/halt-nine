@@ -37,8 +37,9 @@ void HaltBakedLayers(float3 spot, float3 normal, out float3 lamp, out float3 sti
 }
 
 // What the room sends to a surface: the baked light inside the booth, the flat room light where there
-// is none and far outside, such as on the platform.
-half3 HaltRoomLight(float3 positionWS, half3 normalWS, half3 flatLight)
+// is none and far outside, such as on the platform. lampShare is 1, or 0 for a thing that skips the
+// bounced light of the lamp and keeps the cold light.
+half3 HaltRoomLight(float3 positionWS, half3 normalWS, half3 flatLight, half lampShare)
 {
     if (_HaltLightOn < 0.5)
     {
@@ -58,7 +59,7 @@ half3 HaltRoomLight(float3 positionWS, half3 normalWS, half3 flatLight)
     float3 lamp;
     float3 still;
     HaltBakedLayers(spot, normalize(mul((float3x3)_HaltLightToBooth, normalWS)), lamp, still);
-    float3 light = lamp * _HaltLightLampColour.rgb + still * _HaltLightStillColour.rgb;
+    float3 light = lamp * _HaltLightLampColour.rgb * lampShare + still * _HaltLightStillColour.rgb;
     return lerp(flatLight, light, inside);
 }
 
