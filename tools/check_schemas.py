@@ -25,6 +25,7 @@ SCHEMA_BY_PATTERN = {
     "world/places.json": "places",
     "world/purposes.json": "purposes",
     "world/regions.json": "regions",
+    "world/themes.json": "themes",
 }
 
 

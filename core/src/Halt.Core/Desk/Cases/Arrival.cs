@@ -5,6 +5,7 @@ using Halt.Core.Desk.Bags;
 using Halt.Core.Randomness;
 using Halt.Core.Rules;
 using Halt.Core.State;
+using Halt.Core.World;
 
 namespace Halt.Core.Desk.Cases
 {
@@ -23,6 +24,7 @@ namespace Halt.Core.Desk.Cases
             DeskState desk = state.Desk;
             int day = state.Flow.Day;
             var names = new NameList(state.Rolls, rules.World.People);
+            DayTheme theme = ThemeOfDay.Of(day, state.Rolls, rules.World.Themes) ?? DayTheme.Ordinary;
             int seats = rules.Desk.PassengersOnDay(day);
             IReadOnlyList<Lesson>? cast = FirstDay.IsToday(state) ? FirstDay.Cast(state.Rolls, seats) : null;
             for (int seat = 0; seat < seats; seat++)
@@ -39,19 +41,19 @@ namespace Halt.Core.Desk.Cases
                     desk.Expected.RemoveAt(0);
                 }
 
-                desk.Train.Add(BuildFairly(desk.NextPersonId++, type, lesson, names, state, rules, costs));
+                desk.Train.Add(BuildFairly(desk.NextPersonId++, type, lesson, theme, names, state, rules, costs));
             }
         }
 
         /// <summary>Builds the case again with the next stream when the check finds it unfair.</summary>
         private static PersonRecord BuildFairly(
-            int id, PassengerType type, Lesson lesson, NameList names, RunState state, GameRules rules, DeskCosts costs)
+            int id, PassengerType type, Lesson lesson, DayTheme theme, NameList names, RunState state, GameRules rules, DeskCosts costs)
         {
             DeskContext context = state.Desk.Context;
             for (int attempt = 0; attempt < MostTries; attempt++)
             {
                 RandomStream random = state.Rolls.For(RollPurpose.CaseSeed, state.Flow.Day, (id * StreamsPerPerson) + attempt);
-                PersonRecord person = CaseBuilder.Build(type, names.Of(id), context.Rulebook, random, rules, lesson).ToRecord(id);
+                PersonRecord person = CaseBuilder.Build(type, names.Of(id), theme, context.Rulebook, random, rules, lesson).ToRecord(id);
                 var bag = new BagContents(person.Bag, rules);
                 IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, context.Rulebook, rules));
                 if (Fairness.IsFair(type, tells, context.Tools, costs))

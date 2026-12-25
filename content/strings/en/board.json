@@ -52,7 +52,7 @@
   "event.pull_scored": "Pull {pull} scores {score}. That makes {total} of {duty}.",
   "event.board_closed.met": "The Duty is met.",
   "event.board_closed.missed": "The Duty was not met.",
-  "event.evidence_filed": "{flap} joins your pool for good.",
+  "event.evidence_filed": "{flap} joins your pool for good. Every later pull can bring it up.",
   "event.seal_taken": "{seal} goes onto your rack.",
   "event.evidence_archived.one": "{number} unused Evidence flap goes to the archive.",
   "event.evidence_archived.many": "{number} unused Evidence flaps go to the archive."

@@ -36,14 +36,15 @@ namespace Halt.Core.Desk.Cases
         /// <summary>Waybills are written in round numbers.</summary>
         private const int WaybillStep = 50;
 
+        /// <param name="theme">What today's train is like.</param>
         /// <param name="lesson">Fits the type, see <see cref="FirstDay.TypeFor"/>.</param>
         public static CaseDraft Build(
-            PassengerType type, string name, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules, Lesson lesson = Lesson.None)
+            PassengerType type, string name, DayTheme theme, IReadOnlyList<Fact> rulebook, RandomStream random, GameRules rules, Lesson lesson = Lesson.None)
         {
             var bulletin = new Inspection(Array.Empty<DocumentKind>(), Array.Empty<Fact>(), rulebook);
             int today = bulletin.Line(FactField.Today)!.Value.Number;
             IReadOnlyList<DocumentKind> required = RequiredPapers(rulebook);
-            CaseDraft draft = BuildHonest(type, name, today, required.Contains(DocumentKind.MedicalSlip), random, rules);
+            CaseDraft draft = BuildHonest(type, name, theme, today, required.Contains(DocumentKind.MedicalSlip), random, rules);
             FirstDay.KeepFewPapers(draft, lesson);
             if (lesson == Lesson.None || lesson == Lesson.Usual)
             {
@@ -121,7 +122,7 @@ namespace Halt.Core.Desk.Cases
             for (int i = 0; i < MostTriesToPack; i++)
             {
                 List<FoldedCloth> clothes = Clothes.Roll(interior, random, rules);
-                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, clothes, ShuffleBelongings(rules, random), count, rules, random);
+                List<PackedItem>? packed = Packer.PackWithinAllowance(interior, clothes, ShuffleBelongings(draft.Theme, rules, random), count, rules, random);
                 if (packed != null)
                 {
                     draft.Clothes = clothes;
@@ -135,29 +136,29 @@ namespace Halt.Core.Desk.Cases
 
         private static int RollTells(RandomStream random) => RollExtraTell(random) ? FewestTells + 1 : FewestTells;
 
-        private static CaseDraft BuildHonest(PassengerType type, string fullName, int today, bool needsSlip, RandomStream random, GameRules rules)
+        private static CaseDraft BuildHonest(
+            PassengerType type, string fullName, DayTheme theme, int today, bool needsSlip, RandomStream random, GameRules rules)
         {
             WorldDefinition world = rules.World;
             PeopleDefinition people = world.People;
             FactValue name = FactValue.Of(FactKind.Name, fullName);
             Region region = random.Pick(world.Regions);
             List<Place> stops = PlacesOf(world, onLine: true);
-            random.Shuffle(stops);
-            Place to = stops[0];
-            Place from = stops[1];
+            Place to = theme.Destinations.Pick(stops, stop => stop.Term.Id, random);
+            Place from = PaperFaults.PickOther(stops, to, random);
             FactValue destination = FactValue.Of(FactKind.Place, to.Term.Id);
             FactValue boardedAt = FactValue.Of(FactKind.Place, from.Term.Id);
             FactValue stay = FactValue.Of(FactKind.Days, random.Range(ShortestStay, LongestStay + 1));
-            Purpose purpose = random.Pick(world.Purposes);
+            Purpose purpose = theme.Purposes.Pick(world.Purposes, reasonToTravel => reasonToTravel.Term.Id, random);
             FactValue reason = FactValue.Of(FactKind.Purpose, purpose.Term.Id);
 
-            var draft = new CaseDraft(type, random.Pick(people.Bodies), random.Pick(rules.Bags).Id)
+            var draft = new CaseDraft(type, theme, random.Pick(people.Bodies), theme.Bags.Pick(rules.Bags, bag => bag.Id, random).Id)
             {
                 ReasonPaper = purpose.IsWork ? DocumentKind.WorkOrder : DocumentKind.InvitationLetter,
             };
             PackBelongings(draft, random, rules);
 
-            draft.Face[FactField.Hat] = FactValue.Of(FactKind.Hat, random.Pick(people.Hats).Id);
+            draft.Face[FactField.Hat] = FactValue.Of(FactKind.Hat, theme.Hats.Pick(people.Hats, hat => hat.Id, random).Id);
             draft.Face[FactField.Scar] = FactValue.Of(FactKind.Scar, random.Pick(people.Scars).Id);
             draft.Face[FactField.Height] = FactValue.Of(FactKind.Height, random.Range(people.LowestHeight, people.HighestHeight + 1));
 
@@ -201,7 +202,7 @@ namespace Halt.Core.Desk.Cases
             return draft;
         }
 
-        private static List<GoodsDefinition> ShuffleBelongings(GameRules rules, RandomStream random)
+        private static List<GoodsDefinition> ShuffleBelongings(DayTheme theme, GameRules rules, RandomStream random)
         {
             var allowed = new List<GoodsDefinition>();
             foreach (GoodsDefinition goods in rules.World.Goods)
@@ -212,7 +213,7 @@ namespace Halt.Core.Desk.Cases
                 }
             }
 
-            random.Shuffle(allowed);
+            theme.Belongings.Shuffle(allowed, goods => goods.Term.Id, random);
             return allowed;
         }
 

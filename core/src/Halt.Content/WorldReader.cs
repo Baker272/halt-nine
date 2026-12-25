@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Halt.Core.Desk;
 using Halt.Core.Voxels;
 using Halt.Core.World;
@@ -17,13 +18,16 @@ namespace Halt.Content
         public const string PeoplePath = Folder + "people.json";
         public const string GoodsPath = Folder + "goods.json";
 
-        public static readonly string[] Paths = { RegionsPath, PlacesPath, PurposesPath, PeoplePath, GoodsPath };
+        public const string ThemesPath = Folder + "themes.json";
+
+        public static readonly string[] Paths = { RegionsPath, PlacesPath, PurposesPath, PeoplePath, GoodsPath, ThemesPath };
 
         private readonly HashSet<string> _ids = new HashSet<string>();
         private readonly List<Region> _regions = new List<Region>();
         private readonly List<Place> _places = new List<Place>();
         private readonly List<Purpose> _purposes = new List<Purpose>();
         private readonly List<(ObjectReader Entry, Term Term, string ModelId)> _goods = new List<(ObjectReader, Term, string)>();
+        private readonly List<(ObjectReader Entry, DayTheme Theme)> _themes = new List<(ObjectReader, DayTheme)>();
         private PeopleDefinition? _people;
         private ObjectReader? _peopleReader;
 
@@ -81,6 +85,21 @@ namespace Halt.Content
                     }
 
                     break;
+                case ThemesPath:
+                    foreach (ObjectReader entry in reader.Objects("themes"))
+                    {
+                        _themes.Add((entry, new DayTheme(
+                            ReadTerm(entry, "theme."), ReadOdds(entry, "purposes"), ReadOdds(entry, "destinations"), ReadOdds(entry, "belongings"),
+                            ReadOdds(entry, "bags"), ReadOdds(entry, "hats"))));
+                        entry.Finish();
+                    }
+
+                    if (_themes.Count < 2)
+                    {
+                        reader.Report("There must be at least two themes, or every day would have the same one.");
+                    }
+
+                    break;
                 default:
                     reader.Report("Nothing loads this file. Check its name.");
                     return;
@@ -134,7 +153,36 @@ namespace Halt.Content
             }
 
             goods.Sort((a, b) => string.CompareOrdinal(a.Term.Id, b.Term.Id));
-            return _people == null ? null : new WorldDefinition(_regions, _places, _purposes, _people, goods);
+            if (_people == null)
+            {
+                return null;
+            }
+
+            CheckThemes(models, goods);
+            return new WorldDefinition(_regions, _places, _purposes, _people, goods, _themes.ConvertAll(t => t.Theme));
+        }
+
+        private static Odds ReadOdds(ObjectReader reader, string name) =>
+            new Odds(reader.OptionalNumbersByName(name, Odds.LowestWeight, Odds.HighestWeight));
+
+        private void CheckThemes(IReadOnlyList<ModelDefinition> models, List<GoodsDefinition> goods)
+        {
+            foreach ((ObjectReader entry, DayTheme theme) in _themes)
+            {
+                Check(theme.Purposes, "purpose", id => _purposes.Exists(p => p.Term.Id == id));
+                Check(theme.Destinations, "stop on the line", id => _places.Exists(p => p.IsOnLine && p.Term.Id == id));
+                Check(theme.Belongings, "harmless thing", id => goods.Exists(g => g.Contraband == ContrabandClass.None && g.Term.Id == id));
+                Check(theme.Bags, "bag", id => models.Any(m => m.Spaces.Count > 0 && m.Id == id));
+                Check(theme.Hats, "hat", id => _people!.Hats.Any(h => h.Id == id));
+
+                void Check(Odds odds, string what, Func<string, bool> exists)
+                {
+                    foreach (string id in odds.Listed.Where(id => !exists(id)))
+                    {
+                        entry.Report("There is no " + what + " \"" + id + "\".");
+                    }
+                }
+            }
         }
 
         private void ReadPeople(ObjectReader reader)

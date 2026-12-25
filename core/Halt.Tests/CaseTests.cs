@@ -426,12 +426,12 @@ namespace Halt.Tests
         private static IReadOnlyList<Fact> RulebookOf(int stream) => RulebookWriter.Write(1 + (stream % 30), new Rolls((ulong)stream), Rules);
 
         private static CaseDraft Draft(PassengerType type, int stream) =>
-            CaseBuilder.Build(type, new NameList(new Rolls((ulong)stream), Rules.World.People).Of(1), RulebookOf(stream), RandomStream.Create((ulong)stream, 7), Rules);
+            CaseBuilder.Build(type, new NameList(new Rolls((ulong)stream), Rules.World.People).Of(1), DayTheme.Ordinary, RulebookOf(stream), RandomStream.Create((ulong)stream, 7), Rules);
 
         private static PassengerView ViewOf(CaseDraft draft)
         {
             PersonRecord person = draft.ToRecord(1);
-            return new PassengerView(person, new Knowledge(), 1, new BagOnDesk(1, person.Bag, Rules));
+            return new PassengerView(person, new Knowledge(), 1, new BagOnDesk(1, person.Bag, Rules), mentionsTheme: false);
         }
     }
 }
