@@ -8,6 +8,7 @@ Shader "Halt Nine/Voxel Lit"
     {
         _GlowStrength ("Glow strength", Float) = 4
         _Wear ("How far worn edges go to their light colour", Range(0, 1)) = 0.55
+        _LampBounce ("Takes the bounced light of the lamp", Range(0, 1)) = 1
     }
 
     SubShader
@@ -20,6 +21,7 @@ Shader "Halt Nine/Voxel Lit"
         CBUFFER_START(UnityPerMaterial)
             float _GlowStrength;
             half _Wear;
+            half _LampBounce;
         CBUFFER_END
         ENDHLSL
 
@@ -117,7 +119,7 @@ Shader "Halt Nine/Voxel Lit"
                 lighting.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 lighting.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 lighting.fogCoord = input.fog;
-                lighting.bakedGI = HaltRoomLight(input.positionWS, lighting.normalWS, SampleSH(lighting.normalWS));
+                lighting.bakedGI = HaltRoomLight(input.positionWS, lighting.normalWS, SampleSH(lighting.normalWS), _LampBounce);
                 lighting.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 lighting.shadowMask = half4(1, 1, 1, 1);
 

@@ -77,6 +77,8 @@ namespace HaltNine.Voxel.Tests
             Vector3 expected = (_light.Sample(BakedLight.Layer.Lamp, spot, Vector3.right) * 2f)
                 + (_light.Sample(BakedLight.Layer.Still, spot, Vector3.right) * 3f);
             AssertSame(Ask(2, _booth.transform.TransformPoint(spot), _booth.transform.TransformDirection(Vector3.right)), expected, "both layers");
+            Vector3 onlyCold = _light.Sample(BakedLight.Layer.Still, spot, Vector3.right) * 3f;
+            AssertSame(Ask(2, _booth.transform.TransformPoint(spot), _booth.transform.TransformDirection(Vector3.right), lampShare: 0f), onlyCold, "without the lamp");
             AssertSame(Ask(2, _booth.transform.TransformPoint(_light.High + (Vector3.one * 2f)), Vector3.up), flat, "far away");
 
             holder.SetActive(false);
@@ -110,12 +112,13 @@ namespace HaltNine.Voxel.Tests
         }
 
         /// <summary>Runs the shader for one pixel. 0 is the lamp layer, 1 the still one, 2 all of the room light.</summary>
-        private static Vector3 Ask(int what, Vector3 spot, Vector3 normal)
+        private static Vector3 Ask(int what, Vector3 spot, Vector3 normal, float lampShare = 1f)
         {
             var material = new Material(Shader.Find("Hidden/Halt Nine/Baked Light Probe"));
             material.SetVector("_Spot", spot);
             material.SetVector("_Normal", normal);
             material.SetFloat("_Answer", what);
+            material.SetFloat("_LampShare", lampShare);
             var target = new RenderTexture(1, 1, 0, RenderTextureFormat.ARGBFloat);
             RenderTexture before = RenderTexture.active;
             RenderTexture.active = target;
