@@ -19,6 +19,8 @@ using HaltNine.Voxel;
 using HaltNine.Voxel.Bodies;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -66,6 +68,9 @@ public sealed class DayTests
         yield return _rehearsal.Frames("04-open");
         Must(Day.Do(new TakeXRay()));
         yield return _rehearsal.Frames("05-plate", ScreenLayout.Cover, ScreenLayout.Inner);
+        Day.FinishMotion();
+        yield return null;
+        Assert.That(VolumeManager.instance.stack.GetComponent<Bloom>().intensity.value, Is.EqualTo(0f), "no halo lies over an empty space on the plate");
         PassengerView person = Day.Now.Desk.Passenger!;
         Fact first = person.Documents[0].Facts[0];
         Fact second = person.Documents[1].Facts[0];

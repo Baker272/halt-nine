@@ -83,6 +83,8 @@ namespace HaltNine.Booth
         private RigView _cabinet = null!;
         private RigView _leverRig = null!;
         private XRayGlass? _glass;
+        private Light _plateOnDesk = null!;
+        private Light _powerLamp = null!;
         private XRayPlate? _plate;
         private Verdict? _raised;
 
@@ -355,6 +357,9 @@ namespace HaltNine.Booth
             if (_glass != null)
             {
                 _glass.Power = _power.Value;
+                float lit = _plate == null ? 0f : _power.Value;
+                _plateOnDesk.intensity = lit * PlateOnDesk;
+                _powerLamp.intensity = lit * PowerLamp;
             }
 
             // The shade carries its bulb, and the big light sways a little with it, so all shadows move.
@@ -440,7 +445,11 @@ namespace HaltNine.Booth
         }
 
         /// <summary>How much the lit glass throws on its cabinet and the desk. It is the same for every bag.</summary>
-        private const float PlateSpill = 0.1f;
+        private const float PlateSpill = 0.03f;
+
+        /// <summary>What the lit glass throws on the desk before it, and the little power lamp on the wood beside it.</summary>
+        private const float PlateOnDesk = 0.7f;
+        private const float PowerLamp = 0.13f;
         private const float LeverRest = 16f;
         private const float LeverDown = -25f;
         private const float LeverNotch = -13f;
@@ -485,6 +494,11 @@ namespace HaltNine.Booth
             _glass = XRayGlass.Create(GlassWidth, GlassHeight, Shelf.Voxel, _shelf.Look.XRayMaterial, _cabinet.transform);
             _glass.transform.localPosition = new Vector3(10f, 24f, 9.9f) * Shelf.Voxel;
             _glass.SpillStrength = PlateSpill;
+
+            // Both follow only the power of the glass, so they are the same for every bag.
+            _plateOnDesk = AddLamp("Plate on the Desk", Places.Cabinet + new Vector3(0.29f, 0.26f, -0.05f), new Color(0.44f, 0.82f, 0.84f), 0f, 0.9f);
+            Narrow(_plateOnDesk, Places.Cabinet + new Vector3(0.29f, 0f, -0.3f), 105f, 10f);
+            _powerLamp = AddLamp("Power Lamp", Places.Cabinet + new Vector3(0.68f, 0.14f, -0.13f), new Color(1f, 0.62f, 0.32f), 0f, 0.75f);
         }
 
         public FindOnDesk Find { get; private set; } = null!;

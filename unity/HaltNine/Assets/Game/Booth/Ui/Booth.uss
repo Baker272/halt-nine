@@ -4,14 +4,16 @@
     --night-soft: rgba(20, 27, 36, 0.92);
     --steel: rgb(60, 84, 104);
     --fog: rgb(143, 169, 181);
-    /* Paper that lies in the light of a lamp. Ink on it keeps a contrast of at least 7 to 1. */
-    --paper: rgb(198, 188, 162);
-    --paper-worn: rgb(178, 168, 142);
+    /* Paper that lies in the light of a lamp. It stays darker than the lamp's pool on the mat. Ink on it keeps a contrast of at least 4.5 to 1. */
+    --paper: rgb(168, 147, 112);
+    --paper-worn: rgb(160, 138, 104);
+    --cream: rgb(198, 188, 162);
+    --cream-worn: rgb(178, 168, 142);
     --pale: rgb(233, 237, 230);
-    --ink: rgb(27, 36, 48);
-    --ink-soft: rgb(40, 44, 46);
-    --ink-red: rgb(92, 22, 10);
-    --ink-green: rgb(26, 46, 18);
+    --ink: rgb(18, 24, 32);
+    --ink-soft: rgb(24, 26, 26);
+    --ink-red: rgb(62, 12, 5);
+    --ink-green: rgb(16, 34, 10);
     --lamp: rgb(242, 184, 75);
     --red: rgb(196, 81, 45);
     --verdigris: rgb(94, 127, 75);
@@ -127,7 +129,7 @@
 }
 .tab-fixed { flex-grow: 0; border-width: 1px; border-color: var(--brass); }
 .tab-open { background-color: var(--paper); }
-.tab-text { font-size: var(--text-small); color: var(--paper-worn); }
+.tab-text { font-size: var(--text-small); color: var(--cream-worn); }
 .tab-open > .tab-text { color: var(--ink); -unity-font-style: bold; }
 .tab-sign { width: 16px; height: 16px; margin-right: 4px; }
 .tab-open > .tab-sign { -unity-background-image-tint-color: var(--ink); }
@@ -200,7 +202,7 @@
 .chapter-open > .chapter-title { -unity-font-style: bold; }
 
 /* Signs */
-.sign { background-size: contain; background-repeat: no-repeat; background-position: center; -unity-background-image-tint-color: var(--paper); flex-shrink: 0; }
+.sign { background-size: contain; background-repeat: no-repeat; background-position: center; -unity-background-image-tint-color: var(--cream); flex-shrink: 0; }
 
 /* Buttons */
 .controls { padding: 4px 8px; }
@@ -337,7 +339,7 @@
     border-color: rgb(34, 34, 42);
 }
 .flap-sign { width: 24px; height: 24px; }
-.flap-value { font-size: 18px; -unity-font-style: bold; color: var(--paper); }
+.flap-value { font-size: 18px; -unity-font-style: bold; color: var(--cream); }
 .suit-paper { border-bottom-color: rgb(86, 180, 233); }
 .suit-goods { border-bottom-color: rgb(230, 159, 0); }
 .suit-body { border-bottom-color: rgb(204, 121, 167); }
@@ -364,7 +366,7 @@
     border-color: var(--ink);
     background-color: rgb(34, 34, 42);
 }
-.suit > .tool-text { color: var(--paper); }
+.suit > .tool-text { color: var(--cream); }
 .suit.armed { border-color: var(--lamp); }
 .suit-sign { width: 24px; height: 24px; }
 .suit-bonus { font-size: var(--text-small); color: var(--lamp); }

@@ -231,6 +231,7 @@ namespace HaltNine.Booth
             _booth.Finish();
             SettlePieces();
             _camera.Finish();
+            _focus.Tick(1f);
         }
 
         private void Awake()
@@ -295,6 +296,7 @@ namespace HaltNine.Booth
             FitScreen();
             LogFrame();
             _camera.Tick(Time.deltaTime);
+            _focus.Tick(Time.deltaTime);
             FrameBooth(atOnce: false);
             ReadKeys();
             _shows.Tick(Time.deltaTime);
@@ -558,7 +560,7 @@ namespace HaltNine.Booth
             bool drawsAll = _shape.Layout == ScreenLayout.Inner || _shape.Layout == ScreenLayout.Mac;
             _screen.CoverAround(drawsAll ? (Rect?)null : open);
             _camera.Aim(Places.FrameOf(shot, _shape.Layout), open, _shape.Aspect, drawsAll, jump);
-            _focus.Set(_camera.DistanceTo(Places.Window));
+            _focus.Set(_camera.DistanceTo(Places.Window), shot == Shot.Plate);
         }
 
         private Ray RayThrough(Vector2 panel)
