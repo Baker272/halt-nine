@@ -286,7 +286,7 @@ namespace Halt.Cli
                 Console.WriteLine("      " + finding.Rule);
             }
 
-            foreach (TextLine earned in summary.Earned)
+            foreach (TextLine earned in summary.Exhibit == null ? summary.Earned : summary.Earned.Append(summary.Exhibit))
             {
                 Console.WriteLine("    " + earned);
             }

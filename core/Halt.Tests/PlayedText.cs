@@ -119,6 +119,7 @@ namespace Halt.Tests
                 foreach (CaseSummary summary in end.Desk.Results.Select(Text.Summary))
                 {
                     Show(Others, summary.Earned.Append(summary.Headline).Concat(summary.Findings.Select(f => f.What)));
+                    Show(Others, summary.Exhibit == null ? Array.Empty<TextLine>() : new[] { summary.Exhibit });
                     Show(Rules, summary.Findings.Select(f => f.Rule));
                 }
 
