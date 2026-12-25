@@ -37,7 +37,7 @@ namespace HaltNine.Booth
         public static VisualElement SealCard(SealDefinition seal, Action? tapped)
         {
             VisualElement card = tapped == null ? Make.Box("seal") : Make.Tap(tapped, "seal", "seal-offer");
-            return card.Holding(Make.Text(seal.Name, "seal-name"), Make.Text(seal.Text, "body"));
+            return card.Holding(Make.Box("seal-head").Holding(Make.Text(seal.Name, "seal-name"), Make.Text(seal.Text, "seal-text")));
         }
 
         public static VisualElement FlapTile(Flap flap)

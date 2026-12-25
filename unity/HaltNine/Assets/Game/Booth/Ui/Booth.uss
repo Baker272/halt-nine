@@ -364,8 +364,11 @@
 .suit.armed { border-color: var(--lamp); }
 .suit-sign { width: 24px; height: 24px; }
 .suit-bonus { font-size: var(--text-small); color: var(--lamp); }
-.seal { padding: 8px 10px; margin: 4px 0; border-radius: 6px; background-color: var(--paper-worn); min-height: 48px; border-width: 1px; border-color: var(--fog); }
+.seal { padding: 5px 10px; margin: 3px 0; justify-content: center; border-radius: 6px; background-color: var(--paper-worn); min-height: 48px; border-width: 1px; border-color: var(--fog); }
 .seal-offer { border-width: 2px; border-color: var(--brass); }
+.seal-head { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.seal-head > .seal-name { margin-right: 8px; }
+.seal-text { font-size: var(--text-body); color: var(--ink); flex-shrink: 1; }
 .seal-plan { color: var(--ink); -unity-font-style: bold; margin-top: 2px; }
 .seal-name { font-size: var(--text-value); -unity-font-style: bold; color: var(--ink); }
 .pattern { flex-direction: row; align-items: center; min-height: 44px; border-top-width: 1px; border-color: var(--paper-worn); }
