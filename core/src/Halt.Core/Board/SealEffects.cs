@@ -10,6 +10,7 @@ namespace Halt.Core.Board
         private readonly int _proof;
 
         public ProofPerFlap(Suit suit, int proof)
+            : base(new SealAsk(SealAskKind.SuitFlaps, suit))
         {
             _suit = suit;
             _proof = proof;
@@ -38,6 +39,7 @@ namespace Halt.Core.Board
         /// <param name="suit">The suit it was filed under, not its true one.</param>
         /// <param name="proof">Added each time.</param>
         public ProofPerPinnedFlap(Suit suit, int proof)
+            : base(new SealAsk(SealAskKind.SuitPins, suit))
         {
             _suit = suit;
             _proof = proof;
@@ -63,6 +65,7 @@ namespace Halt.Core.Board
         private readonly int _times;
 
         public PinnedValueAgain(int times)
+            : base(new SealAsk(SealAskKind.AnyPins))
         {
             _times = times;
         }
@@ -92,6 +95,7 @@ namespace Halt.Core.Board
         /// <param name="weight">Added for each.</param>
         /// <param name="suit">Null counts every suit. A Clean Sheet has none.</param>
         public WeightPerPattern(PatternKind? pattern, int weight, Suit? suit = null)
+            : base(new SealAsk(KindOf(pattern, suit), suit, pattern: pattern))
         {
             _suit = suit;
             _pattern = pattern;
@@ -111,6 +115,10 @@ namespace Halt.Core.Board
 
             return amount;
         }
+
+        private static SealAskKind KindOf(PatternKind? pattern, Suit? suit) => pattern == null
+            ? suit == null ? SealAskKind.AnyPattern : SealAskKind.SuitPatterns
+            : suit == null ? SealAskKind.Pattern : SealAskKind.PatternInSuit;
     }
 
     /// <summary>Adds Weight for each pattern that lies fully in one row.</summary>
@@ -124,6 +132,7 @@ namespace Halt.Core.Board
         /// <param name="weight">Added for each.</param>
         /// <param name="suit">Null counts every suit. A Clean Sheet has none.</param>
         public WeightPerPatternInRow(int row, int weight, Suit? suit = null)
+            : base(new SealAsk(suit == null ? SealAskKind.Row : SealAskKind.SuitInRow, suit, row))
         {
             _suit = suit;
             _row = row;
@@ -153,6 +162,7 @@ namespace Halt.Core.Board
         private readonly int _thousandths;
 
         public TimesIfSuitsScore(int atLeast, int thousandths)
+            : base(new SealAsk(SealAskKind.ManySuits, number: atLeast))
         {
             _atLeast = atLeast;
             _thousandths = thousandths;
@@ -179,6 +189,7 @@ namespace Halt.Core.Board
         private readonly int _thousandths;
 
         public TimesIfPinsScoreInRows(int atLeast, int thousandths)
+            : base(new SealAsk(SealAskKind.PinsInRows, number: atLeast))
         {
             _atLeast = atLeast;
             _thousandths = thousandths;
@@ -212,6 +223,7 @@ namespace Halt.Core.Board
 
         /// <param name="pull">1 for the first pull of the day.</param>
         public TimesOnPull(int pull, int thousandths)
+            : base(new SealAsk(SealAskKind.OnePull, number: pull))
         {
             _pull = pull;
             _thousandths = thousandths;

@@ -20,9 +20,13 @@ namespace Halt.Core.Board
         /// <summary>The factor in thousandths that changes nothing.</summary>
         internal const int TimesOne = 1000;
 
-        private protected SealEffect()
+        private protected SealEffect(SealAsk ask)
         {
+            Ask = ask;
         }
+
+        /// <summary>What the player has to do to get the most out of it.</summary>
+        public SealAsk Ask { get; }
 
         internal abstract ScorePass Pass { get; }
 

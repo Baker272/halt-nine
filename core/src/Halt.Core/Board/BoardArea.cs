@@ -253,7 +253,10 @@ namespace Halt.Core.Board
             return null;
         }
 
-        /// <summary>Picks from the seals the player does not have. A full rack gets no offer.</summary>
+        /// <summary>
+        /// Picks from the seals the player does not have, so that no two ask for the same suit, row or
+        /// pattern while there are others to pick. A full rack gets no offer.
+        /// </summary>
         private static void OfferSeals(RunState state, GameRules rules)
         {
             BoardState board = state.Board;
@@ -263,21 +266,25 @@ namespace Halt.Core.Board
                 return;
             }
 
-            var missing = new List<string>();
+            var missing = new List<SealDefinition>();
             foreach (SealDefinition seal in rules.Seals)
             {
                 if (!board.Rack.Contains(seal.Id))
                 {
-                    missing.Add(seal.Id);
+                    missing.Add(seal);
                 }
             }
 
             RandomStream luck = state.Rolls.For(RollPurpose.SealOffer, state.Flow.Day, 0);
-            while (missing.Count > 0 && board.Offer.Count < rules.Board.SealsOffered)
+            var offered = new List<SealDefinition>();
+            while (missing.Count > 0 && offered.Count < rules.Board.SealsOffered)
             {
-                int pick = luck.Range(0, missing.Count);
-                board.Offer.Add(missing[pick]);
-                missing.RemoveAt(pick);
+                List<SealDefinition> others = missing.FindAll(seal => !offered.Exists(seal.Overlaps));
+                List<SealDefinition> choice = others.Count > 0 ? others : missing;
+                SealDefinition pick = choice[luck.Range(0, choice.Count)];
+                offered.Add(pick);
+                missing.Remove(pick);
+                board.Offer.Add(pick.Id);
             }
         }
 
