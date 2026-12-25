@@ -64,7 +64,7 @@ namespace Halt.Content
                     : _table.Line("hint.reflip.paid", new Slot("price", board.ReflipPrice), new Slot("pressure", board.Pressure)));
             }
 
-            ScoreStep? pattern = board.Preview!.Steps.FirstOrDefault(step => step.Kind == ScoreStepKind.Pattern);
+            ScoreStep? pattern = board.Preview?.Steps.FirstOrDefault(step => step.Kind == ScoreStepKind.Pattern);
             TextLine first = pattern == null
                 ? _table.Line("hint.lock.nothing")
                 : _table.Line(

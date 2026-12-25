@@ -37,9 +37,13 @@ namespace Halt.Cli
                 ("The same while the tally has bags (search only)", Plan(new BagPlan(0))),
                 ("Search, and weighs who is caught", Plan(new BagPlan(0, 0))),
                 ("Hunt: search, weigh and X-ray who is caught", Plan(new BagPlan(0, 0, 0))),
-                ("Hunt from every third with a bag", Plan(new BagPlan(0, 0.33, 0.33))),
                 ("Hunt from every second with a bag", Plan(new BagPlan(0, 0.5, 0.5))),
                 ("Hunt only when it has to be them", Plan(new BagPlan(0, 1, 1))),
+                ("Hunt, and stops once every count is zero", Leaves(desk => Left(desk) == 0)),
+                ("Hunt, but calls only the first half", Leaves(desk => 2 * desk.PassengersCalled >= desk.PassengersOnTrain)),
+                ("Hunt, but stops while one count is left", Leaves(desk => Left(desk) <= 1)),
+                ("Hunt, but never calls the last one", Leaves(desk => desk.PassengersCalled == desk.PassengersOnTrain - 1)),
+                ("Calls nobody", Leaves(desk => true)),
                 ("Solver: looks until it is sure", new CaseSolver(catalogue, Care.WithTally)),
             };
 
@@ -60,6 +64,10 @@ namespace Halt.Cli
                 bestDays);
 
             IDeskPlayer Plan(BagPlan plan) => new CaseSolver(catalogue, Care.WithTally, plan: plan);
+
+            IDeskPlayer Leaves(Func<DeskView, bool> stops) => new EarlyLeaver(new CaseSolver(catalogue, Care.WithTally, plan: new BagPlan(0, 0, 0)), stops);
+
+            static int Left(DeskView desk) => desk.Tally!.Rows.Sum(r => r.Left);
 
             Day[][] PlayAll(IDeskPlayer desk, Func<ulong, BoardBot> board) =>
                 Enumerable.Range(0, runs).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, desk, board((ulong)seed))).ToArray();
@@ -107,10 +115,10 @@ namespace Halt.Cli
                     {
                         Text(100 * Met(days), "0.0"),
                         days == best ? "best" : Text(mean, "0.0") + " (" + Text(error, "0.0") + ")",
-                        Text((double)all.Sum(d => d.ToolPressure) / all.Sum(d => d.Passengers), "0.0"),
+                        Text((double)all.Sum(d => d.ToolPressure) / Math.Max(1, all.Sum(d => d.Passengers)), "0.0"),
                         Text(all.Average(d => d.Exhibits), "0.00"),
                         Text(all.Average(d => d.Evidence), "0.0"),
-                        Text(100.0 * all.Sum(d => d.WrongStamps) / all.Sum(d => d.Passengers), "0.0") + "%",
+                        Text(100.0 * all.Sum(d => d.WrongStamps) / Math.Max(1, all.Sum(d => d.Passengers)), "0.0") + "%",
                         Text(all.Average(d => d.PressureIntoReflips), "0"),
                         Text(all.Average(d => d.PressureUnused), "0"),
                     })) + " |");

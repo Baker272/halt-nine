@@ -36,7 +36,7 @@ namespace HaltNine.Booth
         // On a Mac and an open phone the room shows behind the papers too, so the wall goes on far past the desk.
         public const float WallLeft = -4.6f;
         public const float WallRight = 5f;
-        public const float WallLow = -2.4f;
+        public const float WallLow = -1.7f;
         public const float WallHigh = 3f;
 
         /// <summary>The middle of the window's lower edge.</summary>
