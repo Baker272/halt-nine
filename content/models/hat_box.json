@@ -1,0 +1,48 @@
+{
+  "id": "model.hat_box",
+  "voxel_mm": 5,
+  "spaces": [
+    {
+      "name": "main",
+      "kind": "items",
+      "low": [
+        13,
+        13,
+        4
+      ],
+      "high": [
+        57,
+        51,
+        32
+      ]
+    },
+    {
+      "name": "crown_pad",
+      "kind": "hiding",
+      "low": [
+        18,
+        52,
+        3
+      ],
+      "high": [
+        52,
+        59,
+        32
+      ]
+    },
+    {
+      "name": "base_padding",
+      "kind": "hiding",
+      "low": [
+        18,
+        5,
+        3
+      ],
+      "high": [
+        52,
+        12,
+        32
+      ]
+    }
+  ]
+}

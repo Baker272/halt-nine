@@ -72,6 +72,10 @@ namespace Halt.Content
             {
                 lines.Add(_table.Line("bulletin.offer"));
             }
+            else if (now.Board.Rack.Count >= _rules.Board.RackSlots)
+            {
+                lines.Add(_table.Line("bulletin.full_rack", new Slot("number", _rules.Board.RackSlots)));
+            }
 
             return lines;
         }

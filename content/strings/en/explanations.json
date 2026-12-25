@@ -86,7 +86,7 @@
   "about.word.pin": "Puts a flap of Evidence on the Board, where it stays for the whole pull.",
   "about.word.lock": "Keeps a flap where it is when the others turn over.",
   "about.word.file": "You choose the suit of pinned Evidence, and its true suit adds {bonus} to its value.",
-  "about.word.pool": "All the flaps that the lever can bring up.",
+  "about.word.pool": "All the flaps that the lever can bring up, on every day of the run.",
   "about.word.evidence": "Flaps you earned at the desk, each good for one pin.",
   "about.word.seal": "Bends the rules of the Board in your favour for as long as you own it.",
   "about.word.rack": "Where your seals hang, and they multiply from left to right.",

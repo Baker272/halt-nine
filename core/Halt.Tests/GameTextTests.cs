@@ -27,6 +27,9 @@ namespace Halt.Tests
         private const int LongestRule = 80;
         private const int LongestOther = 120;
 
+        /// <summary>A longer one wraps on the closed phone and pushes the last seal off the screen.</summary>
+        private const int LongestSealLine = 46;
+
         /// <summary>By then everyone has said every version of every line. See <see cref="Voice"/>.</summary>
         private const int EveryVoice = 8 * 16;
 
@@ -149,14 +152,16 @@ namespace Halt.Tests
 
             SealEffect[] effects =
             {
-                new ProofPerFlap(Suit.Body, 1), new ProofPerPinnedFlap(Suit.Body, 1), new PinnedValueAgain(1),
+                new ProofPerFlap(Suit.Goods, 1), new ProofPerPinnedFlap(Suit.Goods, 1), new PinnedValueAgain(1),
                 new WeightPerPattern(null, 1), new WeightPerPattern(PatternKind.ThroughLine, 1),
-                new WeightPerPattern(null, 1, Suit.Body), new WeightPerPattern(PatternKind.ThroughLine, 1, Suit.Body),
-                new WeightPerPatternInRow(1, 1), new WeightPerPatternInRow(1, 1, Suit.Body),
+                new WeightPerPattern(null, 1, Suit.Goods), new WeightPerPattern(PatternKind.ThroughLine, 1, Suit.Goods),
+                new WeightPerPatternInRow(1, 1), new WeightPerPatternInRow(1, 1, Suit.Goods),
                 new TimesIfSuitsScore(3, 1), new TimesIfPinsScoreInRows(3, 1), new TimesOnPull(3, 1),
             };
             Assert.Equal(Enum.GetValues<SealAskKind>(), effects.Select(e => e.Ask.Kind));
-            CheckSentences(effects.Select(e => Text.Today(new SealDefinition("seal.x", "X", "X", 1, "common", new[] { e }, null, false))));
+            string[] longest = effects.Select(e => Text.Today(new SealDefinition("seal.x", "X", "X", 1, "common", new[] { e }, null, false))).ToArray();
+            CheckSentences(longest);
+            Assert.All(lines.Concat(longest), line => Assert.True(line.Length <= LongestSealLine, line));
         }
 
         [Fact]
@@ -247,6 +252,24 @@ namespace Halt.Tests
             Assert.Equal("Claims for this case: 0 of 2.", Text.Claims(run.Observe().Desk.Passenger!).ToString());
             Observation dawn = Simulation.StartRun(1, PlayedText.Content.Rules).Observe();
             Assert.Contains(Text.Bulletin(dawn), line => line.ToString().StartsWith("Each case has room for 2 claims", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Dawn_says_that_the_rack_is_full_instead_of_offering_a_seal()
+        {
+            Simulation run = Simulation.StartRun(1, PlayedText.Content.Rules);
+            int slots = PlayedText.Content.Rules.Board.RackSlots;
+            for (int day = 1; day <= slots + 1; day++)
+            {
+                string[] lines = Text.Bulletin(run.Observe()).Select(l => l.ToString()).ToArray();
+                Assert.Equal(day <= slots, lines.Contains("You may take one seal before the platform opens."));
+                Assert.Equal(day > slots, lines.Contains("Your rack is full: 5 seals are all it holds."));
+                run.Execute(new TakeSeal(0));
+                run.Execute(new OpenPlatform());
+                run.Execute(new SendTrain());
+                TestRules.PlayBoard(run);
+                run.Execute(new EndDay());
+            }
         }
 
         [Fact]

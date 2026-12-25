@@ -73,7 +73,7 @@
   "ui.pins.none": "Pull the lever. Three of a kind side by side is where a score begins.",
   "ui.pins.some": "Tap a flap, choose what it proves, then tap a place on the Board. You have {number} pins for each pull.",
   "ui.flipping": "Tap the flaps you want to keep and flip the rest, or score it. The Maths page has the number.",
-  "ui.closed": "You may put one flap of Evidence into the pool for good. The rest goes to the archive.",
+  "ui.closed": "One flap may join your pool for good. Every later pull can bring it up. The rest is archived.",
   "ui.right_now": "Worth {score} right now",
   "ui.pull.scored": "Pull {number}: {score}"
 }
