@@ -231,7 +231,7 @@ namespace HaltNine.Booth
             {
                 if (_strike?.Verdict != stamp.Key)
                 {
-                    stamp.Value.Hop.Kick(Between(0.3f, 0.45f) * strength);
+                    stamp.Value.Hop.Kick(0.05f + (Between(0.3f, 0.45f) * strength));
                 }
             }
 
