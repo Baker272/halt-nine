@@ -119,7 +119,7 @@ All three have the same box, the same points and the same two layers, so each on
 
 Compared with a path traced picture, `dawn` is 0.44 off and `evening` 0.29, where one flat colour is 0.72 and 0.66 off. The sun's warm patches lie where they should, but with 8 cm between two points the thin shadows of the window bars become soft and pale.
 
-**To blend** from one time to the next, a shader needs the `still` layers of both and one number from 0 to 1: `still = lerp(still of the first, still of the second, part)`, before colour and strength. Halfway between two files is a believable light, because light adds up.
+**To blend** from one time to the next, `BakedLight.ShowStill(first, second, part)` mixes the `still` layers of both: `still = lerp(still of the first, still of the second, part)`, before colour and strength. Halfway between two files is a believable light, because light adds up. The second look costs the shader something only while the light passes. `Daylight` in the game decides when that happens.
 
 A few things outside the bake change with it. These are the numbers of the compare picture, as a start:
 

@@ -494,6 +494,7 @@ namespace HaltNine.Booth
 
             _booth.Find.Show(ClosedCaseOnShow(), atOnce);
             _booth.Outside.Show(Now, atOnce);
+            _booth.Daylight?.Show(Now.Phase, person != null, atOnce);
             _booth.Slate.Show(Now.Desk.Tally);
             _booth.Tray.Show(Now.Flaps.Evidence, Now.Board, atOnce);
             FrameBooth(atOnce);
