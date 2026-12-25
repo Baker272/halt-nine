@@ -32,6 +32,7 @@
   "bulletin.claims": "Each case has room for {most} claims. Claim what matters most: a wrong claim cancels a right one.",
   "bulletin.duty": "Today's Duty is {duty}.",
   "bulletin.offer": "You may take one seal before the platform opens.",
+  "bulletin.full_rack": "Your rack is full: {number} seals are all it holds.",
 
   "tally.left": "Still waiting: wrong papers {paper_left} of {paper}, bags {goods_left} of {goods}, stories {word_left} of {word}.",
   "tally.row.paper": "Wrong papers: {left} of {all} still waiting.",

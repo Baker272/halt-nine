@@ -255,6 +255,24 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void Dawn_says_that_the_rack_is_full_instead_of_offering_a_seal()
+        {
+            Simulation run = Simulation.StartRun(1, PlayedText.Content.Rules);
+            int slots = PlayedText.Content.Rules.Board.RackSlots;
+            for (int day = 1; day <= slots + 1; day++)
+            {
+                string[] lines = Text.Bulletin(run.Observe()).Select(l => l.ToString()).ToArray();
+                Assert.Equal(day <= slots, lines.Contains("You may take one seal before the platform opens."));
+                Assert.Equal(day > slots, lines.Contains("Your rack is full: 5 seals are all it holds."));
+                run.Execute(new TakeSeal(0));
+                run.Execute(new OpenPlatform());
+                run.Execute(new SendTrain());
+                TestRules.PlayBoard(run);
+                run.Execute(new EndDay());
+            }
+        }
+
+        [Fact]
         public void A_summary_names_the_papers_that_disagree()
         {
             TellKind[] kinds = { TellKind.Expired, TellKind.NameSpelledTwoWays, TellKind.PapersDisagree };
