@@ -596,7 +596,7 @@ namespace HaltNine.Booth
                     for (int z = inwards; z < Wide - inwards; z++)
                     {
                         bool isEdge = x == inwards || z == inwards || x == Wide - 1 - inwards || z == Wide - 1 - inwards;
-                        if (!isEdge || (x + z) % 4 != 0)
+                        if (!isEdge || y >= 10 || (x + z) % 4 != 0)
                         {
                             cover[x, y, z] = cloth;
                         }
