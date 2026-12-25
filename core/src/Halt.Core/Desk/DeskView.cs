@@ -21,11 +21,18 @@ namespace Halt.Core.Desk
             Rulebook = desk.Context.Rulebook;
             Passenger = desk.Knowledge == null
                 ? null
-                : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules));
+                : new PassengerView(desk.Current, desk.Knowledge, desk.PassengersCalled, desk.Bag(rules), MentionsTheme(state, rules));
             Tally = desk.Tally(rules);
             Stamps = Array.ConvertAll(DeskArea.Verdicts, verdict => new StampView(verdict, rules.Desk.IsInUse(verdict)));
             Results = desk.Results.ToArray();
             ClosedCases = desk.ClosedCases(rules);
+        }
+
+        private static bool MentionsTheme(RunState state, GameRules rules)
+        {
+            int day = state.Flow.Day;
+            return ThemeOfDay.Of(day, state.Rolls, rules.World.Themes) != null &&
+                ThemeOfDay.Mentions(state.Desk.PassengersCalled - 1, rules.Desk.PassengersOnDay(day), day, state.Rolls);
         }
 
         public int PassengersOnTrain { get; }

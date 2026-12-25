@@ -15,13 +15,15 @@ namespace Halt.Core.World
             IReadOnlyList<Place> places,
             IReadOnlyList<Purpose> purposes,
             PeopleDefinition people,
-            IReadOnlyList<GoodsDefinition> goods)
+            IReadOnlyList<GoodsDefinition> goods,
+            IReadOnlyList<DayTheme> themes)
         {
             Regions = regions;
             Places = places;
             Purposes = purposes;
             People = people;
             Goods = goods;
+            Themes = themes;
             foreach (Region region in regions)
             {
                 AddName(region.Term);
@@ -54,6 +56,11 @@ namespace Halt.Core.World
                 AddName(item.Term);
                 _goodsById.Add(item.Term.Id, item);
             }
+
+            foreach (DayTheme theme in themes)
+            {
+                AddName(theme.Term);
+            }
         }
 
         public IReadOnlyList<Region> Regions { get; }
@@ -66,6 +73,9 @@ namespace Halt.Core.World
 
         /// <summary>Sorted by id.</summary>
         public IReadOnlyList<GoodsDefinition> Goods { get; }
+
+        /// <summary>What the trains after the first day can be like.</summary>
+        public IReadOnlyList<DayTheme> Themes { get; }
 
         /// <summary>The English name behind any id in a fact.</summary>
         public string NameOf(string id) => _names.TryGetValue(id, out string? name) ? name : throw new KeyNotFoundException("Nothing is called " + id + ".");

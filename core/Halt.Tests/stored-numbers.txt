@@ -32,6 +32,8 @@ RollPurpose.Bulletin 204
 RollPurpose.Names 205
 RollPurpose.Voice 206
 RollPurpose.FirstDayCast 207
+RollPurpose.DayThemes 208
+RollPurpose.ThemeTalkers 209
 RollPurpose.BoardLever 301
 RollPurpose.BoardReflip 302
 RollPurpose.SealOffer 303

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What a day's train can be like",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "themes"
+  ],
+  "description": "A theme changes how likely things are for everyone alike. What is not listed weighs 10, so 5 makes a thing half as likely as usual and 100 ten times. There are no odds for regions, boarding stops or bodies on purpose: no theme is about where people come from or what they look like.",
+  "properties": {
+    "themes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^theme\\."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purposes": {
+            "$ref": "#/$defs/odds",
+            "description": "Reasons to travel",
+            "propertyNames": {
+              "pattern": "^purpose\\."
+            }
+          },
+          "destinations": {
+            "$ref": "#/$defs/odds",
+            "description": "Stops on the line that people travel to",
+            "propertyNames": {
+              "pattern": "^place\\."
+            }
+          },
+          "belongings": {
+            "$ref": "#/$defs/odds",
+            "description": "Harmless things in the bags",
+            "propertyNames": {
+              "pattern": "^goods\\."
+            }
+          },
+          "bags": {
+            "$ref": "#/$defs/odds",
+            "description": "Bags by the id of the model. New ones take part with the usual weight",
+            "propertyNames": {
+              "pattern": "^model\\."
+            }
+          },
+          "hats": {
+            "$ref": "#/$defs/odds",
+            "description": "What people wear",
+            "propertyNames": {
+              "pattern": "^hat\\."
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "odds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      }
+    }
+  }
+}
