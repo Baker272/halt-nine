@@ -42,8 +42,11 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class Papers : MonoBehaviour
     {
-        private const int PaperMillimetres = 7;
+        private const int PaperMillimetres = 4;
         private const float Thickness = 0.0016f;
+
+        /// <summary>A finger next to a paper still gets it, when it is not on another one.</summary>
+        private const float Beside = 0.03f;
         private const float SlideFriction = 2.6f;
         private const float TurnFriction = 620f;
         private const float HandStiffness = 26f;
@@ -193,7 +196,7 @@ namespace HaltNine.Booth
             }
 
             Transform paper = _sheets[_sheets.Count - 1].Prop.transform;
-            VoxelProp mark = _shelf.Put("Ink", ink, 5, new Vector3(ink.SizeX / 2f, 0f, ink.SizeZ / 2f), paper, new Vector3(0f, 0.0072f, 0f));
+            VoxelProp mark = _shelf.Put("Ink", ink, 5, new Vector3(ink.SizeX / 2f, 0f, ink.SizeZ / 2f), paper, new Vector3(0f, 0.0082f, 0f));
             mark.transform.localScale = new Vector3(1f, 0.1f, 1f);
         }
 
@@ -338,8 +341,8 @@ namespace HaltNine.Booth
             sheet.Prop.transform.localPosition = new Vector3(sheet.Place.x, height, sheet.Place.y);
             sheet.Prop.transform.localRotation = Quaternion.Euler(0f, sheet.Turn, 0f);
 
-            // A sheet is one voxel thick. Real paper is thinner.
-            sheet.Prop.transform.localScale = new Vector3(1f, Thickness * 1000f / PaperMillimetres, 1f);
+            // A sheet is two voxels thick. Real paper is thinner.
+            sheet.Prop.transform.localScale = new Vector3(1f, Thickness * 1000f / (2 * PaperMillimetres), 1f);
         }
 
         private Sheet? Under(Ray ray)
@@ -349,16 +352,25 @@ namespace HaltNine.Booth
                 return null;
             }
 
+            Sheet? nearest = null;
+            float away = Beside;
             for (int i = _sheets.Count - 1; i >= 0; i--)
             {
                 Vector2 on = Turned(at - _sheets[i].Place, _sheets[i].Turn);
-                if (Mathf.Abs(on.x) < _sheets[i].Size.x / 2f && Mathf.Abs(on.y) < _sheets[i].Size.y / 2f)
+                float outside = Mathf.Max(Mathf.Abs(on.x) - (_sheets[i].Size.x / 2f), Mathf.Abs(on.y) - (_sheets[i].Size.y / 2f));
+                if (outside < 0f)
                 {
                     return _sheets[i];
                 }
+
+                if (outside < away)
+                {
+                    away = outside;
+                    nearest = _sheets[i];
+                }
             }
 
-            return null;
+            return nearest;
         }
 
         private bool TryDesk(Ray ray, out Vector2 at)
@@ -418,61 +430,33 @@ namespace HaltNine.Booth
     /// <summary>What each kind of paper looks like from above. The page on the screen has the real words.</summary>
     internal static class PaperDrawing
     {
+        /// <summary>The model stands and is read from the front. Here it lies on its back.</summary>
         public static VoxelVolume Of(DocumentKind kind, Shelf shelf)
         {
-            byte paper = shelf.Material(kind == DocumentKind.InvitationLetter ? "blank_stock" : "paper");
-            byte ink = shelf.Material("steel");
-            switch (kind)
+            VoxelVolume standing = shelf.Model(ModelOf(kind)).Volume;
+            var lying = new VoxelVolume(standing.SizeX, standing.SizeZ, standing.SizeY);
+            for (int x = 0; x < standing.SizeX; x++)
             {
-                case DocumentKind.Passport:
-                    VoxelVolume book = Sheet(26, 18, shelf.Material("leather_oxblood"));
-                    Fill(book, 1, 1, 25, 17, paper);
-                    Fill(book, 13, 1, 14, 17, shelf.Material("lining_linen"));
-                    Fill(book, 3, 6, 10, 15, shelf.Material("cotton_ochre"));
-                    Fill(book, 5, 8, 8, 13, shelf.Material("leather_strap"));
-                    Lines(book, 16, 23, 4, 14, ink);
-                    return book;
-                case DocumentKind.TransitCard:
-                    VoxelVolume card = Sheet(22, 13, paper);
-                    Fill(card, 0, 9, 22, 13, shelf.Material("painted_wood_blue"));
-                    Lines(card, 2, 18, 2, 7, ink);
-                    return card;
-                case DocumentKind.InvitationLetter:
-                    VoxelVolume letter = Sheet(19, 25, paper);
-                    Lines(letter, 3, 16, 9, 22, ink);
-                    Fill(letter, 12, 3, 16, 7, shelf.Material("enamel_signal_red"));
-                    return letter;
-                case DocumentKind.FreightWaybill:
-                    VoxelVolume bill = Sheet(21, 27, paper);
-                    Fill(bill, 2, 21, 19, 25, shelf.Material("cotton_ochre"));
-                    Lines(bill, 2, 19, 3, 19, ink);
-                    Fill(bill, 13, 3, 14, 19, paper);
-                    return bill;
-                default:
-                    VoxelVolume slip = Sheet(14, 22, paper);
-                    Fill(slip, 6, 14, 8, 20, shelf.Material("book_cloth_verdigris"));
-                    Fill(slip, 4, 16, 10, 18, shelf.Material("book_cloth_verdigris"));
-                    Lines(slip, 2, 12, 3, 12, ink);
-                    return slip;
+                for (int y = 0; y < standing.SizeY; y++)
+                {
+                    for (int z = 0; z < standing.SizeZ; z++)
+                    {
+                        lying[x, standing.SizeZ - 1 - z, y] = standing[x, y, z];
+                    }
+                }
             }
+
+            return lying;
         }
 
-        private static VoxelVolume Sheet(int width, int depth, byte material)
+        private static string ModelOf(DocumentKind kind) => kind switch
         {
-            var sheet = new VoxelVolume(width, 1, depth);
-            sheet.Fill(sheet.Bounds, material);
-            return sheet;
-        }
-
-        private static void Fill(VoxelVolume sheet, int lowX, int lowZ, int highX, int highZ, byte material) =>
-            sheet.Fill(new VoxelBox(lowX, 0, lowZ, highX, 1, highZ), material);
-
-        private static void Lines(VoxelVolume sheet, int left, int right, int low, int high, byte ink)
-        {
-            for (int z = high - 1; z >= low; z -= 3)
-            {
-                Fill(sheet, left, z, z % 2 == 0 ? right : right - 3, z + 1, ink);
-            }
-        }
+            DocumentKind.Passport => "booth_paper_passport",
+            DocumentKind.TransitCard => "booth_paper_transit_card",
+            DocumentKind.WorkOrder => "booth_paper_work_order",
+            DocumentKind.InvitationLetter => "booth_paper_invitation_letter",
+            DocumentKind.FreightWaybill => "booth_paper_freight_waybill",
+            _ => "booth_paper_medical_slip",
+        };
     }
 }

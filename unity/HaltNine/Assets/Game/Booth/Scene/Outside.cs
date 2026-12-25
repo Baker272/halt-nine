@@ -165,6 +165,7 @@ namespace HaltNine.Booth
             }
 
             BuildHouse(shelf);
+            Haze.Create(transform);
             shelf.Stand("booth_platform_lamp", transform, new Vector3(0.05f, Ground - 0.45f, 3.7f));
             var lamp = new GameObject("Platform Light").AddComponent<Light>();
             lamp.transform.SetParent(transform, false);

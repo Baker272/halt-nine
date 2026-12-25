@@ -35,20 +35,20 @@ namespace HaltNine.Booth
         public static readonly BoothMood LampLit = new BoothMood
         {
             IsBaked = true,
-            Cold = 1.7f,
+            Cold = 1.2f,
             ColdColour = new Color32(0x8F, 0xB4, 0xCC, 255),
             Room = 0.38f,
             RoomColour = new Color(0.62f, 0.86f, 1f),
             Shine = 0.3f,
             Window = 0.75f,
             Key = 2.2f,
-            KeyFrom = new Vector3(0.52f, 0.62f, -0.72f),
-            KeyTo = new Vector3(0.31f, 0.1f, 0.02f),
+            KeyFrom = new Vector3(0f, 0.95f, -0.42f),
+            KeyTo = new Vector3(0.2f, 0.08f, 0f),
             KeyColour = new Color(1f, 0.8f, 0.56f),
-            KeyAngle = 44f,
-            KeyCore = 6f,
+            KeyAngle = 58f,
+            KeyCore = 8f,
             Bulb = 0.5f,
-            BulbTo = new Vector3(0.36f, 0.02f, -0.06f),
+            BulbTo = new Vector3(0.33f, 0.06f, 0.02f),
             BulbRange = 0.75f,
             BulbColour = new Color(1f, 0.62f, 0.3f),
             Board = 6f,
@@ -60,7 +60,7 @@ namespace HaltNine.Booth
             Night = 5f,
 
             // From the side, so that no metal on the Board throws it straight at the player.
-            BoardFrom = new Vector3(-0.7f, 2.4f, -1.5f),
+            BoardFrom = new Vector3(-0.78f, 2.37f, -1.5f),
         };
 
         public static BoothMood Now => LampLit;

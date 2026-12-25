@@ -514,15 +514,18 @@ namespace HaltNine.Booth
             _framedAspect = _shape.Aspect;
             _framedFor = open;
             _framedShot = shot;
-            (Bounds box, float pitch) = Places.FrameOf(shot, _shape.Layout);
-            _camera.Aim(box, pitch, open, _shape.Aspect, jump);
+
+            // On these two the room goes on behind the papers. On the others the panels hide it, and it is not drawn.
+            bool drawsAll = _shape.Layout == ScreenLayout.Inner || _shape.Layout == ScreenLayout.Mac;
+            _screen.CoverAround(drawsAll ? (Rect?)null : open);
+            _camera.Aim(Places.FrameOf(shot, _shape.Layout), open, _shape.Aspect, drawsAll, jump);
             _focus.Set(_camera.DistanceTo(Places.Window));
         }
 
         private Ray RayThrough(Vector2 panel)
         {
             Rect all = document.rootVisualElement.worldBound;
-            return boothCamera.ViewportPointToRay(new Vector3(panel.x / all.width, 1f - (panel.y / all.height), 0f));
+            return _camera.RayThrough(new Vector2(panel.x / all.width, 1f - (panel.y / all.height)));
         }
 
         internal void TapStage(Ray ray)

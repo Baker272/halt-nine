@@ -46,6 +46,7 @@
 }
 
 .frame { flex-grow: 1; }
+.around { position: absolute; background-color: var(--night); }
 .column { flex-direction: column; }
 .row { flex-direction: row; flex-wrap: wrap; }
 .grow { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }

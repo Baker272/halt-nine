@@ -23,6 +23,7 @@ namespace HaltNine.Booth
 
         private readonly IDesk _desk;
         private readonly VisualElement _root;
+        private readonly VisualElement[] _around = { Make.Box("around"), Make.Box("around"), Make.Box("around"), Make.Box("around") };
         private readonly VisualElement _frame = Make.Box("frame");
         private readonly VisualElement _top = Make.Box("top");
         private readonly VisualElement _case = Make.Box("case-panel");
@@ -46,9 +47,14 @@ namespace HaltNine.Booth
             _root.AddToClassList("screen");
             _root.pickingMode = PickingMode.Ignore;
             _frame.pickingMode = PickingMode.Ignore;
+            foreach (VisualElement side in _around)
+            {
+                side.pickingMode = PickingMode.Ignore;
+            }
+
             _toast.pickingMode = PickingMode.Ignore;
             _count.pickingMode = PickingMode.Ignore;
-            _root.Holding(_frame, _count.Holding(_countLine, _countTotal), _toast);
+            _root.Holding(_around).Holding(_frame, _count.Holding(_countLine, _countTotal), _toast);
         }
 
         /// <summary>A result or the options lie open, and the booth has to wait.</summary>
@@ -158,6 +164,29 @@ namespace HaltNine.Booth
                 1f - ((stage.yMax - all.yMin) / all.height),
                 (stage.xMax - all.xMin) / all.width,
                 1f - ((stage.yMin - all.yMin) / all.height));
+        }
+
+        /// <summary>
+        /// Paints everything but the hole, because the camera draws nothing there and what the last picture
+        /// left behind would shine through.
+        /// </summary>
+        /// <param name="open">The hole as <see cref="OpenPart"/> gives it, or null when the camera draws the whole screen.</param>
+        public void CoverAround(Rect? open)
+        {
+            // In parts of the screen, so that it still fits when only the scale of the panel changes.
+            Rect hole = open ?? new Rect(0f, 0f, 1f, 1f);
+            Place(_around[0], 0f, 0f, 1f, 1f - hole.yMax);
+            Place(_around[1], 0f, 1f - hole.yMin, 1f, 1f);
+            Place(_around[2], 0f, 0f, hole.xMin, 1f);
+            Place(_around[3], hole.xMax, 0f, 1f, 1f);
+        }
+
+        private static void Place(VisualElement side, float left, float top, float right, float bottom)
+        {
+            side.style.left = Length.Percent(left * 100f);
+            side.style.top = Length.Percent(top * 100f);
+            side.style.width = Length.Percent((right - left) * 100f);
+            side.style.height = Length.Percent((bottom - top) * 100f);
         }
 
         internal void ShowOptions(bool open)

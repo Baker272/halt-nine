@@ -885,8 +885,9 @@ public sealed class DayTests
     private Vector2 OnPanel(Vector3 place)
     {
         Vector3 view = Day.Camera.WorldToViewportPoint(place);
+        Rect drawn = Day.Camera.rect;
         Rect all = Day.GetComponent<UIDocument>().rootVisualElement.worldBound;
-        return new Vector2(view.x * all.width, (1f - view.y) * all.height);
+        return new Vector2((drawn.x + (view.x * drawn.width)) * all.width, (1f - drawn.y - (view.y * drawn.height)) * all.height);
     }
 
     [UnityTest]
