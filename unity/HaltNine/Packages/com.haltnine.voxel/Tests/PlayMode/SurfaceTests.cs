@@ -20,8 +20,13 @@ namespace HaltNine.Voxel.Tests
     {
         private static readonly string[] Materials =
         {
-            "wood", "wool_steel_blue", "brass", "paper", "leather_oxblood", "stone_dark", "flask_glass", "lining_linen",
+            "wood", "wool_steel_blue", "brass", "paper", "leather_oxblood", "stone_dark", "lining_linen",
         };
+
+        // The side of a swatch in voxels, and the size of its picture in pixels.
+        private const int Side = 10;
+        private const int Width = 2400;
+        private const int Height = 600;
 
         private float _strengthBefore;
 
@@ -39,55 +44,101 @@ namespace HaltNine.Voxel.Tests
         public IEnumerator PatternsAreThereAndStayQuiet()
         {
             using var desk = new TestDesk(QualityPreset.Mac, withCounter: false);
-            const int Side = 10;
-            var board = new VoxelVolume(Materials.Length * Side, Side, 3);
-            for (int i = 0; i < Materials.Length; i++)
-            {
-                board.Fill(new VoxelBox(i * Side, 0, 0, (i + 1) * Side, Side, 3), desk.Content.Rules.Materials.ByKey(Materials[i]).Id);
-            }
-
-            GameObject shown = desk.Show(board, new Vector3(board.SizeX / 2f, board.SizeY / 2f, 0f));
-            shown.transform.localPosition = new Vector3(0f, 0.15f, 0f);
-            desk.LookFrom(new Vector3(0f, 0.15f, -0.24f), new Vector3(0f, 0.15f, 0f));
+            GameObject shown = ShowSwatches(desk, Materials);
             yield return null;
 
-            SurfaceDetail.Strength = 0f;
-            Texture2D without = desk.Photograph(2400, 600);
-            SurfaceDetail.Strength = 1f;
-            Texture2D with = desk.Photograph(2400, 600);
-            desk.Save("surface-swatches", 2400, 600);
+            (Texture2D without, Texture2D with) = PhotographBoth(desk);
+            desk.Save("surface-swatches", Width, Height);
             string all = "";
             bool good = true;
             for (int i = 0; i < Materials.Length; i++)
             {
-                // The middle of the swatch, away from edges.
-                Vector3 low = PixelOf(desk, shown, new Vector3((i * Side) + 3, 3, 0));
-                Vector3 high = PixelOf(desk, shown, new Vector3((i * Side) + 7, 7, 0));
-                float sumWithout = 0f, sumWith = 0f, most = 0f;
-                int count = 0;
-                for (int x = (int)(low.x * 2400); x < (int)(high.x * 2400); x++)
-                {
-                    for (int y = (int)(low.y * 600); y < (int)(high.y * 600); y++)
-                    {
-                        float a = without.GetPixel(x, y).grayscale;
-                        float b = with.GetPixel(x, y).grayscale;
-                        sumWithout += a;
-                        sumWith += b;
-                        most = Mathf.Max(most, Mathf.Abs(b - a));
-                        count++;
-                    }
-                }
-
-                float shift = Mathf.Abs(sumWith - sumWithout) / count;
+                (float most, float shift) = Compare(desk, shown, i, without, with);
                 all += $"\n{Materials[i],-18} most {most * 255f:0.0} steps of 255, average moved {shift * 255f:0.0}";
-                bool isPlain = Materials[i] == "flask_glass";
-                good &= shift < 3f / 255f && most < 24f / 255f && (isPlain ? most < 0.5f / 255f : most > 1f / 255f);
+                good &= shift < 3f / 255f && most < 24f / 255f && most > 1f / 255f;
             }
 
             Object.Destroy(without);
             Object.Destroy(with);
             Debug.Log("MEASURED patterns:" + all);
             Assert.That(good, Is.True, all);
+        }
+
+        /// <summary>
+        /// Glass hangs alone here. Beside other materials it also catches their glow, which changes a
+        /// little with their patterns and says nothing about the glass.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SmoothMaterialsHaveNoPattern()
+        {
+            using var desk = new TestDesk(QualityPreset.Mac, withCounter: false);
+            GameObject shown = ShowSwatches(desk, "flask_glass");
+            yield return null;
+
+            (Texture2D without, Texture2D with) = PhotographBoth(desk);
+            SurfaceDetail.Strength = 0f;
+            Texture2D again = desk.Photograph(Width, Height);
+            float most = Compare(desk, shown, 0, without, with).Most;
+            float drift = Compare(desk, shown, 0, without, again).Most;
+            foreach (Texture2D image in new[] { without, with, again })
+            {
+                Object.Destroy(image);
+            }
+
+            string all = $"glass moved {most * 255f:0.0} steps of 255 with patterns on, and {drift * 255f:0.0} between two pictures without them";
+            Debug.Log("MEASURED " + all);
+            Assert.That(drift, Is.LessThan(0.5f / 255f), "The scene does not stand still, so this says nothing about patterns: " + all);
+            Assert.That(most, Is.LessThan(0.5f / 255f), all);
+        }
+
+        /// <summary>One square of each material in a row, close enough to see every part of a pattern.</summary>
+        private static GameObject ShowSwatches(TestDesk desk, params string[] materials)
+        {
+            var board = new VoxelVolume(materials.Length * Side, Side, 3);
+            for (int i = 0; i < materials.Length; i++)
+            {
+                board.Fill(new VoxelBox(i * Side, 0, 0, (i + 1) * Side, Side, 3), desk.Content.Rules.Materials.ByKey(materials[i]).Id);
+            }
+
+            GameObject shown = desk.Show(board, new Vector3(board.SizeX / 2f, board.SizeY / 2f, 0f));
+            shown.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+            desk.LookFrom(new Vector3(0f, 0.15f, -0.24f), new Vector3(0f, 0.15f, 0f));
+            return shown;
+        }
+
+        /// <summary>The same picture without and with patterns.</summary>
+        private static (Texture2D Without, Texture2D With) PhotographBoth(TestDesk desk)
+        {
+            // The first picture of a new scene may differ from all later ones, so it does not count.
+            SurfaceDetail.Strength = 0f;
+            Object.Destroy(desk.Photograph(Width, Height));
+            Texture2D without = desk.Photograph(Width, Height);
+            SurfaceDetail.Strength = 1f;
+            return (without, desk.Photograph(Width, Height));
+        }
+
+        /// <summary>The largest change of a pixel in the middle of a swatch, away from its edges, and the change of the average.</summary>
+        private static (float Most, float Shift) Compare(TestDesk desk, GameObject shown, int swatch, Texture2D one, Texture2D other)
+        {
+            Vector3 low = PixelOf(desk, shown, new Vector3((swatch * Side) + 3, 3, 0));
+            Vector3 high = PixelOf(desk, shown, new Vector3((swatch * Side) + 7, 7, 0));
+            float sumOne = 0f, sumOther = 0f, most = 0f;
+            int count = 0;
+            for (int x = (int)(low.x * Width); x < (int)(high.x * Width); x++)
+            {
+                for (int y = (int)(low.y * Height); y < (int)(high.y * Height); y++)
+                {
+                    float a = one.GetPixel(x, y).grayscale;
+                    float b = other.GetPixel(x, y).grayscale;
+                    sumOne += a;
+                    sumOther += b;
+                    most = Mathf.Max(most, Mathf.Abs(b - a));
+                    count++;
+                }
+            }
+
+            Assert.That(count, Is.GreaterThan(100), "The swatch is not in the picture.");
+            return (most, Mathf.Abs(sumOther - sumOne) / count);
         }
 
         [UnityTest]
