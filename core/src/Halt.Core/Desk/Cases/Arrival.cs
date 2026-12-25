@@ -54,7 +54,7 @@ namespace Halt.Core.Desk.Cases
                 PersonRecord person = CaseBuilder.Build(type, names.Of(id), context.Rulebook, random, rules, lesson).ToRecord(id);
                 var bag = new BagContents(person.Bag, rules);
                 IReadOnlyList<Tell> tells = Detectors.FindTells(Inspection.Of(person, bag, context.Rulebook, rules));
-                if (Fairness.IsFair(type, tells, bag, context.Tools, costs))
+                if (Fairness.IsFair(type, tells, context.Tools, costs))
                 {
                     state.Desk.RememberTells(id, tells);
                     return person;

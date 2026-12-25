@@ -19,6 +19,7 @@ namespace Halt.Content
         public TextLine Describe(GameEvent happened) => happened switch
         {
             PhaseStarted e => _table.Line("event.phase." + TextTable.KeyOf(e.Phase), new Slot("day", e.Day)),
+            TrainArrived e => _table.Line("event.train_arrived", CountsOf(e.Tally)),
             PassengerCalled e => _table.Line("event.passenger_called", new Slot("number", e.Number)),
             BagWeighed e => _table.Line("event.bag_weighed", Filled("weight", e.Shown[0])),
             BagOpened _ => _table.Line("event.bag_opened"),
@@ -45,6 +46,13 @@ namespace Halt.Content
             EvidenceArchived e => Counted("event.evidence_archived", e.Count),
             _ => throw new ArgumentException("There is no text for " + happened.GetType().Name + ".", nameof(happened)),
         };
+
+        /// <summary>The whole tally in one line, with who is left. Show it for as long as the train is there.</summary>
+        public TextLine Tally(TallyView tally) => _table.Line("tally.left", CountsOf(tally));
+
+        /// <summary>One row of the tally in words, for a slate with signs and for a screen reader.</summary>
+        public TextLine Tally(TallyRow row) => _table.Line(
+            "tally.row." + TextTable.KeyOf(row.Suit), new Slot("left", row.Left), new Slot("all", row.Count));
 
         /// <summary>How many claims this case has and how many it has room for. Show it from the moment somebody steps up.</summary>
         public TextLine Claims(PassengerView person) => Claims(person.Citations.Count);
@@ -73,6 +81,10 @@ namespace Halt.Content
         /// <summary>The numbers after a step, such as "25 x 4 = 100". Multipliers only change the last one.</summary>
         public string Maths(ScoreStep step) => _table.Text(
             "step.maths", new Slot("proof", step.ProofAfter), new Slot("weight", step.WeightAfter), new Slot("total", step.TotalAfter.Value));
+
+        private static Slot[] CountsOf(TallyView tally) => tally.Rows
+            .SelectMany(row => new[] { new Slot(TextTable.KeyOf(row.Suit) + "_left", row.Left), new Slot(TextTable.KeyOf(row.Suit), row.Count) })
+            .ToArray();
 
         private TextLine Claims(int number) =>
             _table.Line("event.citations_changed", new Slot("number", number), new Slot("most", Cite.MostForOneCase));
