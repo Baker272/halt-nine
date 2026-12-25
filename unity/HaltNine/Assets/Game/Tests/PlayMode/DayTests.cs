@@ -298,7 +298,7 @@ public sealed class DayTests
                 yield return _rehearsal.Measure(measured, ("mat", new Vector3(0.06f, 0.002f, -0.2f)), ("lining", new Vector3(0.3f, 0.02f, -0.1f)));
                 Debug.Log($"MEASURED glow, phone {isPhone}: mat {measured["mat"]:0.000}, lining {measured["lining"]:0.000}");
                 Assert.That(measured["mat"], Is.LessThan(0.3f));
-                Assert.That(measured["lining"], Is.LessThan(0.9f), "the cloth in the lid is not washed out");
+                Assert.That(measured["lining"], Is.LessThan(0.8f), "the cloth in the lid is not washed out");
             }
         }
         finally
