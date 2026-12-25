@@ -29,6 +29,34 @@ namespace Halt.Core.Board
         }
     }
 
+    /// <summary>Adds Proof each time a pinned flap scores that was filed under one suit.</summary>
+    public sealed class ProofPerPinnedFlap : SealEffect
+    {
+        private readonly Suit _suit;
+        private readonly int _proof;
+
+        /// <param name="suit">The suit it was filed under, not its true one.</param>
+        /// <param name="proof">Added each time.</param>
+        public ProofPerPinnedFlap(Suit suit, int proof)
+        {
+            _suit = suit;
+            _proof = proof;
+        }
+
+        internal override ScorePass Pass => ScorePass.AddProof;
+
+        internal override long Amount(ScoredPull pull)
+        {
+            long amount = 0;
+            foreach ((Flap flap, bool isPinned) in pull.ScoringFlaps())
+            {
+                amount += isPinned && flap.Suit == _suit ? _proof : 0;
+            }
+
+            return amount;
+        }
+    }
+
     /// <summary>Each time a pinned flap scores, adds its value some more times.</summary>
     public sealed class PinnedValueAgain : SealEffect
     {
@@ -58,10 +86,14 @@ namespace Halt.Core.Board
     {
         private readonly PatternKind? _pattern;
         private readonly int _weight;
+        private readonly Suit? _suit;
 
         /// <param name="pattern">Null counts every pattern.</param>
-        public WeightPerPattern(PatternKind? pattern, int weight)
+        /// <param name="weight">Added for each.</param>
+        /// <param name="suit">Null counts every suit. A Clean Sheet has none.</param>
+        public WeightPerPattern(PatternKind? pattern, int weight, Suit? suit = null)
         {
+            _suit = suit;
             _pattern = pattern;
             _weight = weight;
         }
@@ -73,7 +105,8 @@ namespace Halt.Core.Board
             long amount = 0;
             foreach (Pattern pattern in pull.Patterns)
             {
-                amount += _pattern == null || pattern.Kind == _pattern ? _weight : 0;
+                bool counts = (_pattern == null || pattern.Kind == _pattern) && (_suit == null || pull.SuitOf(pattern) == _suit);
+                amount += counts ? _weight : 0;
             }
 
             return amount;
@@ -85,10 +118,14 @@ namespace Halt.Core.Board
     {
         private readonly int _row;
         private readonly int _weight;
+        private readonly Suit? _suit;
 
         /// <param name="row">Counts from 0 at the top.</param>
-        public WeightPerPatternInRow(int row, int weight)
+        /// <param name="weight">Added for each.</param>
+        /// <param name="suit">Null counts every suit. A Clean Sheet has none.</param>
+        public WeightPerPatternInRow(int row, int weight, Suit? suit = null)
         {
+            _suit = suit;
             _row = row;
             _weight = weight;
         }
@@ -102,7 +139,7 @@ namespace Halt.Core.Board
             {
                 // Cells are in rising order, so the first and the last say where the rest are.
                 bool inRow = BoardGrid.RowOf(pattern.Cells[0]) == _row && BoardGrid.RowOf(pattern.Cells[pattern.Cells.Count - 1]) == _row;
-                amount += inRow ? _weight : 0;
+                amount += inRow && (_suit == null || pull.SuitOf(pattern) == _suit) ? _weight : 0;
             }
 
             return amount;
@@ -132,6 +169,38 @@ namespace Halt.Core.Board
             }
 
             return suits.Count >= _atLeast ? _thousandths : TimesOne;
+        }
+    }
+
+    /// <summary>Multiplies when pinned flaps score in enough different rows.</summary>
+    public sealed class TimesIfPinsScoreInRows : SealEffect
+    {
+        private readonly int _atLeast;
+        private readonly int _thousandths;
+
+        public TimesIfPinsScoreInRows(int atLeast, int thousandths)
+        {
+            _atLeast = atLeast;
+            _thousandths = thousandths;
+        }
+
+        internal override ScorePass Pass => ScorePass.Multiply;
+
+        internal override long Amount(ScoredPull pull)
+        {
+            var rows = new HashSet<int>();
+            foreach (Pattern pattern in pull.Patterns)
+            {
+                foreach (int cell in pattern.Cells)
+                {
+                    if (pull.IsPinned(cell))
+                    {
+                        rows.Add(BoardGrid.RowOf(cell));
+                    }
+                }
+            }
+
+            return rows.Count >= _atLeast ? _thousandths : TimesOne;
         }
     }
 

@@ -1,11 +1,11 @@
 {
   "id": "seal.loose_tongue",
   "name": "Loose Tongue",
-  "text": "+4 Proof each time a Word flap scores.",
+  "text": "+4 Weight for each Word pattern that lies fully in the bottom row.",
   "price": 4,
   "rarity": "common",
   "effects": [
-    { "kind": "proof_per_flap", "suit": "word", "proof": 4 }
+    { "kind": "weight_per_pattern_in_row", "row": "bottom", "suit": "word", "weight": 4 }
   ],
   "unlock": null,
   "tested": true

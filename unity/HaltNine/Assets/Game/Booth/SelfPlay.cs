@@ -209,10 +209,15 @@ namespace HaltNine.Booth
             yield return Wait(3.4f);
             yield return Picture("pull" + pull);
             yield return Touch(OnStage(CellMiddle(0)), () => _day.Now.Board.Cells[0].IsLocked, "a lock");
-            yield return Tap("main", 0, () => _day.Now.Board.ReflipsLeft == 1);
-            yield return Wait(3.4f);
+            if (_day.Now.Board.ReflipsLeft > 0)
+            {
+                IReadOnlyList<CellView> shown = _day.Now.Board.Cells;
+                yield return Tap("main", 0, () => _day.Now.Board.Cells != shown);
+                yield return Wait(3.4f);
+            }
+
             int before = _day.Now.Board.Results.Count;
-            yield return Tap("quiet", 0, () => _day.Now.Board.Results.Count == before + 1);
+            yield return Tap(_day.Now.Board.ReflipsLeft > 0 ? "quiet" : "main", 0, () => _day.Now.Board.Results.Count == before + 1);
             yield return Wait(1f);
             yield return Picture("count" + pull);
             yield return Wait(7f);

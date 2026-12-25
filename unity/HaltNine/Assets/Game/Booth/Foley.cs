@@ -95,6 +95,9 @@ namespace HaltNine.Booth
                     _sounds.Play("paper.stack");
                     Haptics.Play(Pulse.Click);
                     break;
+                case FlapsFlipped { Cost: > 0 }:
+                    _sounds.Play("train.steam", 0.5f);
+                    break;
                 case EvidencePinned _:
                     _sounds.Play("board.flap_land");
                     Haptics.Play(Pulse.Click);

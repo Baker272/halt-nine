@@ -26,6 +26,7 @@ namespace Halt.Core
             Desk = new DeskView(state, rules);
             Flaps = new FlapsView(state.Flaps);
             Board = new BoardView(state, rules);
+            DayEnd = Phase == Phase.DayOver || Phase == Phase.RunOver ? new DayEndView(state, rules) : null;
         }
 
         /// <summary>
@@ -48,5 +49,8 @@ namespace Halt.Core
         public FlapsView Flaps { get; }
 
         public BoardView Board { get; }
+
+        /// <summary>What mattered today. Null until the Board is done.</summary>
+        public DayEndView? DayEnd { get; }
     }
 }

@@ -111,6 +111,11 @@ namespace HaltNine.Booth
                 _ => desk.Words.Ui("closed"),
             };
             VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Evidence), "sheet-title", "tab-title"), Make.Text(hint, "body"));
+            if (canPin && evidence.Count > 0)
+            {
+                sheet.Add(Pins(desk));
+            }
+
             VisualElement tray = Make.Box("row", "tray");
             for (int i = 0; i < evidence.Count; i++)
             {
@@ -146,6 +151,27 @@ namespace HaltNine.Booth
             return sheet;
         }
 
+        /// <summary>One place for each pin of this pull. Those that an Exhibit opened hang on a tag.</summary>
+        private static VisualElement Pins(IDesk desk)
+        {
+            BoardView board = desk.Now.Board;
+            int used = board.Cells.Count(cell => cell.IsPinned);
+            VisualElement pins = Make.Box("pins");
+            for (int i = 0; i < board.PinsAllowed; i++)
+            {
+                VisualElement place = Make.Box("pin-place").When(i < used, "pin-used");
+                pins.Add(i < desk.Rules.Board.PinsPerPull ? place : Tag().Holding(place));
+            }
+
+            pins.Add(Make.Text(desk.Words.Ui("pins.used", ("number", used), ("all", board.PinsAllowed)), "small", "pins-text"));
+            return board.PinsAllowed > desk.Rules.Board.PinsPerPull
+                ? pins.Explained(desk, () => desk.Words.Game.About(GameWord.Exhibit))
+                : pins;
+        }
+
+        /// <summary>The paper tag of an Exhibit, the same as the ones that hang on the Board.</summary>
+        public static VisualElement Tag() => Make.Box("exhibit-tag");
+
         private static VisualElement Rack(IDesk desk)
         {
             VisualElement sheet = Make.Box("sheet").Holding(Make.Text(desk.Words.Game.NameOf(GameWord.Rack), "sheet-title", "tab-title"));
@@ -180,15 +206,27 @@ namespace HaltNine.Booth
                     controls.Add(Make.Button(desk.Words.Ui("pull", ("number", board.Results.Count + 1), ("all", board.PullsAllowed)), () => desk.Do(new PullLever()), "main"));
                     break;
                 case BoardStage.Flipping:
-                    if (board.ReflipsLeft == 0 && board.Results.Count == board.PullsAllowed - 1)
+                    if (board.ReflipsLeft == 0)
                     {
-                        content.Strip = Make.Box("thread").Holding(Make.Text(desk.Words.Ui("needed", ("number", board.Duty - board.Total.Value)), "hint"));
+                        content.Strip = Make.Box("thread");
+                        if (board.ReflipPrice > board.Pressure)
+                        {
+                            content.Strip.Add(Make.Text(desk.Words.Ui("reflip.none", ("price", board.ReflipPrice), ("pressure", board.Pressure)), "hint"));
+                        }
+
+                        if (board.Results.Count == board.PullsAllowed - 1)
+                        {
+                            content.Strip.Add(Make.Text(desk.Words.Ui("needed", ("number", board.Duty - board.Total.Value)), "hint"));
+                        }
                     }
 
                     VisualElement row = Make.Box("row");
                     if (board.ReflipsLeft > 0)
                     {
-                        row.Add(Make.Button(desk.Words.Ui("reflip.many", ("number", board.ReflipsLeft)), () => desk.Do(new Reflip()), "main", "grow"));
+                        string text = board.FreeReflipsLeft > 0
+                            ? desk.Words.Ui("reflip.free", ("number", board.FreeReflipsLeft))
+                            : desk.Words.Ui("reflip.paid", ("price", board.ReflipPrice));
+                        row.Add(Make.Button(text, () => desk.Do(new Reflip()), "main", "grow").Explained(desk, () => desk.Words.Game.About(GameWord.Reflip)));
                     }
 
                     row.Add(Make.Button(

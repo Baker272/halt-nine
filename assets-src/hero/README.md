@@ -20,7 +20,7 @@ A fourth one is for comparing and is only drawn when asked for:
 python3 assets-src/hero out_folder --frame game --draft      (about 25 seconds for each size)
 ```
 
-`game` shows the booth with the game's models in the light of the approved frame, as it looks through the hole between the panels. It has four sizes: `cover`, `inner`, `half` and `mac`. Places and cameras come from `light/layout.py`, which the bake follows too, and `PersonAtWindow.cs` and `Outside.cs` are copied by hand in `game.py`. Put it beside `booth` and beside a picture from the game. What differs from `booth` is a matter of models and places. What differs from the game is a matter of light.
+`game` shows the booth with the game's models in the light of the approved frame, as it looks through the hole between the panels. It has four sizes: `cover`, `inner`, `half` and `mac`. With `--time dawn` or `--time evening` it shows the empty booth before the first and after the last train, in the light of `light/times.py`. Places and cameras come from `light/layout.py`, which the bake follows too, and `PersonAtWindow.cs` and `Outside.cs` are copied by hand in `game.py`. Put it beside `booth` and beside a picture from the game. What differs from `booth` is a matter of models and places. What differs from the game is a matter of light.
 
 Sizes: `inner` is 2504 x 2256 and `cover` is 1080 x 2520. The finished pictures are in `frames`.
 
