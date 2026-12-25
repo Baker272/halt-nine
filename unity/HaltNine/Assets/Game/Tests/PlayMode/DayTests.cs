@@ -295,9 +295,10 @@ public sealed class DayTests
 
                 // The mat beside the bag. With a glare it had 0.47, and the green was gone.
                 var measured = new Dictionary<string, float>();
-                yield return _rehearsal.Measure(measured, ("mat", new Vector3(0.06f, 0.002f, -0.2f)));
-                Debug.Log($"MEASURED glow, phone {isPhone}: mat {measured["mat"]:0.000}");
+                yield return _rehearsal.Measure(measured, ("mat", new Vector3(0.06f, 0.002f, -0.2f)), ("lining", new Vector3(0.3f, 0.02f, -0.1f)));
+                Debug.Log($"MEASURED glow, phone {isPhone}: mat {measured["mat"]:0.000}, lining {measured["lining"]:0.000}");
                 Assert.That(measured["mat"], Is.LessThan(0.3f));
+                Assert.That(measured["lining"], Is.LessThan(0.9f), "the cloth in the lid is not washed out");
             }
         }
         finally
@@ -538,6 +539,41 @@ public sealed class DayTests
         yield return _rehearsal.Frames("43-late-seen", ScreenLayout.Cover, ScreenLayout.Inner);
 
         List<VisualElement> Marks() => Day.GetComponent<UIDocument>().rootVisualElement.Query(className: "tally-row").ToList();
+    }
+
+    [UnityTest]
+    public IEnumerator NoTabIsCutInTheMiddleOfAWord()
+    {
+        yield return OpenWithTheSuitcase();
+        Must(Day.Do(new OpenBag()));
+        foreach (ScreenLayout layout in new[] { ScreenLayout.Cover, ScreenLayout.Inner, ScreenLayout.HalfOpen, ScreenLayout.Mac })
+        {
+            foreach (string page in new[] { "paper0", "paper2", Pages.Bag })
+            {
+                Day.Change(view => view.Page = page);
+                yield return _rehearsal.LayOut(layout);
+                yield return null;
+                yield return null;
+                VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+                var sliding = root.Q<ScrollView>(className: "tabs-sliding");
+                Rect seen = sliding.contentViewport.worldBound;
+                bool goesOn = false;
+                foreach (VisualElement part in sliding.contentContainer.Children().SelectMany(tab => tab.Children()))
+                {
+                    bool isCut = part.worldBound.xMin < seen.xMin - 1f || part.worldBound.xMax > seen.xMax + 1f;
+                    goesOn |= isCut;
+                    Assert.That(!isCut || part.resolvedStyle.opacity == 0f, $"{layout}, {page}: {(part as Label)?.text}");
+                }
+
+                bool hasArrow = root.Query(className: "tabs-more").ToList().Any(arrow => arrow.resolvedStyle.opacity > 0f);
+                Assert.That(hasArrow, Is.EqualTo(goesOn), $"{layout}, {page}: an arrow where the row goes on");
+                Assert.That(sliding.contentContainer.Children().Any(tab => tab.ClassListContains("tab-open") && tab.Children().All(part => part.resolvedStyle.opacity > 0f)), $"{layout}, {page}: the open tab shows its words");
+            }
+        }
+
+        _rehearsal.EndFilm();
+        Day.Change(view => view.Page = "paper2");
+        yield return _rehearsal.Frames("46-tabs");
     }
 
     [UnityTest]

@@ -178,7 +178,12 @@ internal sealed class Rehearsal
     /// As bright as the real screen's own buffer. Unity draws with the format of the texture it is given, and
     /// one of 8 bits cuts everything off at white before the glow is worked out. No frame would show a glare.
     /// </summary>
-    private static RenderTexture Room(ScreenShape shape) => new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.RGB111110Float);
+    private static RenderTexture Room(ScreenShape shape)
+    {
+        var room = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.RGB111110Float);
+        Assert.That(UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsHDRFormat(room.graphicsFormat), "a room of 8 bits hides every glare");
+        return room;
+    }
 
     private static ScreenShape Shape(int width, int height, float scale, ScreenLayout layout) =>
         new ScreenShape(width, height, scale, layout, new Rect(0f, 0f, width, height));
