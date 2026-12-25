@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Halt.Content;
 using Halt.Core;
+using Halt.Core.Board;
 using Halt.Core.Commands;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Bags;
@@ -94,7 +95,7 @@ namespace Halt.Tests
                     Assert.False(claim.Meaning == ClaimMeaning.Nothing && proven.Count > 0);
                     foreach (Tell tell in proven.Where(t => t.Kind != TellKind.WrongLandmark))
                     {
-                        bool isMeasure = tell.Kind == TellKind.PhotoMismatch || tell.Kind == TellKind.WeightMismatch || tell.Kind == TellKind.LeanMismatch;
+                        bool isMeasure = tell.Kind == TellKind.PhotoMismatch || tell.Kind == TellKind.LeanMismatch;
                         IEnumerable<FactRef> wrong = tell.Against.Where(f => isMeasure && f.Ref.Source != FactSource.Rulebook).Append(tell.Fact).Select(f => f.Ref);
                         Assert.Contains(wrong, w => w.Equals(claim.First) || (claim.Second != null && w.Equals(claim.Second.Value)));
                     }
@@ -102,6 +103,29 @@ namespace Halt.Tests
             }
 
             Assert.Equal(Enum.GetValues<ClaimMeaning>(), meanings.OrderBy(m => m));
+        }
+
+        /// <summary>What lies on the desk at the call costs nothing, so it must never prove anything about the bag.</summary>
+        [Fact]
+        public void Nothing_about_a_bag_can_be_proven_before_a_tool_was_used()
+        {
+            int weights = 0;
+            foreach (Case known in Cases.Value.Where(c => c.Tells.Any(t => t.Suit == Suit.Goods)))
+            {
+                List<Citation> free = Case.Pairs(known.FreeFacts.Concat(known.Rulebook).ToList()).ToList();
+                foreach (Tell tell in known.Tells.Where(t => t.Suit == Suit.Goods))
+                {
+                    weights += tell.Kind == TellKind.WeightMismatch ? 1 : 0;
+                    Assert.DoesNotContain(free, claim => tell.IsProvenBy(claim.First, claim.Second));
+                }
+            }
+
+            Assert.True(weights > 0);
+
+            // A wrong sight can be claimed with the town alone, which is fair while everybody names their sight at once.
+            Assert.All(
+                Cases.Value.SelectMany(c => c.Tells.Select(tell => (Case: c, Tell: tell))).Where(c => c.Tell.Kind == TellKind.WrongLandmark),
+                c => Assert.Contains(c.Case.FreeFacts, fact => fact.Ref.Equals(c.Tell.Fact.Ref)));
         }
 
         [Fact]
@@ -200,6 +224,9 @@ namespace Halt.Tests
             public IReadOnlyList<Fact> Rulebook { get; }
 
             public IReadOnlyList<Fact> Facts { get; }
+
+            /// <summary>What the player sees as soon as somebody steps up.</summary>
+            public IReadOnlyList<Fact> FreeFacts => CaseFacts.Free(_person);
 
             public IEnumerable<Fact> Lines(FactField field) => Rulebook.Where(line => line.Ref.Field == field);
 

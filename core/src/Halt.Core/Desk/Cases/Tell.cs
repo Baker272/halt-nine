@@ -82,7 +82,7 @@ namespace Halt.Core.Desk.Cases
         /// True when these facts prove this tell, in either order. They have to mean this kind of fault and
         /// hold the fact that is wrong. Which of the lines about it they hold does not matter.
         /// </summary>
-        internal bool IsProvenBy(FactRef first, FactRef? second)
+        public bool IsProvenBy(FactRef first, FactRef? second)
         {
             ClaimMeaning meaning = ClaimReader.MeaningOf(first, second);
             if (!IsMeantBy(meaning))
@@ -101,8 +101,9 @@ namespace Halt.Core.Desk.Cases
                 return (first.Equals(Fact.Ref) && IsAgainst(second.Value)) || (second.Value.Equals(Fact.Ref) && IsAgainst(first));
             }
 
-            // Two measures that are too far apart. Neither is the wrong one.
-            bool eitherWillDo = Kind == TellKind.PhotoMismatch || Kind == TellKind.WeightMismatch || Kind == TellKind.LeanMismatch;
+            // Two measures that are too far apart. Neither is the wrong one. A weight needs the scale, though,
+            // because the waybill lies on the desk before anybody used it.
+            bool eitherWillDo = Kind == TellKind.PhotoMismatch || Kind == TellKind.LeanMismatch;
             return Holds(first) || (second != null && Holds(second.Value));
 
             bool Holds(FactRef reference) => reference.Equals(Fact.Ref) || (eitherWillDo && !ClaimReader.IsLine(reference) && IsAgainst(reference));
