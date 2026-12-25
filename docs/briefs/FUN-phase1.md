@@ -119,6 +119,49 @@ The desk and the Board have their rules now. Both new players stopped caring bec
 - Before you start, ask W1 whether the desk can take a new bag from content alone. If not, the change in `/core` is W1's.
 - **Done when** the solver settles its cases with all five bags, and there is a picture of each one closed, open and on the plate.
 
+## The last fixes of Phase 1: what two more players said
+
+Two more Claude players did six days each on commit bc19ba2, on seeds 7730 and 2201. Neither was fully fresh, because project notes had shown them parts of earlier findings. Both wanted a seventh day, one mildly and one with doubts, and more for the Board than for the desk. Both found hunting for contraband clearly worth it. Neither found day 3 too tight.
+
+| What both said | Answer |
+|---|---|
+| Day 3 was the low point. No bag was wrong, so no tool had a use | Fix 1 |
+| Once the tally is used up, the last passengers are free | Fix 2 |
+| No seal was offered on day 6, and nothing said why. What filing a flap into the pool does is not clear either | Fix 3 |
+| A missed Duty costs nothing. Score over the Duty is worth nothing, so pulls 2 and 3 rarely matter | Phase 2 has both: Debt, and Scrip for every 25 percent over the Duty |
+| A full rack ends the choice at Dawn | Phase 2: the Kiosk buys, sells and moves seals |
+
+### Fix 1. Every train has a wrong bag (W1)
+
+- At least one passenger whom the tally counts is a smuggler. If the usual roll gives none, the seed picks one counted seat to become one, and every counted seat is equally likely. Choosing by what somebody was before would teach a rule about whom to search.
+- The first day of a first run keeps its own cast. Neither this fix nor the next one touches that day. Day 1 of any later run has both.
+
+### Fix 2. One passenger gets on after the count (W1, then W4)
+
+- The conductor counted before the last passenger got on. The tally is right about everybody else and says that one person is missing from it. That person comes to the window last, is rolled from the usual mix, and can be anyone.
+- So the tally still allows deductions, the last passenger needs a real look, and the player has to decide how much Pressure to keep for them instead of for re-flips.
+- `TallyView` says whether somebody uncounted is still waiting. It stays worked out and not stored. When that case closes, no count changes.
+- The rulebook, the platform page and the arrival line say it in words, so that nobody can feel tricked: "One got on after the count." The line that the tally is always right now says whom it is right about. W1 writes plain texts, W9 polishes them.
+- W4 puts a fourth mark on the slate and on its small copy.
+- The solver treats the last passenger as someone about whom it knows nothing.
+
+### Fix 3. Two lines that were missing (W9)
+
+- At Dawn with a full rack: that five seals are all it holds, in place of the offer.
+- Where a flap can be filed into the pool: that it can come up in every later pull.
+
+### Proof, once
+
+- 10,000 cases settle with no wrong stamp at 11 Pressure, and on 2,000 trains the tally equals the detectors for everybody it counts.
+- On 1,000 seeds no day from 1 to 6 of a later run has a tally without a wrong bag. W1 reports the share of honest people before and after.
+- One balance report by W2 on W1's branch: how the Duties move, and that guessing without looking stays under half of the solver's flaps. If a Duty moves by more than three points, W2 proposes a new number and does not add a rule.
+
+### What this does not answer
+
+- One player filed everything as Goods in the middle column from day 2 on, with Meat Hook and Red Ink, and made 28,728 against 8,400. The other did the same on a diagonal of Coin. Pairs of seals are the first thing W2 looks at in the balance step of Phase 2.
+- The lean says little by itself: honest bags were off by up to 136 g and a smuggler by 139 g. That is on purpose, since a lean must never prove guilt. The plate decides.
+- Paper faults repeat within a few days. The trains with a character change the mix. If that is not enough, W1 looks at it in Phase 2.
+
 ## The first day's cast
 
 - "This is the first run" goes in when a run starts and lives in the save. It changes what a run does, so the rules version goes up.
@@ -135,3 +178,5 @@ The desk and the Board have their rules now. Both new players stopped caring bec
 ## Done when
 
 The second fresh player still lost interest by day 4. So two more, on different seeds and with pictures from the real game, play six days. They name no confusion that decides a case, do not call the desk homework, still want the next day after day 3, and at least one of them says unasked that they weighed up a tool because of the Board. We say plainly that this is no person and no phone.
+
+**Where that stands.** Both wanted the next day after day 3, one of them barely. One weighed up searching against re-flips unasked. One called the desk a routine. So this is nearly met and not fully, and the three fixes above are the answer. No further round of players comes before Phase 2 (decision 122). The next ones play the whole circuit.

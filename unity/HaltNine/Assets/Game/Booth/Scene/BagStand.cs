@@ -23,17 +23,25 @@ namespace HaltNine.Booth
         /// <summary>Every landing is over after this.</summary>
         public const float LongestLanding = 1.2f;
 
-        private const float LyingFlat = -90f;
         private const float FreeSeconds = 0.65f;
         private const float EaseFrom = 0.06f;
         private const float CalmLanding = 0.6f;
         private const float ArrivesAfter = 0.55f;
         private const float OrdinaryKilograms = 9f;
 
+        // How far a full blow rocks and lifts an ordinary bag. A heavy one gives way less.
+        private const float RockSpeed = 46f;
+        private const float HopSpeed = 0.42f;
+        private const float LidRocks = 0.75f;
+
         private static readonly Vector3 DropFrom = new Vector3(-0.16f, 0.2f, 0.02f);
 
         private readonly List<Flank> _front = new List<Flank>();
-        private readonly Spring _swing = new Spring(1.5f, 0.32f, 0.02f);
+        private readonly List<Latch> _latches = new List<Latch>();
+        private readonly Lid _lid = new Lid();
+        private readonly Spring _nod = new Spring(3.6f, 0.2f, 0.01f);
+        private readonly Spring _roll = new Spring(4.1f, 0.2f, 0.01f);
+        private readonly Jump _hop = new Jump(9.8f, 5f, 0.28f);
         private Shelf _shelf = null!;
         private StepLoop _steps = null!;
         private PiecePool _pieces = null!;
@@ -45,7 +53,6 @@ namespace HaltNine.Booth
         private float _landing = -1f;
         private bool _hasLanded;
         private float _wait;
-        private bool _lidHasHit;
 
         /// <summary>Something heavy hit the desk. From 0 to 1.</summary>
         public event Action<float>? Hit;
@@ -53,12 +60,14 @@ namespace HaltNine.Booth
         /// <summary>The front came down.</summary>
         public event Action? LidDown;
 
-        public bool IsStill => _swing.IsStill && _landing < 0f;
+        public bool IsStill => _lid.IsStill && _landing < 0f && !IsRocking && _latches.Count == 0;
 
         /// <summary>How heavy it feels: like any bag until it was weighed, and then what the scale said.</summary>
         public float Kilograms { get; private set; } = OrdinaryKilograms;
 
         public PiecePool Pieces => _pieces;
+
+        private bool IsRocking => !_nod.IsStill || !_roll.IsStill || !_hop.IsStill;
 
         /// <summary>How high above the desk the bag stands, when it stands on the scale. Its front then leans down to the desk.</summary>
         public float Raised
@@ -122,7 +131,15 @@ namespace HaltNine.Booth
 
             ShowFront(next, wasCut);
             _bag = next;
-            _swing.Target = next.Opened != null ? LyingFlat : 0f;
+            if (next.Opened != null && !_lid.IsOpen)
+            {
+                _lid.Open();
+                if (!atOnce && !Options.ReducedMotion)
+                {
+                    FlickLatches(next);
+                }
+            }
+
             if (wasCut)
             {
                 Scatter(next, next.Cuts.Count - 1);
@@ -142,10 +159,33 @@ namespace HaltNine.Booth
 
         public void Finish()
         {
-            _swing.Finish();
-            _lidHasHit = true;
+            _lid.Finish();
+            DropLatches();
             Land();
+            _nod.Finish();
+            _roll.Finish();
+            _hop.Finish();
+            PoseBody();
             Place();
+        }
+
+        /// <summary>
+        /// The desk was hit. The bag hops, rocks from edge to edge and stands again where it stood. Until
+        /// it was weighed it does that like any other bag.
+        /// </summary>
+        /// <param name="sideways">Which way the blow went, from -1 for left to 1 for right.</param>
+        public void Jolt(float strength, float sideways, System.Random random)
+        {
+            // While it lands, the blow is its own.
+            if (_body == null || _landing >= 0f)
+            {
+                return;
+            }
+
+            float give = strength * Mathf.Min(1.2f, OrdinaryKilograms / Mathf.Max(1f, Kilograms));
+            _hop.Kick(HopSpeed * give);
+            _nod.Kick(Between(random, 0.5f, 1f) * (random.Next(2) == 0 ? -1f : 1f) * RockSpeed * give);
+            _roll.Kick((Between(random, -0.6f, 0.6f) - (sideways * 0.6f)) * RockSpeed * give);
         }
 
         /// <summary>What the ray meets first: a voxel of the closed bag, and the found thing it belongs to, if any.</summary>
@@ -205,19 +245,86 @@ namespace HaltNine.Booth
                 Fall();
             }
 
-            if (!_swing.IsStill)
+            if (!_lid.IsStill)
             {
-                _swing.Tick(Time.deltaTime);
-                if (_swing.Value <= LyingFlat && !_lidHasHit)
+                if (_lid.Tick(Time.deltaTime))
                 {
-                    _lidHasHit = true;
                     _pieces.Wake();
+
+                    // The front pulls at its hinge, so the bag nods after it.
+                    _nod.Kick(-RockSpeed * LidRocks * Mathf.Min(1.2f, OrdinaryKilograms / Mathf.Max(1f, Kilograms)));
                     LidDown?.Invoke();
                 }
 
-                _swing.StopAt(LyingFlat, isUpper: false, bounce: 0.28f);
                 Place();
             }
+
+            MoveLatches(Time.deltaTime);
+            if (_landing < 0f && IsRocking)
+            {
+                _nod.Tick(Time.deltaTime);
+                _roll.Tick(Time.deltaTime);
+                _hop.Tick(Time.deltaTime);
+                PoseBody();
+            }
+        }
+
+        /// <summary>A box that rocks stands on one of its edges, so it is lifted by as much as that edge would sink.</summary>
+        private void PoseBody()
+        {
+            if (_body == null || _landing >= 0f)
+            {
+                return;
+            }
+
+            float lift = (Mathf.Abs(Mathf.Sin(_nod.Value * Mathf.Deg2Rad)) * _body.Volume.SizeZ / 2f) +
+                (Mathf.Abs(Mathf.Sin(_roll.Value * Mathf.Deg2Rad)) * _body.Volume.SizeX / 2f);
+            _body.transform.localPosition = new Vector3(0f, _hop.Height + (lift * Shelf.Voxel), 0f);
+            _body.transform.localRotation = Quaternion.Euler(_nod.Value, 0f, _roll.Value);
+        }
+
+        private void FlickLatches(BagView bag)
+        {
+            DropLatches();
+            byte steel = _shelf.Material("steel");
+            byte brass = _shelf.Material("brass");
+            foreach (VoxelBox box in Latch.FindOn(bag.Closed, steel, brass))
+            {
+                Transform on = _body!.transform;
+                Vector3 corner = CornerOf(box) - _body.Pivot;
+                foreach (Flank flank in _front)
+                {
+                    if (flank.Box.Contains(box))
+                    {
+                        on = flank.Prop.transform;
+                        corner = CornerOf(box) - CornerOf(flank.Box) - flank.Prop.Pivot;
+                    }
+                }
+
+                _latches.Add(new Latch(_shelf, Latch.TongueOf(bag.Closed, box, steel, brass), on, corner * Shelf.Voxel, _latches.Count * 0.09f));
+            }
+        }
+
+        private void MoveLatches(float seconds)
+        {
+            for (int i = _latches.Count - 1; i >= 0; i--)
+            {
+                if (_latches[i].Move(seconds, _lid.HasHit))
+                {
+                    Remove(_latches[i].Shown);
+                    _latches.RemoveAt(i);
+                }
+            }
+        }
+
+        private void DropLatches()
+        {
+            foreach (Latch latch in _latches)
+            {
+                Remove(latch.Shown);
+            }
+
+            _latches.Clear();
         }
 
         private void Build(BagView bag, VoxelVolume shown)
@@ -236,7 +343,7 @@ namespace HaltNine.Booth
             _weight.rotation = _body.transform.rotation;
             _landing = 0f;
             _hasLanded = false;
-            _swing.JumpTo(0f);
+            _lid.Shut();
 
             // Its owner has to reach the window first.
             _wait = ArrivesAfter;
@@ -358,7 +465,6 @@ namespace HaltNine.Booth
 
             if (_front.Count == 0)
             {
-                _lidHasHit = false;
                 foreach (VoxelBox box in bag.Front)
                 {
                     VoxelVolume part = bag.Closed.CopyOf(box);
@@ -387,8 +493,8 @@ namespace HaltNine.Booth
 
             if (wasCut)
             {
-                _swing.Finish();
-                _lidHasHit = true;
+                _lid.Finish();
+                DropLatches();
                 Place();
             }
         }
@@ -400,7 +506,7 @@ namespace HaltNine.Booth
                 return;
             }
 
-            float down = _swing.Value / LyingFlat;
+            float down = _lid.Angle / Lid.LyingFlat;
             foreach (Flank flank in _front)
             {
                 // The hinge is the lower edge of the front. On the way down it sinks onto the desk.
@@ -410,7 +516,7 @@ namespace HaltNine.Booth
                     flank.Box.LowZ - (_body.Volume.SizeZ / 2f));
                 Transform front = flank.Prop.transform;
                 float slope = Mathf.Asin(Mathf.Clamp01(_raised / (flank.Prop.Size.y * Shelf.Voxel))) * Mathf.Rad2Deg;
-                Quaternion lying = Quaternion.Euler(_swing.Value - (slope * Mathf.Clamp01(down)), 0f, 0f);
+                Quaternion lying = Quaternion.Euler(_lid.Angle - (slope * Mathf.Clamp01(down)), 0f, 0f);
                 front.localPosition = hinge * Shelf.Voxel;
                 front.localRotation = lying;
                 if (flank.IsTurnedOver)
@@ -439,6 +545,11 @@ namespace HaltNine.Booth
             }
 
             _pieces.Clear();
+            DropLatches();
+            _lid.Shut();
+            _nod.JumpTo(0f);
+            _roll.JumpTo(0f);
+            _hop.Finish();
             _front.Clear();
             _body = null;
             _weight = null;

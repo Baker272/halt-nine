@@ -6,6 +6,7 @@
 
 TEXTURE3D(_HaltLightLamp);
 TEXTURE3D(_HaltLightStill);
+TEXTURE3D(_HaltLightNextStill);
 float4x4 _HaltLightToBooth;
 float4 _HaltLightLow;    // w is the lift
 float4 _HaltLightHigh;
@@ -13,6 +14,7 @@ float4 _HaltLightCounts;
 float4 _HaltLightLampColour;
 float4 _HaltLightStillColour;
 float _HaltLightOn;
+float _HaltLightNextPart;    // how much of the next cold light is mixed in, 0 for most of the day
 
 // Spot and normal in the booth's axes. lamp and still are the light on a white surface.
 void HaltBakedLayers(float3 spot, float3 normal, out float3 lamp, out float3 still)
@@ -31,7 +33,13 @@ void HaltBakedLayers(float3 spot, float3 normal, out float3 lamp, out float3 sti
             float side = axis * 2 + (normal[axis] < 0.0 ? 1 : 0);
             float3 uvw = float3(at.xy, at.z + side * _HaltLightCounts.z) * perTexel;
             lamp += share * SAMPLE_TEXTURE3D_LOD(_HaltLightLamp, sampler_LinearClamp, uvw, 0).rgb;
-            still += share * SAMPLE_TEXTURE3D_LOD(_HaltLightStill, sampler_LinearClamp, uvw, 0).rgb;
+            float3 now = SAMPLE_TEXTURE3D_LOD(_HaltLightStill, sampler_LinearClamp, uvw, 0).rgb;
+            if (_HaltLightNextPart > 0.0)
+            {
+                now = lerp(now, SAMPLE_TEXTURE3D_LOD(_HaltLightNextStill, sampler_LinearClamp, uvw, 0).rgb, _HaltLightNextPart);
+            }
+
+            still += share * now;
         }
     }
 }

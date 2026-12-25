@@ -22,7 +22,15 @@ namespace HaltNine.Booth
         private const float CouplingSeconds = 0.9f;
         private const float LeaveSpeedUp = 1.1f;
         private const float FarAway = 21f;
-        private const float RumbleEvery = 0.32f;
+
+        // Two wheels follow each other over every joint of the rails, and the joints come faster with the train.
+        private const float SecondWheel = 0.13f;
+        private const float JointEvery = 1.7f;
+        private const float ShortestPause = 0.24f;
+        private const float LongestPause = 0.7f;
+        private const float CouplingJerk = 0.28f;
+        private const float BrakesHiss = 1.4f;
+        private const float SteamSeconds = 6.5f;
         private const float Ground = -2.05f;
 
         // People stand on a step nobody sees, or only their hats would show over the sill.
@@ -47,6 +55,10 @@ namespace HaltNine.Booth
         private bool _hasShown;
         private float _seconds;
         private float _nextRumble;
+        private bool _isSecondWheel;
+        private bool _isCoupled;
+        private float _nextSteam;
+        private Steam _steam = null!;
 
         private enum Motion
         {
@@ -57,6 +69,8 @@ namespace HaltNine.Booth
 
         /// <summary>The ground shakes a little. From 0 to 1.</summary>
         public event Action<float>? Rumbled;
+
+        public Haze Haze { get; private set; } = null!;
 
         public static Outside Create(Shelf shelf, Transform parent)
         {
@@ -83,6 +97,9 @@ namespace HaltNine.Booth
                 _motion = isHere ? Motion.Arriving : Motion.Leaving;
                 _seconds = 0f;
                 _nextRumble = 0f;
+                _isSecondWheel = false;
+                _isCoupled = false;
+                _nextSteam = isHere ? ArriveSeconds - BrakesHiss : CouplingSeconds * 0.4f;
             }
 
             if (atOnce || !_hasShown || Options.ReducedMotion)
@@ -97,6 +114,7 @@ namespace HaltNine.Booth
         public void Finish()
         {
             _motion = Motion.None;
+            _steam.Finish();
             Place();
         }
 
@@ -111,8 +129,25 @@ namespace HaltNine.Booth
             float left = _motion == Motion.Arriving ? 1f - (_seconds / ArriveSeconds) : Mathf.Max(0f, _seconds - CouplingSeconds) / ArriveSeconds;
             if (_seconds >= _nextRumble && left > 0f)
             {
-                _nextRumble = _seconds + RumbleEvery;
-                Rumbled?.Invoke(0.05f + (0.09f * Mathf.Clamp01(left)));
+                float speed = 2f * FarAway / ArriveSeconds * Mathf.Clamp01(left);
+                _nextRumble = _seconds + (_isSecondWheel ? Mathf.Clamp(JointEvery / speed, ShortestPause, LongestPause) : SecondWheel);
+                Rumbled?.Invoke((0.05f + (0.09f * Mathf.Clamp01(left))) * (_isSecondWheel ? 0.7f : 1f));
+                _isSecondWheel = !_isSecondWheel;
+            }
+
+            if (_motion == Motion.Leaving && !_isCoupled && _seconds >= CouplingSeconds)
+            {
+                // The slack goes out of the couplings, and the whole platform feels it.
+                _isCoupled = true;
+                Rumbled?.Invoke(CouplingJerk);
+            }
+
+            if (_seconds >= _nextSteam && _seconds < SteamSeconds)
+            {
+                // It hangs in the air behind a train that brakes, and goes along with one that leaves.
+                bool isLeaving = _motion == Motion.Leaving;
+                _nextSteam = _seconds + (isLeaving ? 0.3f : 0.17f);
+                _steam.Blow(isLeaving ? -0.5f : -0.12f);
             }
 
             if (_motion == Motion.Arriving ? _seconds >= ArriveSeconds : TrainAt() < -FarAway)
@@ -165,7 +200,8 @@ namespace HaltNine.Booth
             }
 
             BuildHouse(shelf);
-            Haze.Create(transform);
+            Haze = Haze.Create(transform);
+            _steam = Steam.Create(transform);
             shelf.Stand("booth_platform_lamp", transform, new Vector3(0.05f, Ground - 0.45f, 3.7f));
             var lamp = new GameObject("Platform Light").AddComponent<Light>();
             lamp.transform.SetParent(transform, false);
