@@ -66,6 +66,7 @@ python3 assets-src/build.py --check
 python3 assets-src/sounds/build.py --check        (needs numpy)
 python3 assets-src/light/build.py --check         (needs numpy)
 python3 assets-src/film/build.py --check          (needs numpy)
+python3 tools/check_release.py          (no debug tools in the released core)
 python3 tools/check_private.py          (no key path, home folder or asset pack file in git)
 python3 tools/check_schemas.py        (needs jsonschema; add new content files to its list)
 ```

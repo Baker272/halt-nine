@@ -14,5 +14,8 @@ namespace Halt.Core.Areas
         Town = 5,
         Night = 6,
         Meta = 7,
+
+        /// <summary>Only in test builds. The number stays taken in all others.</summary>
+        Debug = 90,
     }
 }

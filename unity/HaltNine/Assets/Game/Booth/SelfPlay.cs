@@ -34,6 +34,7 @@ namespace HaltNine.Booth
         private const ulong Seed = 21;
 
         private readonly List<string> _problems = new List<string>();
+        private readonly List<string> _focus = new List<string>();
         private string _folder = "";
         private DayScene _day = null!;
         private Touchscreen _screen = null!;
@@ -93,7 +94,7 @@ namespace HaltNine.Booth
             {
                 _screen = InputSystem.AddDevice<Touchscreen>();
                 yield return PlayDay();
-                File.WriteAllText(Path.Combine(_folder, "day.txt"), _taps + " taps, " + _problems.Count + " problems\n" + string.Join("\n", _problems) + "\n");
+                File.WriteAllText(Path.Combine(_folder, "day.txt"), _taps + " taps, " + _problems.Count + " problems\n" + string.Join("\n", _problems) + "\nfocus: " + string.Join(", ", _focus) + "\n");
                 Application.Quit(_problems.Count == 0 ? 0 : 1);
             }
         }
@@ -133,6 +134,12 @@ namespace HaltNine.Booth
             yield return Tap("tab", 1, () => _day.View.Page == "paper1");
             yield return Tap("tab", 0, () => _day.View.Page == "paper0");
             yield return Flick();
+            if (index == 0)
+            {
+                yield return HoldStill();
+            }
+
+            yield return CutOff(OnStage(_day.Booth.transform.TransformPoint(_day.Booth.Papers.StampPlace())), index % 2);
             yield return Tap("tool", 0, () => _day.Now.Desk.Passenger!.Weight != null);
             yield return Wait(1.6f);
             yield return Tap("tool", 1, () => _day.Now.Desk.Passenger!.Bag.Opened != null);
@@ -159,14 +166,24 @@ namespace HaltNine.Booth
             yield return Tap("field", 0, () => _day.View.Second != null);
             yield return Picture("thread" + index);
             yield return Tap("action", 1, () => _day.Now.Desk.Passenger!.Citations.Count == 1);
-            yield return Tap("stamp", index % 5, () => _day.View.Stamp != null);
+            int stamp = StampFor(index);
+            yield return Tap("stamp", stamp, () => _day.View.Stamp != null);
             yield return Wait(0.5f);
             int before = _day.Now.Desk.Results.Count;
-            yield return Tap("stamp", index % 5, () => _day.Now.Desk.Results.Count == before + 1);
+            yield return Tap("stamp", stamp, () => _day.Now.Desk.Results.Count == before + 1);
             yield return Wait(1.2f);
             yield return Picture("result" + index);
             yield return Tap("main", 0, () => _day.View.ResultsSeen == before + 1);
         }
+
+        /// <summary>Every stamp that is in use gets its turn.</summary>
+        private int StampFor(int passenger)
+        {
+            int[] inUse = Enumerable.Range(0, _day.Now.Desk.Stamps.Count).Where(i => _day.Now.Desk.Stamps[i].IsInUse).ToArray();
+            return inUse[passenger % inUse.Length];
+        }
+
+        private void OnApplicationFocus(bool isFocused) => _focus.Add(Time.realtimeSinceStartup.ToString("0.0") + (isFocused ? " in front" : " not in front"));
 
         private IEnumerator Pull(int pull)
         {
@@ -202,6 +219,64 @@ namespace HaltNine.Booth
         }
 
         /// <summary>Throws the topmost paper a little to the side.</summary>
+        /// <summary>A finger rests on a paper for longer than any tap, and then pulls it along.</summary>
+        private IEnumerator HoldStill()
+        {
+            Vector2 at = OnStage(_day.Booth.transform.TransformPoint(_day.Booth.Papers.StampPlace()));
+            int x = _day.Booth.Papers.Save().Last().X;
+            _taps++;
+            Send(at, UnityEngine.InputSystem.TouchPhase.Began);
+            yield return Wait(3f);
+            for (int i = 1; i <= 12; i++)
+            {
+                Send(at + (new Vector2(5f * i, 0f) * Scale), UnityEngine.InputSystem.TouchPhase.Moved);
+                yield return null;
+                yield return null;
+            }
+
+            yield return Wait(0.3f);
+            Check(_day.Booth.Papers.Save().Last().X != x, "a paper was held still for three seconds and then did not follow");
+            Send(at + (new Vector2(60f, 0f) * Scale), UnityEngine.InputSystem.TouchPhase.Ended);
+            yield return Wait(0.7f);
+
+            // On a stamp a rest is a question and not a tap, however long it takes.
+            Vector2 stamp = MiddleOf(All("stamp")[0]);
+            _taps++;
+            Send(stamp, UnityEngine.InputSystem.TouchPhase.Began);
+            yield return Wait(1f);
+            Check(All("toast-on").Count == 1, "a long press on a stamp explained nothing");
+            yield return Wait(2f);
+            Send(stamp, UnityEngine.InputSystem.TouchPhase.Ended);
+            yield return Wait(0.2f);
+            Check(_day.View.Stamp == null, "a long press picked the stamp up");
+        }
+
+        /// <summary>
+        /// A touch that never ends, as when a call comes in or the phone is folded with a finger on it. What
+        /// comes next has to work as if nothing had happened.
+        /// </summary>
+        private IEnumerator CutOff(Vector2 at, int kind)
+        {
+            _taps++;
+            Send(at, UnityEngine.InputSystem.TouchPhase.Began);
+            yield return null;
+            Send(at + (Vector2.right * 8f * Scale), UnityEngine.InputSystem.TouchPhase.Moved);
+            yield return null;
+            switch (kind)
+            {
+                case 0:
+                    InputSystem.ResetDevice(_screen, alsoResetDontResetControls: true);
+                    break;
+                default:
+                    InputSystem.RemoveDevice(_screen);
+                    yield return null;
+                    _screen = InputSystem.AddDevice<Touchscreen>();
+                    break;
+            }
+
+            yield return Wait(0.3f);
+        }
+
         private IEnumerator Flick()
         {
             Vector3 paper = _day.Booth.transform.TransformPoint(_day.Booth.Papers.StampPlace());
@@ -290,7 +365,7 @@ namespace HaltNine.Booth
         {
             if (!isFine)
             {
-                _problems.Add(problem);
+                _problems.Add(problem + (Application.isFocused ? "" : ", not in front") + ", at " + Time.realtimeSinceStartup.ToString("0.0"));
             }
         }
 

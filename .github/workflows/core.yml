@@ -34,6 +34,8 @@ jobs:
         run: dotnet test core/HaltNine.sln
       - name: Same run check
         run: dotnet run --project core/Halt.Cli -- replay-check
+      - name: No debug tools in the released core
+        run: python tools/check_release.py
       - name: Content check
         run: dotnet run --project core/Halt.Cli -- check-content
       - name: Schema check
