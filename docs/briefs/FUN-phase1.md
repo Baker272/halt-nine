@@ -21,6 +21,7 @@ The desk and the Board get fixed. We do not add content to cover them.
 | The wording of all this, short enough for big text | W9, after W1 |
 | Sound and picture when the Duty is crossed, "Score it" (93), a count that speeds up, the truth in the bag (92), lamp and panels, a card in big text that shows whole fields | W4 |
 | The conductor's tally, and what a stamp pays (below) | W1 for the rules, W2 for the bots that prove them, W4 for the slate |
+| Steam and Exhibits (below) | W2 for the rules and the bots, W4 for the screen, W9 for the words |
 
 ## The conductor's tally
 
@@ -57,6 +58,33 @@ The desk and the Board get fixed. We do not add content to cover them.
 - The tally is the same after loading a save and after loading a backup.
 - `board-report` before and after: the first three Duties move by less than three points, or W2 says what to change.
 
+## Steam and Exhibits: why the desk has to matter to the Board
+
+**Why.** The tally took work away and gave no reason to act. On 160 runs of six days every sensible way to play the desk met 73 to 75 percent of the Duties, because the Board only feels how many Evidence flaps come in. Pressure had nowhere to go. A second new player stopped caring by day 4. Measured by the second Fable ticket, and W2 found the same about the suits.
+
+**The rules** (decision 110, on trial until the owner has played).
+
+1. A pull has no free re-flip. A re-flip costs Pressure out of what the desk left over. The price is `reflip_price` in `content/rules/board.json` and starts at 6. Pressure that is left when the day ends is gone.
+2. Re-flips that a seal or a first run gives are free and are used first.
+3. An **Exhibit** is a right stamp with a correct claim on forbidden goods, hidden or open. It gives one pin on top of the three on one pull of that day, two at most on one pull. A claim that a wrong one cancelled earns none.
+4. Nothing new is saved. Both follow from the Pressure, the closed cases and the scored pulls.
+5. One does not ship without the other. With the price alone, any digging would be a mistake.
+6. The tally stays by kind, and a wrong claim still cancels a right one (decision 107). The Fable report would drop that. W2 may measure it, and it only changes on numbers.
+
+**What W2 has to show, on 800 runs of six days, before this is merged.**
+
+- "Every tool on everyone" and "never looks in a bag" both stay at least 5 points below the best way to play the desk.
+- Hunting where the tally points is at least 3 points better than searching only when something shows. If not, first try an Exhibit for hidden goods only that is worth two pins.
+- **Leaving people on the train does not pay.** A call costs 2, so three people who are never called are worth a re-flip. Somebody who calls only the first half, and somebody who stops calling while a count is above zero, stay at least 5 points below the best. Stopping once every count is at zero is allowed.
+- The one-line player stays at least 8 points below the careful one.
+- The best player meets about as many Duties as today, 74 percent. Set the price or the later Duties for it.
+- A thorough new player on the first day of a first run meets the Duty at least as often as today, 91 percent. Use free re-flips on the first days for that.
+- The solver settles every case with no wrong stamp, and guessing without looking stays under half of its flaps.
+
+If one of these can't be met, W2 says which and stops there. No third rule gets added to save the first two.
+
+**On screen, by W4, after the merge.** The gauge comes along from the desk to the Board and is marked in steps of the price. The re-flip button shows the price, or "free". An Exhibit is a small tag that opens the fourth and fifth pin. A count at zero reads as good news, never as something missing. Every one of them has words for big text and screen readers. W9 polishes the texts.
+
 ## The first day's cast
 
 - "This is the first run" goes in when a run starts and lives in the save. It changes what a run does, so the rules version goes up.
@@ -72,4 +100,4 @@ The desk and the Board get fixed. We do not add content to cover them.
 
 ## Done when
 
-A second fresh player, on other seeds and with the terminal game of that day, plays three days, names no confusion that decides a case, and does not call the desk homework. We say plainly that this is no person and no phone.
+The second fresh player still lost interest by day 4. So two more, on different seeds and with pictures from the real game, play six days. They name no confusion that decides a case, do not call the desk homework, still want the next day after day 3, and at least one of them says unasked that they weighed up a tool because of the Board. We say plainly that this is no person and no phone.
