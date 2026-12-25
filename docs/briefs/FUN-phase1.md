@@ -133,7 +133,7 @@ Two more Claude players did six days each on commit bc19ba2, on seeds 7730 and 2
 
 ### Fix 1. Every train has a wrong bag (W1)
 
-- At least one passenger whom the tally counts is a smuggler. If the usual roll gives none, the seed picks one counted seat to become one: somebody with paper faults or a false story if there is one, and an honest person only if not. The shares of everyone else stay as they are.
+- At least one passenger whom the tally counts is a smuggler. If the usual roll gives none, the seed picks one counted seat to become one, and every counted seat is equally likely. Choosing by what somebody was before would teach a rule about whom to search.
 - The first day of a first run keeps its own cast. Neither this fix nor the next one touches that day. Day 1 of any later run has both.
 
 ### Fix 2. One passenger gets on after the count (W1, then W4)
