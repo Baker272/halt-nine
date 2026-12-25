@@ -32,10 +32,11 @@ namespace HaltNine.Booth
 
         // The wall and what hangs on it.
         public const float WallFront = 0.33f;
-        public const float WallLeft = -1.9f;
-        public const float WallRight = 2.2f;
-        public const float WallLow = -0.3f;
-        public const float WallHigh = 2.2f;
+        // On a Mac and an open phone the room shows behind the papers too, so the wall goes on far past the desk.
+        public const float WallLeft = -4.6f;
+        public const float WallRight = 5f;
+        public const float WallLow = -2.4f;
+        public const float WallHigh = 3f;
 
         /// <summary>The middle of the window's lower edge.</summary>
         public static readonly Vector3 Window = new Vector3(-0.5f, 0.06f, WallFront + 0.005f);

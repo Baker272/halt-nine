@@ -59,11 +59,11 @@ namespace HaltNine.Booth
         {
             float line = Noise(0, y, 3) - 0.55f;
             float along = Noise(x / 16, y, 4) - 0.5f;
-            return line + (along * 0.7f);
+            return (line + (along * 0.7f)) * 0.5f;
         }
 
         /// <summary>Smooth, with tiny pits.</summary>
-        private static float EnamelDot(int x, int y) => Noise(x, y, 5) > 0.96f ? 0.5f : 0f;
+        private static float EnamelDot(int x, int y) => Noise(x, y, 5) > 0.985f ? 0.12f : 0f;
 
         private static Texture2D Kept(ref Texture2D? kept, string name, Func<int, int, float> dot)
         {
