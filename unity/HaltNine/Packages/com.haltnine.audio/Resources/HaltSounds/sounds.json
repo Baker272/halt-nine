@@ -58,6 +58,13 @@
     {"id": "room.bell", "files": ["room/bell"], "order": "any", "loop": false, "volume": 17, "vary_cents": 0, "use": "The station bell: a train is due, a shift begins, or SEAL was used."},
     {"id": "music.strings", "files": ["music/strings"], "order": "any", "loop": true, "volume": 6, "vary_cents": 0, "use": "First layer: low strings. Start all three at the same moment and fade each in when it is needed."},
     {"id": "music.harmonium", "files": ["music/harmonium"], "order": "any", "loop": true, "volume": 5, "vary_cents": 0, "use": "Second layer: a harmonium with the tune."},
-    {"id": "music.wood", "files": ["music/wood"], "order": "any", "loop": true, "volume": 7, "vary_cents": 0, "use": "Third layer: wood blocks that walk like wheels over rail joints. Bring it in when the tension rises. Goes round twice in one turn of the others."}
+    {"id": "music.wood", "files": ["music/wood"], "order": "any", "loop": true, "volume": 7, "vary_cents": 0, "use": "Third layer: wood blocks that walk like wheels over rail joints. Bring it in when the tension rises. Goes round twice in one turn of the others."},
+    {"id": "kiosk.coin", "files": ["kiosk/coin_01", "kiosk/coin_02", "kiosk/coin_03"], "order": "any", "loop": false, "volume": 24, "vary_cents": 70, "use": "One Scrip is set on a stack."},
+    {"id": "kiosk.coins_slide", "files": ["kiosk/coins_slide"], "order": "any", "loop": false, "volume": 12, "vary_cents": 40, "use": "A stack of Scrip slides over the felt: buying, or selling the other way."},
+    {"id": "kiosk.press", "files": ["kiosk/press"], "order": "any", "loop": false, "volume": 28, "vary_cents": 30, "use": "A press is worked: the arm comes down, stamps the flap and lifts again."},
+    {"id": "kiosk.trolley", "files": ["kiosk/trolley"], "order": "any", "loop": false, "volume": 16, "vary_cents": 20, "use": "The Kiosk trolley rolls up to the counter. It comes to rest at 1.1 s."},
+    {"id": "kiosk.seal_felt", "files": ["kiosk/seal_felt_01", "kiosk/seal_felt_02"], "order": "any", "loop": false, "volume": 39, "vary_cents": 60, "use": "A seal is laid on the felt tray or set into the rack."},
+    {"id": "kiosk.shutter_down", "files": ["kiosk/shutter_down"], "order": "any", "loop": false, "volume": 31, "vary_cents": 0, "use": "The shutter of the window comes down at Dusk. It lands at 0.85 s."},
+    {"id": "kiosk.shutter_up", "files": ["kiosk/shutter_up"], "order": "any", "loop": false, "volume": 22, "vary_cents": 0, "use": "The shutter goes up again when the Kiosk closes. It stops at 0.7 s."}
   ]
 }

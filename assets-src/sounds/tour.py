@@ -3,6 +3,8 @@
     python3 assets-src/sounds/tour.py OUT.mp3                   needs ffmpeg, prints the list of what plays when
     python3 assets-src/sounds/tour.py OUT.mp3 --before FOLDER   plays old and new versions of sounds in pairs
 
+    python3 assets-src/sounds/tour.py OUT.mp3 --kiosk           only the Kiosk sounds, a short clip
+
 FOLDER is an older copy of the HaltSounds folder.
 
 It plays the built files at the volumes from sounds.json, so it is the mix of the game. The sounds
@@ -153,6 +155,34 @@ def record():
     return tour
 
 
+def kiosk():
+    """Only the Kiosk, over the stove: a short clip to listen to on its own."""
+    tour = Tour(16.5)
+    play, note = tour.play, tour.note
+    tour.hold("room.stove", 0, 16.5, 0.8, BED)
+    note(0.5, "The shutter comes down")
+    play("kiosk.shutter_down", 0.5)
+    note(2.1, "The trolley rolls up")
+    play("kiosk.trolley", 2.1)
+    note(4.1, "Coins, one by one")
+    for i in range(5):
+        play("kiosk.coin", 4.1 + 0.28 * i, file=i)
+    note(6.0, "A stack slides over")
+    play("kiosk.coins_slide", 6.0)
+    note(7.3, "Seals on felt")
+    for i in range(3):
+        play("kiosk.seal_felt", 7.3 + 0.55 * i, file=i)
+    note(9.3, "The press, twice")
+    play("kiosk.press", 9.3)
+    play("kiosk.press", 10.6)
+    note(12.2, "Buying: coins over, seal down")
+    play("kiosk.coins_slide", 12.2)
+    play("kiosk.seal_felt", 12.8)
+    note(14.0, "The shutter goes up")
+    play("kiosk.shutter_up", 14.0)
+    return tour
+
+
 def compare(folder):
     """Each pair: the old sound, a pause, the new one, both at the volume they have in their own mix."""
     old, new = Tour(150, folder), Tour(150)
@@ -185,10 +215,12 @@ def compare(folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out")
-    parser.add_argument("--before", type=Path)
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--before", type=Path)
+    choice.add_argument("--kiosk", action="store_true")
     given = parser.parse_args()
     out = given.out
-    tour = compare(given.before) if given.before else record()
+    tour = compare(given.before) if given.before else kiosk() if given.kiosk else record()
     # As loud as the highest peak allows, and nothing is squeezed.
     loud = tour.out * 0.89 / np.max(np.abs(tour.out))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(synth.RATE), "-ac", "1", "-i", "-",
