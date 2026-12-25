@@ -12,6 +12,9 @@ namespace Halt.Content
     // What just happened, and the maths of the Board.
     public sealed partial class GameText
     {
+        /// <summary>The form of a line for when somebody got on after the conductor's count.</summary>
+        private const string Late = ".late";
+
         /// <summary>
         /// One line for anything that can happen. What a passenger answers or says to a stamp comes from
         /// <see cref="Reply"/> and <see cref="Reaction"/>, and the rest of a closed case from <see cref="Summary"/>.
@@ -19,8 +22,8 @@ namespace Halt.Content
         public TextLine Describe(GameEvent happened) => happened switch
         {
             PhaseStarted e => _table.Line("event.phase." + TextTable.KeyOf(e.Phase), new Slot("day", e.Day)),
-            TrainArrived e => _table.Line("event.train_arrived", CountsOf(e.Tally)),
-            PassengerCalled e => _table.Line("event.passenger_called", new Slot("number", e.Number)),
+            TrainArrived e => _table.Line("event.train_arrived" + (e.Tally.HasUncounted ? Late : ""), CountsOf(e.Tally)),
+            PassengerCalled e => _table.Line("event.passenger_called" + (e.WasCounted ? "" : Late), new Slot("number", e.Number)),
             BagWeighed e => _table.Line("event.bag_weighed", Filled("weight", e.Shown[0])),
             BagOpened _ => _table.Line("event.bag_opened"),
             XRayTaken _ => _table.Line("event.xray_taken"),
@@ -48,11 +51,15 @@ namespace Halt.Content
         };
 
         /// <summary>The whole tally in one line, with who is left. Show it for as long as the train is there.</summary>
-        public TextLine Tally(TallyView tally) => _table.Line("tally.left", CountsOf(tally));
+        public TextLine Tally(TallyView tally) => _table.Line("tally.left" + (tally.IsUncountedLeft ? Late : ""), CountsOf(tally));
 
         /// <summary>One row of the tally in words, for a slate with signs and for a screen reader.</summary>
         public TextLine Tally(TallyRow row) => _table.Line(
             "tally.row." + TextTable.KeyOf(row.Suit), new Slot("left", row.Left), new Slot("all", row.Count));
+
+        /// <summary>The one who got on after the count, for a mark on the slate and for a screen reader. Null when everybody was counted.</summary>
+        public TextLine? Uncounted(TallyView tally) =>
+            !tally.HasUncounted ? null : _table.Line(tally.IsUncountedLeft ? "tally.late.waiting" : "tally.late.seen");
 
         /// <summary>How many claims this case has and how many it has room for. Show it from the moment somebody steps up.</summary>
         public TextLine Claims(PassengerView person) => Claims(person.Citations.Count);

@@ -36,6 +36,9 @@ namespace Halt.Bots.Solver
         /// <summary>One cut opens a thin wall. A thick one takes another at the same place.</summary>
         private const int MostCutsPerPlace = 2;
 
+        /// <summary>How likely a wrong bag is, to a plan, when the tally says nothing about somebody.</summary>
+        private const double UsualShareOfBags = 0.25;
+
         private readonly Catalogue _catalogue;
         private readonly Care _care;
         private readonly int? _pressurePerPassenger;
@@ -81,8 +84,11 @@ namespace Halt.Bots.Solver
 
             // Whoever comes later must get a fair look too, so nobody may use more than their share.
             int keep = before.Desk.Pressure - ((before.Desk.Pressure - untouched) / left);
-            TallyView? tally = _care == Care.WithTally ? before.Desk.Tally : null;
             Do(run, new CallNextPassenger());
+            bool wasCounted = run.Observe().Desk.Passenger!.WasCounted;
+
+            // The tally says nothing about whoever got on after the count.
+            TallyView? tally = _care == Care.WithTally && wasCounted ? before.Desk.Tally : null;
             LookAround();
 
             DeskView desk = run.Observe().Desk;
@@ -135,8 +141,10 @@ namespace Halt.Bots.Solver
 
             void FollowPlan(BagPlan plan)
             {
-                int bags = before.Desk.Tally!.Rows.Single(r => r.Suit == Suit.Goods).Left;
-                double share = plan.UsesTally ? (double)bags / left : 1;
+                TallyView counts = before.Desk.Tally!;
+                int bags = counts.Rows.Single(r => r.Suit == Suit.Goods).Left;
+                int counted = counts.IsUncountedLeft ? left - 1 : left;
+                double share = !plan.UsesTally ? 1 : wasCounted ? (double)bags / counted : UsualShareOfBags;
                 bool isCaught = ReadNow().Count > 0;
                 if (share == 0 || share < (isCaught ? plan.Hunt : plan.Search))
                 {

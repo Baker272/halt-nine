@@ -24,6 +24,7 @@ namespace Halt.Tests
 
         private static GameRules Rules => RealContent.Rules;
 
+        /// <summary>Somebody who got on after the count is in no row, on every day but the first of a first run.</summary>
         [Fact]
         public void It_counts_people_by_what_the_judge_finds()
         {
@@ -37,7 +38,7 @@ namespace Halt.Tests
                 Assert.All(arrived.Rows, row => Assert.Equal(row.Count, row.Left));
 
                 run.Execute(new SendTrain());
-                IReadOnlyList<CaseResult> results = run.Observe().Desk.Results;
+                List<CaseResult> results = run.Observe().Desk.Results.SkipLast(1).ToList();
                 Assert.Equal(Suits.Select(suit => (suit, CountOf(suit, results), 0)), Numbers(run.Observe().Desk.Tally!));
                 Assert.Equal(Suits.Select(suit => CountOf(suit, results)), arrived.Rows.Select(row => row.Count));
                 inTwoRows += results.Count(r => r.Tells.Select(t => t.Suit).Distinct().Count() > 1);
@@ -72,8 +73,9 @@ namespace Halt.Tests
                     }
 
                     Assert.Equal(now, Numbers(Simulation.FromSnapshot(run.TakeSnapshot(), Rules).Observe().Desk.Tally!));
+                    bool wasCounted = run.Observe().Desk.Passenger!.WasCounted;
                     CaseResult closed = run.Execute(new Stamp(Verdict.Refuse)).Events.OfType<PassengerStamped>().Single().Result;
-                    now = now.Select(row => (row.Suit, row.Count, row.Left - (closed.Tells.Any(t => t.Suit == row.Suit) ? 1 : 0))).ToList();
+                    now = now.Select(row => (row.Suit, row.Count, row.Left - (wasCounted && closed.Tells.Any(t => t.Suit == row.Suit) ? 1 : 0))).ToList();
                     Assert.Equal(now, Numbers(run.Observe().Desk.Tally!));
                     closedCases++;
                 }
@@ -82,6 +84,97 @@ namespace Halt.Tests
                 run.Execute(new SendTrain());
                 now = Numbers(run.Observe().Desk.Tally!);
                 Assert.All(now, row => Assert.Equal(0, row.Left));
+            }
+        }
+
+        /// <summary>The last one is not counted (decision 121), and somebody who was counted has a wrong bag (decision 120).</summary>
+        [Fact]
+        public void The_last_one_got_on_after_the_count_and_a_counted_bag_is_wrong()
+        {
+            var text = new GameText(PlayedText.Content);
+            var kinds = new HashSet<Suit>();
+            int honest = 0;
+            for (ulong seed = 0; seed < 100; seed++)
+            {
+                Simulation run = TestRules.AtTheDesk(seed, Rules);
+                DeskView desk = run.Observe().Desk;
+                Assert.True(desk.MissesTheLast && desk.Tally!.Rows.Single(r => r.Suit == Suit.Goods).Count > 0);
+                for (int left = desk.PassengersOnTrain; left > 0; left--)
+                {
+                    PassengerCalled called = run.Execute(new CallNextPassenger()).Events.OfType<PassengerCalled>().Single();
+                    desk = run.Observe().Desk;
+                    Assert.Equal((left > 1, left > 1), (called.WasCounted, desk.Passenger!.WasCounted));
+                    Assert.Equal(left == 1, text.Describe(called).ToString().EndsWith("The conductor had already counted when they got on."));
+                    Assert.Equal((true, true), (desk.Tally!.HasUncounted, desk.Tally.IsUncountedLeft));
+                    Assert.EndsWith("The tally knows no more than that.", text.Uncounted(desk.Tally)!.ToString());
+                    if (left == 1)
+                    {
+                        Assert.All(desk.Tally.Rows, row => Assert.Equal(0, row.Left));
+                    }
+
+                    CaseResult closed = run.Execute(new Stamp(Verdict.Refuse)).Events.OfType<PassengerStamped>().Single().Result;
+                    if (left == 1)
+                    {
+                        kinds.UnionWith(closed.Tells.Select(t => t.Suit));
+                        honest += closed.Tells.Count == 0 ? 1 : 0;
+                    }
+                }
+
+                TallyView after = run.Observe().Desk.Tally!;
+                Assert.Equal((true, false), (after.HasUncounted, after.IsUncountedLeft));
+                Assert.EndsWith("has been seen.", text.Uncounted(after)!.ToString());
+                Assert.DoesNotContain("after the count", text.Tally(after).ToString());
+            }
+
+            Assert.Equal(3, kinds.Count);
+            Assert.InRange(honest, 30, 60);
+        }
+
+        [Fact]
+        public void On_the_first_day_of_a_first_run_everybody_was_counted()
+        {
+            var text = new GameText(PlayedText.Content);
+            Simulation run = Simulation.StartRun(5, Rules, new RunOptions(isFirstRun: true));
+            TrainArrived arrived = run.Execute(new OpenPlatform()).Events.OfType<TrainArrived>().Single();
+            Assert.Equal((false, false), (arrived.Tally.HasUncounted, arrived.Tally.IsUncountedLeft));
+            Assert.False(run.Observe().Desk.MissesTheLast);
+            Assert.Null(text.Uncounted(arrived.Tally));
+            Assert.DoesNotContain("after the count", text.Describe(arrived).ToString());
+            run.Execute(new SendTrain());
+            IReadOnlyList<CaseResult> results = run.Observe().Desk.Results;
+            Assert.Equal(Suits.Select(suit => CountOf(suit, results)), arrived.Tally.Rows.Select(row => row.Count));
+        }
+
+        /// <summary>A seat changes hands only when nobody counted smuggles, and what its passenger was makes no difference.</summary>
+        [Fact]
+        public void Every_counted_seat_is_as_likely_to_get_the_wrong_bag()
+        {
+            const PassengerType Clean = PassengerType.Clean;
+            const PassengerType Fault = PassengerType.PaperFault;
+            const PassengerType Smuggler = PassengerType.Smuggler;
+            Assert.Equal(new[] { Clean, Smuggler, Fault }, After(0, 0, Clean, Smuggler, Fault));
+            Assert.Equal(new[] { Fault, Smuggler, Clean }, After(0, 1, Fault, Clean, Clean));
+            Assert.Equal(new[] { Fault, Clean }, After(0, 1, Fault, Clean));
+            Assert.Equal(new[] { Clean }, After(0, 0, Clean));
+
+            var picked = new int[5];
+            for (ulong seed = 0; seed < 4_000; seed++)
+            {
+                PassengerType[] rolled = { Clean, Fault, PassengerType.Liar, Clean, Smuggler };
+                PassengerType[] now = After(seed, 0, rolled);
+                int seat = Assert.Single(Enumerable.Range(0, 5), i => now[i] != rolled[i]);
+                Assert.Equal(Smuggler, now[seat]);
+                picked[seat]++;
+            }
+
+            Assert.Equal(0, picked[4]);
+            Assert.All(picked.Take(4), times => Assert.InRange(times, 900, 1_100));
+
+            static PassengerType[] After(ulong seed, int booked, params PassengerType[] rolled)
+            {
+                var types = (PassengerType[])rolled.Clone();
+                ConductorsCount.EnsureWrongBag(types, booked, 1, new Rolls(seed));
+                return types;
             }
         }
 
@@ -104,7 +197,7 @@ namespace Halt.Tests
             Assert.Equal((0, 0), (Count(hidden, DeskTools.PryBar), Count(open, DeskTools.PryBar)));
 
             static int Count(IReadOnlyList<IReadOnlyList<Tell>> people, DeskTools owned) =>
-                new TallyView(new IReadOnlyList<Tell>[0], people, owned).Rows.Single(r => r.Suit == Suit.Goods).Left;
+                new TallyView(new IReadOnlyList<Tell>[0], people, owned, false, false).Rows.Single(r => r.Suit == Suit.Goods).Left;
         }
 
         [Fact]
@@ -225,9 +318,9 @@ namespace Halt.Tests
             Simulation run = Simulation.StartRun(4, PlayedText.Content.Rules);
             TrainArrived arrived = run.Execute(new OpenPlatform()).Events.OfType<TrainArrived>().Single();
             int[] n = arrived.Tally.Rows.Select(r => r.Count).ToArray();
-            Assert.Equal("The conductor's tally of what is wrong: papers " + n[0] + ", bags " + n[1] + ", stories " + n[2] + ".", text.Describe(arrived).ToString());
+            Assert.Equal("The conductor's tally of what is wrong: papers " + n[0] + ", bags " + n[1] + ", stories " + n[2] + ". One passenger got on after the count.", text.Describe(arrived).ToString());
             Assert.Equal(
-                "Still waiting: wrong papers " + n[0] + " of " + n[0] + ", bags " + n[1] + " of " + n[1] + ", stories " + n[2] + " of " + n[2] + ".",
+                "Still waiting: wrong papers " + n[0] + " of " + n[0] + ", bags " + n[1] + " of " + n[1] + ", stories " + n[2] + " of " + n[2] + ". One passenger got on after the count.",
                 text.Tally(arrived.Tally).ToString());
             Assert.Equal("Wrong bags: " + n[1] + " of " + n[1] + " still waiting.", text.Tally(arrived.Tally.Rows[1]).ToString());
 

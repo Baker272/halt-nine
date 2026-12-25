@@ -35,14 +35,18 @@ namespace Halt.Core.Desk
 
     public sealed class PassengerCalled : DeskActionEvent
     {
-        public PassengerCalled(int number, int pressureSpent, int pressureLeft)
+        public PassengerCalled(int number, bool wasCounted, int pressureSpent, int pressureLeft)
             : base(pressureSpent, pressureLeft)
         {
             Number = number;
+            WasCounted = wasCounted;
         }
 
         /// <summary>1 for the first passenger on this train.</summary>
         public int Number { get; }
+
+        /// <summary>False for the one who got on after the conductor's count.</summary>
+        public bool WasCounted { get; }
     }
 
     public sealed class BagWeighed : DeskActionEvent

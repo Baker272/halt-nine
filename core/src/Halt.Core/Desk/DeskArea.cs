@@ -39,7 +39,7 @@ namespace Halt.Core.Desk
                     Arrival.Fill(state, rules, CostsNow(state, rules));
                     desk.Pressure = (int)Queries.Resolve(
                         new Query(QueryKind.TrainPressure), (long)desk.Train.Count * rules.Desk.PressurePerPassenger, state, rules).Value;
-                    events.Add(new TrainArrived(desk.Tally(rules)!));
+                    events.Add(new TrainArrived(desk.Tally(rules, ConductorsCount.MissesTheLast(state))!));
                     break;
             }
         }
@@ -155,7 +155,7 @@ namespace Halt.Core.Desk
                     int callCost = Spend(state, rules, DeskTool.Call);
                     desk.PassengersCalled++;
                     desk.Knowledge = new Knowledge();
-                    events.Add(new PassengerCalled(desk.PassengersCalled, callCost, desk.Pressure));
+                    events.Add(new PassengerCalled(desk.PassengersCalled, WasCounted(state), callCost, desk.Pressure));
                     return;
                 case SendTrain _:
                     LetTrainLeave(state, rules, events);
@@ -291,6 +291,10 @@ namespace Halt.Core.Desk
             Stamp.StoredNumber => Stamp.Read(reader),
             _ => throw new DataFormatException("Unknown command number " + number + "."),
         };
+
+        /// <summary>Whether the passenger at the desk is in the conductor's tally.</summary>
+        internal static bool WasCounted(RunState state) =>
+            !ConductorsCount.MissesTheLast(state) || state.Desk.PassengersCalled < state.Desk.Train.Count;
 
         private static Rejection CheckCall(RunState state, GameRules rules)
         {

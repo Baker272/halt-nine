@@ -148,6 +148,8 @@ namespace Halt.Core.Desk
             _liar = liar;
         }
 
+        internal bool HasSmugglers => _smuggler > 0;
+
         internal PassengerType Roll(RandomStream random)
         {
             int roll = random.Range(0, _clean + _paperFault + _smuggler + _liar);

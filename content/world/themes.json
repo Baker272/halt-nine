@@ -15,7 +15,7 @@
       "purposes": {"purpose.wedding": 600, "purpose.family_visit": 120},
       "destinations": {"place.orrin_bridge": 190},
       "belongings": {"goods.folded_shirt": 140, "goods.hand_mirror": 140, "goods.shaving_kit": 140, "goods.soap_tin": 90, "goods.pocket_watch": 80},
-      "bags": {"model.suitcase_oxblood": 40},
+      "bags": {"model.hat_box": 60, "model.suitcase_oxblood": 40},
       "hats": {"hat.felt_hat": 140}
     },
     {
@@ -24,7 +24,7 @@
       "purposes": {"purpose.lamp_repairs": 240, "purpose.boiler_fitting": 240, "purpose.track_inspection": 240},
       "destinations": {"place.marl_junction": 190},
       "belongings": {"goods.boots": 120, "goods.alarm_clock": 120, "goods.tea_tin": 120, "goods.mittens": 90, "goods.blanket_roll": 90},
-      "bags": {"model.doctor_bag": 40},
+      "bags": {"model.tool_chest": 60, "model.doctor_bag": 40},
       "hats": {"hat.flat_cap": 100, "hat.wool_hat": 40}
     },
     {

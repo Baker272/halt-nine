@@ -194,6 +194,7 @@ namespace HaltNine.Booth
             _needle.Finish();
             _lever.Finish();
             _surge.Finish();
+            Find.Finish();
             _glow.Finish();
             Daylight?.Finish();
             foreach (Rattle rattle in _rattles.Values)

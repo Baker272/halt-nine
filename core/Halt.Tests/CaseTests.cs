@@ -431,7 +431,7 @@ namespace Halt.Tests
         private static PassengerView ViewOf(CaseDraft draft)
         {
             PersonRecord person = draft.ToRecord(1);
-            return new PassengerView(person, new Knowledge(), 1, new BagOnDesk(1, person.Bag, Rules), mentionsTheme: false);
+            return new PassengerView(person, new Knowledge(), 1, new BagOnDesk(1, person.Bag, Rules), mentionsTheme: false, wasCounted: true);
         }
     }
 }

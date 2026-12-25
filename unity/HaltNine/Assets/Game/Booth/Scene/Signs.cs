@@ -19,6 +19,9 @@ namespace HaltNine.Booth
 
         public static Texture2D Of(Suit suit) => Get("suit_" + suit.ToString().ToLowerInvariant());
 
+        /// <summary>Whoever got on after the conductor counted.</summary>
+        public static Texture2D Late => Get("tally_late");
+
         /// <summary>The picture of a seal, from what a fact says, such as shape.bell.</summary>
         public static Texture2D OfSeal(string shape) => Get("seal_" + shape.Substring(shape.IndexOf('.') + 1));
 

@@ -127,12 +127,13 @@ namespace Halt.Bots.Solver
             });
             return new FairnessAudit(sensible, thorough, disagreements);
 
-            // The rulebook says that the tally is always right, so the solver counts for itself.
+            // The rulebook says that the tally is right about everybody it counts, so the solver counts for itself.
             void CheckTally(int day, TallyView tally, List<SolvedCase> train)
             {
+                List<SolvedCase> inTally = tally.HasUncounted ? train.Take(train.Count - 1).ToList() : train;
                 foreach (TallyRow row in tally.Rows)
                 {
-                    int counted = train.Count(c => c.Findings.Any(f => f.Suit == row.Suit));
+                    int counted = inTally.Count(c => c.Findings.Any(f => f.Suit == row.Suit));
                     if (row.Count != counted || row.Left != counted)
                     {
                         disagreements.Add(new Disagreement(seed, day, 0, 5, "The tally says " + row.Count + " for " + row.Suit + " and the solver counted " + counted + "."));

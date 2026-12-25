@@ -67,6 +67,13 @@ namespace HaltNine.Booth
             Pose();
         }
 
+        /// <summary>Puts it down on the mat at once.</summary>
+        public void Finish()
+        {
+            _height.Finish();
+            Pose();
+        }
+
         private void Update()
         {
             if (_thing == null)

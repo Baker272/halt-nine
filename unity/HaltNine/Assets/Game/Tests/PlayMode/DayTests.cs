@@ -473,6 +473,35 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator WhoeverGotOnAfterTheCountHasAMarkOfTheirOwn()
+    {
+        yield return _rehearsal.Open(21, isFirstRun: true);
+        Must(Day.Do(new OpenPlatform()));
+        Assert.That(Marks(), Has.Count.EqualTo(3), "on the first day ever everybody was counted");
+
+        yield return _rehearsal.Open(21);
+        Must(Day.Do(new OpenPlatform()));
+        while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
+        {
+            Must(Day.Do(new CallNextPassenger()));
+            Assert.That(Marks(), Has.Count.EqualTo(4));
+            Assert.That(Marks()[3].ClassListContains("tally-done"), Is.False, "the last one is still to come or at the desk");
+            if (Day.Now.Desk.PassengersCalled == 1)
+            {
+                yield return _rehearsal.Frames("42-late", ScreenLayout.Cover, ScreenLayout.Inner);
+            }
+
+            Must(Day.Do(new Stamp(Verdict.Pass)));
+        }
+
+        Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
+        Assert.That(Marks()[3].ClassListContains("tally-done"), "the last one has been seen");
+        yield return _rehearsal.Frames("43-late-seen", ScreenLayout.Cover, ScreenLayout.Inner);
+
+        List<VisualElement> Marks() => Day.GetComponent<UIDocument>().rootVisualElement.Query(className: "tally-row").ToList();
+    }
+
+    [UnityTest]
     public IEnumerator TheTrainAsksOnceWhilePeopleWait()
     {
         yield return AtTheDesk();
@@ -717,6 +746,8 @@ public sealed class DayTests
         yield return _rehearsal.Frames("35-exhibit-result", ScreenLayout.Cover);
         Assert.That(GameObject.Find("Exhibit Tag"), Is.Not.Null, "it hangs on the Board at once");
         Assert.That(Day.Booth.Find.IsShown, "the forbidden thing lies on the desk while its card is open");
+        float foot = GameObject.Find("Find").GetComponentsInChildren<MeshRenderer>().Min(part => part.bounds.min.y);
+        Assert.That(foot - Day.Booth.transform.TransformPoint(Places.Find).y, Is.EqualTo(0f).Within(0.004f), "it stands on the mat");
         Must(Day.Do(new SendTrain()));
         Day.Change(view => view.ResultsSeen = Day.Now.Desk.Results.Count);
         Day.FinishMotion();
