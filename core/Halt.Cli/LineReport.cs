@@ -39,7 +39,6 @@ namespace Halt.Cli
             Console.WriteLine("Share of days on which the Duty is met, and in brackets the share met on the first pull. The desk is always played without a mistake and with two claims. " +
                 runs + " runs for each row, " + (runs / RunsPerCarefulRun) + " for the careful bot.");
             Console.WriteLine();
-            string? only = Environment.GetEnvironmentVariable("ONLY");
             foreach (Seals seals in Enum.GetValues<Seals>())
             {
                 Console.WriteLine("### Seals: " + seals + "\n");
@@ -55,6 +54,7 @@ namespace Halt.Cli
                 Row("One line, the suit of most Evidence", seals, seed => new OneLineBot(seed, rules, null), runs);
                 Row("The same in the middle row", seals, seed => new OneLineBot(seed, rules, null, row: 1), runs);
                 Row("The same, but locks only what scores", seals, seed => new OneLineBot(seed, rules, null, row: 1, LineLocks.WhatScores), runs);
+                Row("The same, but always files as Paper", seals, seed => new OneLineBot(seed, rules, Suit.Paper, row: 1, LineLocks.WhatScores), runs);
                 Console.WriteLine();
             }
 
@@ -73,7 +73,6 @@ namespace Halt.Cli
 
             void Row(string name, Seals seals, Func<ulong, BoardBot> bot, int count)
             {
-                if (only != null && (name == "Careful") != (only == "careful")) { return; }
                 List<(bool Met, int Pulls, long First)[]> played = Enumerable.Range(0, count).AsParallel().Select(seed => Play((ulong)seed, seals, bot)).ToList();
                 List<long> first = played.SelectMany(p => p).Select(p => p.First).OrderBy(v => v).ToList();
                 Console.WriteLine("| " + name + " | " + string.Join(" | ", Enumerable.Range(0, Days).Select(d =>

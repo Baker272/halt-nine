@@ -36,7 +36,7 @@ namespace Halt.Cli
         private const int DefaultReportCases = 10_000;
         private const int DefaultFirstDays = 1_000;
         private const int DefaultTallyRuns = 100;
-        private const int DefaultLineRuns = 1_000;
+        private const int DefaultLineRuns = 300;
         private const int DefaultDutyRuns = 400;
         private const int FirstDaysPerRun = 10;
 
