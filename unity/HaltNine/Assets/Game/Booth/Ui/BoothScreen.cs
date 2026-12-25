@@ -40,12 +40,26 @@ namespace HaltNine.Booth
         private bool _optionsOpen;
         private bool _sureToStartOver;
 
-        public BoothScreen(VisualElement root, IDesk desk)
+        /// <param name="tapped">Hears of everything flat that is tapped.</param>
+        public BoothScreen(VisualElement root, IDesk desk, Action<VisualElement> tapped)
         {
             _root = root;
             _desk = desk;
             _root.AddToClassList("screen");
             _root.pickingMode = PickingMode.Ignore;
+            _root.RegisterCallback<ClickEvent>(
+                click =>
+                {
+                    for (var what = click.target as VisualElement; what != null; what = what.parent)
+                    {
+                        if (what.ClassListContains("tap"))
+                        {
+                            tapped(what);
+                            return;
+                        }
+                    }
+                },
+                TrickleDown.TrickleDown);
             _frame.pickingMode = PickingMode.Ignore;
             foreach (VisualElement side in _around)
             {
@@ -58,7 +72,10 @@ namespace HaltNine.Booth
         }
 
         /// <summary>A result or the options lie open, and the booth has to wait.</summary>
-        public bool IsCovered => _optionsOpen || _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
+        public bool IsCovered => IsHeldBack || _optionsOpen || _desk.View.ResultsSeen < _desk.Now.Desk.Results.Count;
+
+        /// <summary>Something from outside lies over the whole screen and takes all taps and keys.</summary>
+        public bool IsHeldBack { get; set; }
 
         /// <summary>The part of the screen that shows the booth. It takes the taps on the scene.</summary>
         public VisualElement Stage { get; } = Make.Box("stage");
@@ -329,6 +346,18 @@ namespace HaltNine.Booth
             }
 
             VisualElement built = open.Build();
+            if (_desk.Words.Game.HintFor(_desk.Now) is { } hint)
+            {
+                // Only in a first run. It follows from what is on the desk, so nobody has to remember it.
+                VisualElement card = Make.Box("hint-card");
+                foreach (TextLine line in hint.Lines)
+                {
+                    card.Add(Make.Text(line.ToString(), "body"));
+                }
+
+                built = Make.Box().Holding(card, built);
+            }
+
             if (content.Claims != null && Options.HasBigText)
             {
                 built = Make.Box().Holding(content.Claims, built);

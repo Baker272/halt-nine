@@ -196,7 +196,7 @@ namespace HaltNine.Booth
             {
                 int index = i;
                 Citation proof = person.Citations[i];
-                string text = Describe(desk, person, proof.First) + (proof.Second is { } second ? "  /  " + Describe(desk, person, second) : "");
+                string text = desk.Words.Game.Claim(desk.Now, proof.First, proof.Second).ToString();
                 claims.Add(Make.Tap(() => desk.Do(new Withdraw(index)), "proof").Holding(
                     Make.Sign(Signs.Get("tool_cite"), "proof-sign"), Make.Text(text, "small", "grow"), Make.Text("x", "proof-close")));
             }
@@ -240,6 +240,9 @@ namespace HaltNine.Booth
             }
 
             strip.Add(held);
+
+            // What the claim would say, before anybody makes it. It says nothing about whether it is true.
+            strip.Add(Make.Text(desk.Words.Game.Claim(desk.Now, view.First.Value, view.Second).ToString(), "small", "claim-says"));
             VisualElement actions = Make.Box("row");
             if (view.Second is { } against)
             {
@@ -305,11 +308,28 @@ namespace HaltNine.Booth
             foreach (Verdict verdict in Stamps)
             {
                 string name = verdict.ToString().ToLowerInvariant();
-                row.Add(Make.Tap(() => Press(desk, verdict), "stamp", "stamp-" + name).When(desk.View.Stamp == verdict, "raised").Holding(
-                    Make.Sign(Signs.Get("stamp_" + name), "stamp-sign"), Make.Text(desk.Words.Game.NameOf(verdict), "stamp-text")).Explained(desk, () => desk.Words.Game.About(verdict)));
+                bool isInUse = IsInUse(desk, verdict);
+                row.Add(Make.Tap(() => Press(desk, verdict), "stamp", "stamp-" + name)
+                    .When(desk.View.Stamp == verdict, "raised")
+                    .When(!isInUse, "locked")
+                    .Holding(Make.Sign(Signs.Get("stamp_" + name), "stamp-sign"), Make.Text(desk.Words.Game.NameOf(verdict), "stamp-text"))
+                    .Explained(desk, () => isInUse ? desk.Words.Game.About(verdict) : desk.Words.Game.WhyNotInUse(verdict)));
             }
 
             return row;
+        }
+
+        private static bool IsInUse(IDesk desk, Verdict verdict)
+        {
+            foreach (StampView stamp in desk.Now.Desk.Stamps)
+            {
+                if (stamp.Verdict == verdict)
+                {
+                    return stamp.IsInUse;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Takes the pry bar in hand, or puts it back.</summary>
@@ -345,6 +365,12 @@ namespace HaltNine.Booth
         /// <summary>The first tap picks the stamp up, the second one brings it down.</summary>
         public static void Press(IDesk desk, Verdict verdict)
         {
+            if (!IsInUse(desk, verdict))
+            {
+                desk.Explain(desk.Words.Game.WhyNotInUse(verdict));
+                return;
+            }
+
             if (desk.View.Stamp == verdict)
             {
                 if (desk.IsStampSteady)

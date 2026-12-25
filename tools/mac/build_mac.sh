@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the Mac app into /builds.
+# Builds the Mac app into /builds. HALT_DEBUG=1 adds the debug menu.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"

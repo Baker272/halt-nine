@@ -3,90 +3,77 @@ using System.Collections.Generic;
 using System.Linq;
 using Halt.Core.Board;
 using Halt.Core.Desk;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 
 namespace Halt.Bots.Solver
 {
-    /// <summary>
-    /// A claim that could be true about somebody's papers or story, as far as anyone can tell without
-    /// comparing the two facts. There are none about the bag, because nothing about it is known
-    /// before a tool was used.
-    /// </summary>
+    /// <summary>A claim that names some fault, whether or not anybody has it.</summary>
     internal sealed class ClaimGuess
     {
-        private ClaimGuess(Suit suit, FactRef wrong, FactRef? against)
+        private ClaimGuess(Suit suit, FactRef first, FactRef? second)
         {
             Suit = suit;
-            Wrong = wrong;
-            Against = against;
+            First = first;
+            Second = second;
         }
 
+        /// <summary>What kind of trouble it is about, so that the tally can rule it out.</summary>
         public Suit Suit { get; }
 
-        public FactRef Wrong { get; }
+        public FactRef First { get; }
 
-        public FactRef? Against { get; }
+        public FactRef? Second { get; }
 
         /// <summary>The same for claims that are alike in different people.</summary>
-        public (Suit Suit, FactField Wrong, FactSource? AgainstSource, FactField? Against) Shape => (Suit, Wrong.Field, Against?.Source, Against?.Field);
+        public (FactSource, FactField, FactSource?, FactField?) Shape => (First.Source, First.Field, Second?.Source, Second?.Field);
 
-        /// <summary>Everything that makes sense to claim about the person at the desk.</summary>
+        /// <summary>
+        /// Every claim that means something and that the game lets a player make right now about the
+        /// person at the desk. Of the lines in the rulebook that say the same about different places it
+        /// takes the first, because the game does not care which one a claim holds.
+        /// </summary>
         public static List<ClaimGuess> AllFor(DeskView desk)
         {
             PassengerView passenger = desk.Passenger!;
+            List<Fact> known = passenger.Documents.SelectMany(d => d.Facts).Concat(passenger.Statement).Concat(passenger.Face).ToList();
+            List<Fact> lines = desk.Rulebook.Where(r => r.Ref.Field != FactField.RequiredDocument).GroupBy(r => r.Ref.Field).Select(g => g.First()).ToList();
             var guesses = new List<ClaimGuess>();
-            List<Fact> written = passenger.Documents.SelectMany(d => d.Facts).ToList();
-            foreach (Fact required in desk.Rulebook.Where(r => r.Ref.Field == FactField.RequiredDocument))
+            foreach (Fact alone in known.Concat(desk.Rulebook.Where(r => r.Ref.Field == FactField.RequiredDocument)))
             {
-                Add(Suit.Paper, required);
+                Add(alone, null);
             }
 
-            foreach (DocumentView paper in passenger.Documents)
+            for (int i = 0; i < known.Count; i++)
             {
-                string region = paper.Facts.FirstOrDefault(f => f.Ref.Field == FactField.Region)?.Value.Text ?? "";
-                foreach (Fact fact in paper.Facts)
+                foreach (Fact other in known.Skip(i + 1).Concat(lines))
                 {
-                    FactField? rule = RuleFor(fact.Ref.Field);
-                    foreach (Fact line in desk.Rulebook.Where(r => r.Ref.Field == rule && (r.Subject.Length == 0 || r.Subject == region)))
-                    {
-                        Add(Suit.Paper, fact, line);
-                    }
-
-                    // Two papers, or a paper and the face.
-                    foreach (Fact other in written.TakeWhile(w => w.Ref.Index < paper.Index).Concat(passenger.Face).Where(o => o.Ref.Field == fact.Ref.Field))
-                    {
-                        Add(Suit.Paper, fact, other);
-                    }
-                }
-            }
-
-            foreach (Fact place in written.Concat(passenger.Statement).Where(f => f.Value.Kind == FactKind.Place))
-            {
-                Add(Suit.Paper, place);
-            }
-
-            foreach (Fact said in passenger.Statement)
-            {
-                string going = passenger.Statement.FirstOrDefault(s => s.Ref.Field == FactField.Destination)?.Value.Text ?? "";
-                IEnumerable<Fact> landmarks = desk.Rulebook.Where(r => r.Ref.Field == FactField.Landmark && r.Subject == going);
-                foreach (Fact other in written.Concat(landmarks).Where(w => w.Ref.Field == said.Ref.Field))
-                {
-                    Add(Suit.Word, said, other);
+                    Add(known[i], other);
                 }
             }
 
             return guesses;
 
-            void Add(Suit suit, Fact wrong, Fact? against = null) => guesses.Add(new ClaimGuess(suit, wrong.Ref, against?.Ref));
+            void Add(Fact first, Fact? second)
+            {
+                ClaimMeaning meaning = ClaimReader.MeaningOf(first.Ref, second?.Ref);
+                if (meaning != ClaimMeaning.Nothing)
+                {
+                    guesses.Add(new ClaimGuess(SuitOf(meaning), first.Ref, second?.Ref));
+                }
+            }
         }
 
-        private static FactField? RuleFor(FactField field) => field switch
+        private static Suit SuitOf(ClaimMeaning meaning) => meaning switch
         {
-            FactField.Expires => FactField.Today,
-            FactField.Issued => FactField.ClosedOn,
-            FactField.SealShape => FactField.SealShape,
-            FactField.Serial => FactField.SerialMultiple,
-            _ => null,
+            ClaimMeaning.WrongWeight => Suit.Goods,
+            ClaimMeaning.WrongLean => Suit.Goods,
+            ClaimMeaning.SomethingHidden => Suit.Goods,
+            ClaimMeaning.ForbiddenGoods => Suit.Goods,
+            ClaimMeaning.OwnerDisagrees => Suit.Word,
+            ClaimMeaning.WrongStory => Suit.Word,
+            ClaimMeaning.WrongLandmark => Suit.Word,
+            _ => Suit.Paper,
         };
     }
 }
