@@ -45,12 +45,14 @@ The desk and the Board get fixed. We do not add content to cover them.
 
 **On screen.** A small slate by the window with one row for each suit: its sign and a chalk stroke for each passenger. When such a passenger leaves, a stroke is wiped together with the result card. A row at zero goes faint. No tool is ever greyed out because of it, the player draws the conclusion. On the closed phone it sits in the top bar beside the Pressure. A screen reader and big text get the words.
 
+**Result (PR 90).** The solver that skips what is at zero makes no wrong stamp and spends 4.2 Pressure for each passenger instead of 5.8. Whoever looks at nothing earns 43 percent of its flaps. Guessing the one likeliest claim reaches 59 percent on the very first day, and only for somebody who knows that day's cast, so it stays. Right stamps without any claim now cost 12 to 24 points on each of the first three Duties. So the first day has to teach claiming, and the result card says what a claim would have paid.
+
 **Proof, by W2.**
 
 - 10,000 cases still settle, and the tally equals the detectors on 2,000 trains, before and after a save.
 - A solver that skips papers, bag or story when that count is at zero: no wrong stamp at 11 Pressure, and how much it spends (today 5.9).
 - A bot that reads nothing and stamps by elimination: it has to earn less than half the flaps of the solver.
-- A bot that only calls people, reads nothing and claims two facts at random within a suit whose count is not zero: it has to earn less than half the flaps of the solver too. If it earns more, a wrong claim cancels a right one, and W1 builds that before the tally is merged. Until then a wrong claim stays free, because it mostly hits people who made an honest mistake.
+- A bot that only calls people, reads nothing and claims two facts at random within a suit whose count is not zero: it has to earn less than half the flaps of the solver too. It earned 49.4 percent on ordinary days and 52.9 on a first day, so **a wrong claim now cancels a right one** (decision 107). With that rule it is 43.5 and 48.0.
 - Coin flaps for honest people count in all of these comparisons, with one line on how many more there are each day. Passing the rest unread once every count is zero is allowed.
 - The tally is the same after loading a save and after loading a backup.
 - `board-report` before and after: the first three Duties move by less than three points, or W2 says what to change.

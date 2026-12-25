@@ -28,6 +28,8 @@ namespace HaltNine.Booth
         // People stand on a step nobody sees, or only their hats would show over the sill.
         private const float FigureGround = -1.6f;
         private const float CoachLength = 9.1f;
+        private const float CoachGlow = 1.1f;
+        private static readonly int GlowStrength = Shader.PropertyToID("_GlowStrength");
 
         private static readonly (string Rig, Vector3 Place, float Turn)[] Figures =
         {
@@ -147,13 +149,23 @@ namespace HaltNine.Booth
 
             _train = new GameObject("Train").transform;
             _train.SetParent(transform, false);
+
+            // They light the snow, but nothing outside may outshine the lamp on the desk.
+            var dim = new MaterialPropertyBlock();
+            dim.SetFloat(GlowStrength, CoachGlow);
             VoxelVolume coach = shelf.Model("booth_coach").Volume;
             for (int i = 0; i < 2; i++)
             {
-                shelf.Put("Coach", coach, 50, new Vector3(coach.SizeX / 2f, 0f, 0f), _train, new Vector3(-0.6f + (i * CoachLength), Ground - 0.35f, 4.3f));
+                VoxelProp side = shelf.Put(
+                    "Coach", coach, 50, new Vector3(coach.SizeX / 2f, 0f, 0f), _train, new Vector3(-0.6f + (i * CoachLength), Ground - 0.35f, 4.3f));
+                foreach (MeshRenderer part in side.GetComponentsInChildren<MeshRenderer>())
+                {
+                    part.SetPropertyBlock(dim);
+                }
             }
 
             BuildHouse(shelf);
+            Haze.Create(transform);
             shelf.Stand("booth_platform_lamp", transform, new Vector3(0.05f, Ground - 0.45f, 3.7f));
             var lamp = new GameObject("Platform Light").AddComponent<Light>();
             lamp.transform.SetParent(transform, false);

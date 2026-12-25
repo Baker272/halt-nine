@@ -81,7 +81,7 @@ Both were baked small and laid over a path traced picture of the game's booth, w
 | Box, 5 cm | 0.38 | 0.19 |
 | Box, 8 cm, with light maps of 2 cm for wall and desk | 0.32 | 0.19 |
 
-Light maps add almost nothing, cannot light moving things and would need a second lookup. Finer than 8 cm did not help here, though the 5 cm box was baked with fewer samples. At 8 cm the booth needs about 0.7 MB. Its speed on a phone has not been measured.
+Light maps add almost nothing, cannot light moving things and would need a second lookup. Finer than 8 cm did not help here, though the 5 cm box was baked with fewer samples. At 8 cm the booth needs about 0.9 MB. Its speed on a phone has not been measured.
 
 ### The booth
 
@@ -92,9 +92,9 @@ Light maps add almost nothing, cannot light moving things and would need a secon
 | `lamp` | Where the baked lamp hangs (`place`), where it points (`aim`), how wide it shines (`cone`, `core`, in degrees as in a URP spot light), and the `bulb` under the shade with its share of the lamp's strength |
 | `inputs` | A number made from every model, place and lamp that went into the bake |
 
-The game's lamp has to hang where `lamp` says, or the light and its bounce tell two stories. Start from cold colour `#8FB4CC` at strength 1.7. That is the share the window has in the approved picture.
+The game's lamp has to hang where `lamp` says, or the light and its bounce tell two stories. Start from cold colour `#8FB4CC` at strength 1.2. The booth is baked for the places in `docs/briefs/LAYOUT-booth.md`, so the two belong together.
 
-Laid over a path traced picture of the same booth, with a bag, the scale and the stamps in it, the baked part is 0.32 off for `lamp` and 0.21 off for `still`. One flat colour is 0.99 and 0.63 off.
+Laid over a path traced picture of the same booth, the baked part is 0.23 off for `lamp` and 0.25 off for `still`, where one flat colour is 0.99 and 0.65 off. Two things are not in these numbers. A bag under the lamp throws its own colour on the desk in front of it, and the bake cannot know which bag that is (0.37 off for `lamp` with the oxblood suitcase). And the lamp's shade is thinner than the space between two points, so light leaks to its outside: draw the shade without the `lamp` layer.
 
 The models and places are in `assets-src/light/room.py`, which follows `BoothSet.cs`. After a change there, or in a model, or in the lamp:
 

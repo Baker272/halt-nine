@@ -1,7 +1,7 @@
 """Writes the light files of the game.
 
     python3 assets-src/light/build.py                   write the example, and bake the booth if it is out of date
-    python3 assets-src/light/build.py --check           fail when a stored file is broken, say when the bake is old
+    python3 assets-src/light/build.py --check           fail when a stored file is broken or the layout breaks a rule, say when the bake is old
     python3 assets-src/light/build.py --check --bake    bake again and fail when the stored light is different
 
 The plain check needs numpy. Baking needs bpy==5.3.1 on Python 3.13 and takes about two minutes. Light from an
@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from light import booth, example, field  # noqa: E402
+from light import booth, example, field, measure  # noqa: E402
 
 PACKAGE = Path(__file__).resolve().parents[2] / "unity" / "HaltNine" / "Packages" / "com.haltnine.film"
 EXAMPLE = PACKAGE / "Tests" / "Light" / "example"
@@ -97,6 +97,7 @@ def main():
         problems += differs(old, bake_booth())
     elif is_old:
         print("Note: the booth's models or lamps changed since its light was baked. Run build.py to bake again.")
+    problems += measure.problems()
     for problem in problems:
         print(problem, file=sys.stderr)
     print(f"{len(made) + 2} files checked, {len(problems)} problems.")

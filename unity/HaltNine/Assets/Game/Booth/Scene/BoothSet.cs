@@ -114,7 +114,7 @@ namespace HaltNine.Booth
         public event Action<float>? Weighed;
 
         /// <summary>The whole booth felt something. From 0 to 1.</summary>
-        public event Action<float>? Shaken;
+        public event Action<float, float>? Shaken;
 
         /// <summary>The stamp has just come down.</summary>
         public event Action<Verdict>? Struck;
@@ -187,11 +187,14 @@ namespace HaltNine.Booth
             Pose(1f);
         }
 
+        public void Shake(float strength) => Shake(strength, 0f);
+
         /// <summary>
         /// One shock for everything in the booth. The lamp swings, papers jump and loose pieces wake up.
         /// What the rules placed comes back to the same spot.
         /// </summary>
-        public void Shake(float strength)
+        /// <param name="sideways">Which way the blow went, from -1 for left to 1 for right.</param>
+        public void Shake(float strength, float sideways)
         {
             if (Options.ReducedMotion)
             {
@@ -211,7 +214,7 @@ namespace HaltNine.Booth
                 }
             }
 
-            Shaken?.Invoke(strength);
+            Shaken?.Invoke(strength, sideways);
         }
 
         /// <summary>The stamp swings up, comes down on the papers and goes back. The rules have long decided.</summary>
@@ -251,6 +254,17 @@ namespace HaltNine.Booth
             }
         }
 
+        /// <summary>The day's Duty is made: the light on the Board swells and every flap slaps once.</summary>
+        public void DutyReached()
+        {
+            Board.Slap();
+            if (!Options.ReducedMotion && !Options.NoFlash)
+            {
+                _surge.JumpTo(0.4f);
+                _surge.Target = 0f;
+            }
+        }
+
         /// <summary>The Board makes far more than it had to: light, sparks in the lamp and a great shock.</summary>
         public void Overload()
         {
@@ -280,7 +294,10 @@ namespace HaltNine.Booth
 
             foreach (KeyValuePair<Verdict, Transform> stamp in _stamps)
             {
-                if (stamp.Value.GetComponent<MeshRenderer>().bounds.IntersectRay(ray, out float toStamp) && toStamp < nearest.Distance)
+                // A finger is wider than the narrowest stamp on the smallest screen.
+                Bounds around = stamp.Value.GetComponent<MeshRenderer>().bounds;
+                around.Expand(new Vector3(0.03f, 0f, 0f));
+                if (around.IntersectRay(ray, out float toStamp) && toStamp < nearest.Distance)
                 {
                     nearest = new Touched(TouchedKind.Stamp, toStamp, stamp: stamp.Key);
                 }
@@ -524,7 +541,7 @@ namespace HaltNine.Booth
             Pieces = PiecePool.Create(
                 QualityPresets.PiecesFor(QualityPresets.Current),
                 transform,
-                Between(new Vector3(-0.2f, -0.28f, -0.4f), new Vector3(0.82f, 0f, 0.05f)),
+                Between(Places.PiecesLow, Places.PiecesHigh),
                 _shelf.Palette,
                 _shelf.Look.VoxelMaterial,
                 _steps,
@@ -562,6 +579,18 @@ namespace HaltNine.Booth
                     parts[i], part, 5, new Vector3(part.SizeX / 2f, part.SizeY, 0f), desk.transform, new Vector3(Places.DeskMiddle + ((i - 1) * Places.DeskPart), 0f, Places.DeskFront));
             }
 
+            VoxelVolume counter = _shelf.Model("booth_counter").Volume;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                _shelf.Put(
+                    "booth_counter",
+                    counter,
+                    5,
+                    new Vector3(counter.SizeX / 2f, counter.SizeY, counter.SizeZ),
+                    desk.transform,
+                    new Vector3(Places.DeskMiddle + ((i - 1) * Places.DeskPart), 0f, Places.CounterBack));
+            }
+
             // Boards below the desk, so that nobody sees through under it.
             var boards = new VoxelVolume(200, 80, 2);
             boards.Fill(boards.Bounds, _shelf.Material("leather_strap"));
@@ -570,11 +599,11 @@ namespace HaltNine.Booth
                 boards.Fill(new VoxelBox(x, 0, 0, x + 1, boards.SizeY, 1), VoxelVolume.Air);
             }
 
-            _shelf.Put("Boards", boards, 20, Vector3.zero, desk.transform, new Vector3(-1.6f, -1.62f, Places.DeskFront + 0.06f));
+            _shelf.Put("Boards", boards, 20, Vector3.zero, desk.transform, new Vector3(Places.DeskMiddle - 2f, -1.62f, Places.DeskFront + 0.06f));
 
             var shape = desk.AddComponent<BoxCollider>();
-            shape.size = new Vector3(Places.DeskPart * 3f, 0.28f, 0.72f);
-            shape.center = new Vector3(Places.DeskMiddle, -0.14f, Places.DeskFront + 0.36f);
+            shape.size = new Vector3(Places.DeskPart * 3f, 0.28f, Places.CounterBack - Places.DeskFront);
+            shape.center = new Vector3(Places.DeskMiddle, -0.14f, (Places.DeskFront + Places.CounterBack) / 2f);
             shape.sharedMaterial = SurfaceFeel.Of("wood");
         }
 
@@ -658,7 +687,7 @@ namespace HaltNine.Booth
             _boardLight = AddLamp("Board Light", mood.BoardFrom, Lamplight, mood.Board, 6f);
             if (mood.BoardCone > 0f)
             {
-                Narrow(_boardLight, new Vector3(1f, 1f, 0.28f), mood.BoardCone, mood.BoardCone * 0.5f);
+                Narrow(_boardLight, new Vector3(0.92f, 0.97f, 0.28f), mood.BoardCone, mood.BoardCone * 0.5f);
             }
 
             // From inside through the open window, so that faces can be read, and narrow enough to miss the wall.
@@ -670,8 +699,8 @@ namespace HaltNine.Booth
             }
 
             // The front of the cabinet, or its dials would be lost in the dark.
-            Light cabinet = AddLamp("Cabinet Light", new Vector3(0.75f, 0.9f, -1.3f), Lamplight, mood.Cabinet, 2.6f);
-            Narrow(cabinet, new Vector3(1.24f, 0.22f, -0.02f), 34f, 10f);
+            Light cabinet = AddLamp("Cabinet Light", new Vector3(0.67f, 0.9f, -1.3f), Lamplight, mood.Cabinet, 2.6f);
+            Narrow(cabinet, new Vector3(1.16f, 0.22f, -0.02f), 34f, 10f);
             AddLamp("Left Light", new Vector3(-0.9f, 0.9f, -0.7f), Lamplight, mood.Left, 2.6f);
         }
 
@@ -716,7 +745,7 @@ namespace HaltNine.Booth
             if (strike.HasHit && !wasDown)
             {
                 Papers.Mark(InkOf(strike.Verdict));
-                Shake(strike.Verdict == Verdict.Settle ? 0.55f : 0.95f);
+                Shake(strike.Verdict == Verdict.Settle ? 0.55f : 0.95f, Mathf.Sign(strike.Place.x - strike.Home.x));
                 Struck?.Invoke(strike.Verdict);
             }
 

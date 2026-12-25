@@ -190,7 +190,8 @@ namespace HaltNine.Booth
 
         private static VisualElement? Claims(IDesk desk, PassengerView person)
         {
-            VisualElement claims = Make.Box("claims");
+            VisualElement claims = Make.Box("claims").Holding(
+                Make.Text(desk.Words.Ui("claims.wrong", ("claims", desk.Words.Game.Claims(person).ToString())), "small", "claims-rule"));
             for (int i = 0; i < person.Citations.Count; i++)
             {
                 int index = i;
@@ -217,6 +218,12 @@ namespace HaltNine.Booth
             if (view.Stamp is { } stamp)
             {
                 strip.Add(Make.Text(desk.Words.Ui("stamp.again", ("about", desk.Words.Game.About(stamp))), "hint"));
+                if (person.Citations.Count == 0 && (stamp == Verdict.Refuse || stamp == Verdict.Detain))
+                {
+                    // Said when it matters, because a right stamp alone earns next to nothing.
+                    strip.Add(Make.Text(desk.Words.Ui("stamp.no_claim"), "held", "no-claim"));
+                }
+
                 return strip;
             }
 

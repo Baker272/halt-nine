@@ -106,9 +106,6 @@ namespace HaltNine.Booth
                     _sounds.Play("lever.notch", 0.4f);
                     Haptics.Play(Pulse.Tick);
                     break;
-                case BoardClosed closed:
-                    _sounds.Play(closed.DutyMet ? "board.duty_met" : "board.duty_missed", 1f, after: 0.3f);
-                    break;
             }
         }
 
@@ -144,26 +141,38 @@ namespace HaltNine.Booth
         }
 
         /// <summary>One step of the count-up.</summary>
-        public void Counted(ScoreStep step, int flapsSoFar)
+        /// <param name="strength">From 0 to 1. A pull that did little sounds small.</param>
+        public void Counted(ScoreStep step, int flapsSoFar, float strength)
         {
             switch (step.Kind)
             {
                 case ScoreStepKind.Pattern:
-                    _sounds.Play(SoundOf(step.Pattern!.Value));
+                    _sounds.Play(SoundOf(step.Pattern!.Value), strength);
                     break;
                 case ScoreStepKind.Seal:
-                    _sounds.Play("board.seal");
+                    _sounds.Play("board.seal", strength);
                     Haptics.Play(Pulse.Click);
                     break;
                 case ScoreStepKind.Multiplier:
-                    _sounds.Play("board.seal");
-                    _sounds.Play("board.multiplier", 1f, after: 0.08f);
+                    _sounds.Play("board.seal", strength);
+                    _sounds.Play("board.multiplier", strength, after: 0.08f);
                     Haptics.Play(Pulse.Thump);
                     break;
                 default:
-                    _sounds.Play("board.count", 1f, step: flapsSoFar);
+                    _sounds.Play("board.count", strength, step: flapsSoFar);
                     Haptics.Play(Pulse.Tick);
                     break;
+            }
+        }
+
+        /// <summary>The count has reached the line, or the last pull ended below it.</summary>
+        public void DutyDecided(bool isMet)
+        {
+            _sounds.Play(isMet ? "board.duty_met" : "board.duty_missed");
+            if (isMet)
+            {
+                _sounds.Play("train.steam", 1f, after: 0.35f);
+                Haptics.Play(Pulse.Thump);
             }
         }
 
