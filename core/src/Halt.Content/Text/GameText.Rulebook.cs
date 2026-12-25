@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 
 namespace Halt.Content
@@ -70,7 +71,7 @@ namespace Halt.Content
 
         private RulebookSection Section(string name, IReadOnlyList<TextLine> lines)
         {
-            string note = "section." + name + ".note";
+            string note = "section." + name + ".note" + (name == "stamps" && _rules.Desk.IsInUse(Verdict.Settle) ? ".with_settle" : "");
             return new RulebookSection(_table.Text("section." + name), _table.Has(note) ? _table.Text(note) : null, lines);
         }
     }
