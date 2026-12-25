@@ -32,7 +32,7 @@ Material:
     - _Dense: 840
     - _Glow: 1.15
     - _Grain: 0.045
-    - _HotGlow: 2.3
+    - _HotGlow: 1.9
     - _Power: 1
     - _Rim: 0.2
     m_Colors:

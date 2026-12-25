@@ -53,9 +53,9 @@ namespace HaltNine.Booth
             BulbColour = new Color(1f, 0.62f, 0.3f),
             Board = 6f,
             BoardCone = 34f,
-            Face = 2.1f,
+            Face = 1.5f,
             Left = 0.35f,
-            Cabinet = 1.6f,
+            Cabinet = 2.6f,
             Glow = 0.9f,
             Night = 5f,
 
