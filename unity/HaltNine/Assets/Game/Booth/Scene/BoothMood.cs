@@ -35,7 +35,7 @@ namespace HaltNine.Booth
         public static readonly BoothMood LampLit = new BoothMood
         {
             IsBaked = true,
-            Cold = 1.1f,
+            Cold = 1.7f,
             ColdColour = new Color32(0x8F, 0xB4, 0xCC, 255),
             Room = 0.38f,
             RoomColour = new Color(0.62f, 0.86f, 1f),
