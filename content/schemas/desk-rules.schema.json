@@ -16,7 +16,8 @@
     "belongings",
     "evidence_value",
     "coin_value",
-    "value_bonus_by_circuit"
+    "value_bonus_by_circuit",
+    "stamps_in_use"
   ],
   "properties": {
     "pressure_per_passenger": {
@@ -249,6 +250,15 @@
         "minimum": 0,
         "maximum": 1000
       }
+    },
+    "stamps_in_use": {
+      "type": "array",
+      "minItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["pass", "refuse", "detain", "settle", "seal"]
+      },
+      "description": "The others stand on the desk but cannot be used yet. PASS, REFUSE and DETAIN must be here"
     }
   }
 }

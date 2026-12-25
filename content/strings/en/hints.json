@@ -1,0 +1,16 @@
+{
+  "hint.pressure.what": "Pressure is your time with this train. Calls, tools and questions use it. Reading, claims and stamps are free.",
+  "hint.pressure.zero": "When it runs out, nobody else can be called. The rest travel on, and anyone guilty among them costs you Soot.",
+
+  "hint.pin.worth": "3 flaps of a suit side by side in a row make a {pattern}. A flap adds its number to every pattern it is in.",
+  "hint.pin.how": "Pin Evidence before you pull, and it stays in its place. Filed under its own suit, it counts {bonus} more.",
+  "hint.pull": "Pull the lever. It fills every cell that has no Evidence pinned to it.",
+  "hint.lock.pattern": "You have a {pattern}: +{proof} Proof, +{weight} Weight, and its flaps add their numbers to the Proof.",
+  "hint.lock.nothing": "There is no pattern yet, so only the highest flap counts.",
+  "hint.lock.how": "Lock the flaps you want to keep. A re-flip turns over all the others, so the score can also fall.",
+  "hint.reflip.one": "Re-flip the rest or score as it is. {number} re-flip is left for this pull.",
+  "hint.reflip.many": "Re-flip the rest or score as it is. {number} re-flips are left for this pull.",
+  "hint.score": "Score to end this pull. All pulls of a day count together, and they stop when the Duty is met.",
+
+  "hint.missed_duty": "A missed Duty costs you nothing yet. The run goes on, and tomorrow has a Duty of its own."
+}

@@ -19,6 +19,9 @@ namespace Halt.Core.Desk.Cases
 
         public FactRef? Second { get; }
 
+        /// <summary>What it says is wrong. This never tells whether that is true.</summary>
+        public ClaimMeaning Meaning => ClaimReader.MeaningOf(First, Second);
+
         /// <summary>The order of the two facts does not matter.</summary>
         internal bool IsSameAs(FactRef first, FactRef? second) =>
             (First.Equals(first) && Nullable(Second, second)) ||

@@ -71,6 +71,22 @@ namespace Halt.Cli
             }
         }
 
+        /// <summary>What is wrong with a line that <see cref="Parse"/> could not read. Null when it is no Board command.</summary>
+        public static string? WhyNot(string line)
+        {
+            string? usage = line.Split(' ')[0] switch
+            {
+                "pin" => "pin <evidence> <cell> <suit>. The suits are paper, goods, body, word and coin",
+                "unpin" => "unpin <cell>",
+                "lock" => "lock <cell>",
+                "unlock" => "unlock <cell>",
+                "file" => "file <evidence>",
+                "take" => "take <seal>",
+                _ => null,
+            };
+            return usage == null ? null : "Type it like this: " + usage + ". Everything but the suit is a number.";
+        }
+
         public void ShowOffer(BoardView board)
         {
             for (int i = 0; i < board.Offer.Count; i++)

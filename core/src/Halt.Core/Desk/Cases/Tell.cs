@@ -78,17 +78,56 @@ namespace Halt.Core.Desk.Cases
         /// <summary>True for a hiding place with something in it, and for forbidden goods that lay in one.</summary>
         public bool WasHidden => (Fact.Ref.Source == FactSource.Plate || Fact.Ref.Source == FactSource.Bag) && Fact.Subject.Length > 0;
 
-        /// <summary>True when these facts prove this tell, in either order.</summary>
+        /// <summary>
+        /// True when these facts prove this tell, in either order. They have to mean this kind of fault and
+        /// hold the fact that is wrong. Which of the lines about it they hold does not matter.
+        /// </summary>
         internal bool IsProvenBy(FactRef first, FactRef? second)
         {
-            if (second == null)
+            ClaimMeaning meaning = ClaimReader.MeaningOf(first, second);
+            if (!IsMeantBy(meaning))
             {
-                return EnoughAlone && first.Equals(Fact.Ref);
+                return false;
             }
 
-            return (first.Equals(Fact.Ref) && FactList.Find(Against, second.Value) != null) ||
-                (second.Value.Equals(Fact.Ref) && FactList.Find(Against, first) != null);
+            if (meaning == ClaimMeaning.WrongLandmark)
+            {
+                // Nobody names more than one sight, so there is only one to mean.
+                return true;
+            }
+
+            if (second != null && !ClaimReader.IsLine(first) && !ClaimReader.IsLine(second.Value) && first.Field == second.Value.Field)
+            {
+                return (first.Equals(Fact.Ref) && IsAgainst(second.Value)) || (second.Value.Equals(Fact.Ref) && IsAgainst(first));
+            }
+
+            // Two measures that are too far apart. Neither is the wrong one.
+            bool eitherWillDo = Kind == TellKind.PhotoMismatch || Kind == TellKind.WeightMismatch || Kind == TellKind.LeanMismatch;
+            return Holds(first) || (second != null && Holds(second.Value));
+
+            bool Holds(FactRef reference) => reference.Equals(Fact.Ref) || (eitherWillDo && !ClaimReader.IsLine(reference) && IsAgainst(reference));
         }
+
+        private bool IsAgainst(FactRef reference) => FactList.Find(Against, reference) != null;
+
+        private bool IsMeantBy(ClaimMeaning meaning) => Kind switch
+        {
+            TellKind.Expired => meaning == ClaimMeaning.Expired,
+            TellKind.IssuedOnClosedDay => meaning == ClaimMeaning.IssuedOnClosedDay,
+            TellKind.WrongSealShape => meaning == ClaimMeaning.WrongSealShape,
+            TellKind.PhotoMismatch => meaning == ClaimMeaning.WrongPerson,
+            TellKind.BadSerial => meaning == ClaimMeaning.BadSerial,
+            TellKind.NotOnThisLine => meaning == ClaimMeaning.NotOnThisLine,
+            TellKind.NameSpelledTwoWays => meaning == ClaimMeaning.PapersDisagree,
+            TellKind.MissingDocument => meaning == ClaimMeaning.MissingDocument,
+            TellKind.PapersDisagree => meaning == ClaimMeaning.PapersDisagree || meaning == ClaimMeaning.OwnerDisagrees,
+            TellKind.WeightMismatch => meaning == ClaimMeaning.WrongWeight,
+            TellKind.LeanMismatch => meaning == ClaimMeaning.WrongLean,
+            TellKind.SomethingHidden => meaning == ClaimMeaning.SomethingHidden,
+            TellKind.ForbiddenGoods => meaning == ClaimMeaning.ForbiddenGoods,
+            TellKind.WrongLandmark => meaning == ClaimMeaning.WrongLandmark,
+            _ => meaning == ClaimMeaning.OwnerDisagrees || meaning == ClaimMeaning.WrongStory,
+        };
 
         internal Tell AsFound(bool found) => new Tell(Kind, Suit, Rule, Fact, Against, EnoughAlone, found);
 
