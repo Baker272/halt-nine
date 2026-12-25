@@ -8,6 +8,17 @@ using Halt.Core.Voxels;
 
 namespace Halt.Core.Desk
 {
+    /// <summary>The train stands at the platform and the conductor hands over the tally.</summary>
+    public sealed class TrainArrived : GameEvent
+    {
+        internal TrainArrived(TallyView tally)
+        {
+            Tally = tally;
+        }
+
+        public TallyView Tally { get; }
+    }
+
     /// <summary>Something at the desk that costs Pressure.</summary>
     public abstract class DeskActionEvent : GameEvent
     {

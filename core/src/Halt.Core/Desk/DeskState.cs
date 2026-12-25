@@ -14,7 +14,7 @@ namespace Halt.Core.Desk
     internal sealed class DeskState
     {
         /// <summary>Raise this whenever <see cref="Write"/> changes, even when the size stays the same.</summary>
-        public const ushort LayoutVersion = 4;
+        public const ushort LayoutVersion = 5;
 
         private readonly Dictionary<int, IReadOnlyList<Tell>> _tells = new Dictionary<int, IReadOnlyList<Tell>>();
         private readonly Dictionary<int, ClosedCaseView> _closedCases = new Dictionary<int, ClosedCaseView>();
@@ -94,6 +94,32 @@ namespace Halt.Core.Desk
             }
 
             return cases;
+        }
+
+        /// <summary>The conductor's tally of today's train. Null while no train stands at the platform.</summary>
+        public TallyView? Tally(GameRules rules)
+        {
+            if (Train.Count == 0)
+            {
+                return null;
+            }
+
+            var closed = new List<IReadOnlyList<Tell>>();
+            var open = new List<IReadOnlyList<Tell>>();
+            foreach (PersonRecord person in Train)
+            {
+                CaseResult? result = Results.Find(r => r.PersonId == person.Id);
+                if (result != null)
+                {
+                    closed.Add(result.Tells);
+                }
+                else
+                {
+                    open.Add(TellsOf(person, rules));
+                }
+            }
+
+            return new TallyView(closed, open, Context.Tools);
         }
 
         /// <summary>Keeps what the fairness check already found out.</summary>

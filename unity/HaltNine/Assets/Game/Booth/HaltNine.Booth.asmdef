@@ -1,7 +1,7 @@
 {
   "name": "HaltNine.Booth",
   "rootNamespace": "HaltNine.Booth",
-  "references": ["Halt.Core", "Halt.Content", "HaltNine.Voxel", "HaltNine.Voxel.Meshing", "HaltNine.Stage", "Unity.InputSystem"],
+  "references": ["Halt.Core", "Halt.Content", "HaltNine.Voxel", "HaltNine.Voxel.Meshing", "HaltNine.Stage", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

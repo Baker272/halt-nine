@@ -34,21 +34,28 @@ namespace HaltNine.Booth
         /// <summary>After the hero frames: a dark room, a bright pool under the lamp and a quiet Board.</summary>
         public static readonly BoothMood LampLit = new BoothMood
         {
+            IsBaked = true,
+            Cold = 1.7f,
+            ColdColour = new Color32(0x8F, 0xB4, 0xCC, 255),
             Room = 0.38f,
             RoomColour = new Color(0.62f, 0.86f, 1f),
             Shine = 0.3f,
             Window = 0.75f,
-            Key = 1.75f,
+            Key = 2.2f,
+            KeyFrom = new Vector3(0.52f, 0.62f, -0.72f),
+            KeyTo = new Vector3(0.31f, 0.1f, 0.02f),
             KeyColour = new Color(1f, 0.8f, 0.56f),
-            KeyAngle = 58f,
-            KeyCore = 8f,
-            Bulb = 0.34f,
+            KeyAngle = 44f,
+            KeyCore = 6f,
+            Bulb = 0.5f,
+            BulbTo = new Vector3(0.36f, 0.02f, -0.06f),
             BulbRange = 0.75f,
             BulbColour = new Color(1f, 0.62f, 0.3f),
             Board = 6f,
             BoardCone = 34f,
             Face = 2.1f,
             Left = 0.35f,
+            Cabinet = 1.6f,
             Glow = 0.9f,
             Night = 5f,
 
@@ -61,6 +68,25 @@ namespace HaltNine.Booth
         private BoothMood()
         {
         }
+
+        /// <summary>
+        /// The bounced and the cold light come from the bake. The window light is off then, and the
+        /// light from everywhere counts only on the platform.
+        /// </summary>
+        public bool IsBaked { get; private set; }
+
+        /// <summary>The dusk in the baked light.</summary>
+        public float Cold { get; private set; }
+
+        public Color ColdColour { get; private set; }
+
+        /// <summary>Where the strong light stands and what it points at. Null leaves it where the look has it.</summary>
+        public Vector3? KeyFrom { get; private set; }
+
+        public Vector3 KeyTo { get; private set; }
+
+        /// <summary>What the bulb shines on. Null lets it shine everywhere, the wall behind it included.</summary>
+        public Vector3? BulbTo { get; private set; }
 
         /// <summary>The light that comes from everywhere, compared with the look of the voxel package.</summary>
         public float Room { get; private set; }
@@ -90,6 +116,8 @@ namespace HaltNine.Booth
         public float Face { get; private set; }
 
         public float Left { get; private set; }
+
+        public float Cabinet { get; private set; }
 
         /// <summary>Tints the light of the look. The lamp is the only warm thing in a cold night.</summary>
         public Color KeyColour { get; private set; }

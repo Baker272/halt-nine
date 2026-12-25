@@ -133,6 +133,39 @@ internal sealed class Rehearsal
         _filmRoom = null;
     }
 
+    /// <summary>How bright the booth is around some of its places, in linear light and without the panels.</summary>
+    public IEnumerator Measure(IDictionary<string, float> found, params (string Name, Vector3 Place)[] places)
+    {
+        const int Around = 14;
+        ScreenShape shape = ShapeOf(ScreenLayout.Inner);
+        var room = new RenderTexture(shape.Width, shape.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Day.Camera.targetTexture = room;
+        Day.Pretend(shape);
+        yield return null;
+        yield return null;
+        Day.FinishMotion();
+        yield return null;
+        Color32[] pixels = Read(room);
+        foreach ((string name, Vector3 place) in places)
+        {
+            Vector3 at = Day.Camera.WorldToScreenPoint(Day.Booth.transform.TransformPoint(place));
+            float sum = 0f;
+            for (int x = -Around; x < Around; x++)
+            {
+                for (int y = -Around; y < Around; y++)
+                {
+                    sum += ((Color)pixels[Mathf.Clamp((int)at.x + x, 0, shape.Width - 1) + (Mathf.Clamp((int)at.y + y, 0, shape.Height - 1) * shape.Width)]).linear.grayscale;
+                }
+            }
+
+            found[name] = sum / (4 * Around * Around);
+        }
+
+        Day.Camera.targetTexture = null;
+        Day.Pretend(null);
+        room.Release();
+    }
+
     private static ScreenShape Shape(int width, int height, float scale, ScreenLayout layout) =>
         new ScreenShape(width, height, scale, layout, new Rect(0f, 0f, width, height));
 
