@@ -4,14 +4,16 @@
     --night-soft: rgba(20, 27, 36, 0.92);
     --steel: rgb(60, 84, 104);
     --fog: rgb(143, 169, 181);
-    /* Paper that lies in the light of a lamp. Ink on it keeps a contrast of at least 7 to 1. */
-    --paper: rgb(219, 210, 186);
-    --paper-worn: rgb(190, 180, 155);
+    /* Paper that lies in the light of a lamp. It stays darker than the lamp's pool on the mat. Ink on it keeps a contrast of at least 4.5 to 1. */
+    --paper: rgb(168, 147, 112);
+    --paper-worn: rgb(160, 138, 104);
+    --cream: rgb(198, 188, 162);
+    --cream-worn: rgb(178, 168, 142);
     --pale: rgb(233, 237, 230);
-    --ink: rgb(27, 36, 48);
-    --ink-soft: rgb(56, 60, 62);
-    --ink-red: rgb(116, 32, 16);
-    --ink-green: rgb(38, 62, 28);
+    --ink: rgb(18, 24, 32);
+    --ink-soft: rgb(24, 26, 26);
+    --ink-red: rgb(62, 12, 5);
+    --ink-green: rgb(16, 34, 10);
     --lamp: rgb(242, 184, 75);
     --red: rgb(196, 81, 45);
     --verdigris: rgb(94, 127, 75);
@@ -61,6 +63,10 @@
 .dock { background-color: var(--night-soft); flex-grow: 1; flex-basis: 0; }
 
 .layout-cover .case-panel { height: 34%; min-height: 326px; }
+/* Folded, only the tabs are left. A card that is shorter than its place gives the rest to the booth. */
+.layout-cover .folded { height: auto; min-height: 0; }
+.layout-cover .fits { height: auto; min-height: 0; max-height: 42%; }
+.layout-cover .fits > .page { flex-grow: 0; flex-shrink: 1; flex-basis: auto; }
 .layout-inner > .frame { flex-direction: row; }
 .layout-inner .half { flex-grow: 1; flex-basis: 0; }
 /* The room goes on behind the papers. Every word has a sheet, a tab or a strip of its own under it. */
@@ -96,6 +102,13 @@
 .steam-full { background-color: var(--fog); }
 .steam-rest { height: 100%; background-color: var(--steel); }
 
+.tally { position: absolute; right: 6px; top: 6px; flex-direction: row; padding: 3px 6px; border-radius: 6px; background-color: var(--night-soft); }
+.tally-row { flex-direction: row; align-items: center; margin: 0 4px; }
+.tally-sign { width: 20px; height: 20px; margin-right: 4px; }
+.tally-left { font-size: var(--text-value); -unity-font-style: bold; color: var(--pale); }
+.tally-done > .tally-left { color: var(--fog); -unity-font-style: normal; }
+.tally-done > .tally-sign { opacity: 0.5; }
+
 /* Tabs and pages */
 .tabs { flex-direction: row; padding: 4px 4px 0 4px; flex-shrink: 0; }
 .tabs-sliding { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
@@ -116,7 +129,7 @@
 }
 .tab-fixed { flex-grow: 0; border-width: 1px; border-color: var(--brass); }
 .tab-open { background-color: var(--paper); }
-.tab-text { font-size: var(--text-small); color: var(--paper-worn); }
+.tab-text { font-size: var(--text-small); color: var(--cream-worn); }
 .tab-open > .tab-text { color: var(--ink); -unity-font-style: bold; }
 .tab-sign { width: 16px; height: 16px; margin-right: 4px; }
 .tab-open > .tab-sign { -unity-background-image-tint-color: var(--ink); }
@@ -189,7 +202,7 @@
 .chapter-open > .chapter-title { -unity-font-style: bold; }
 
 /* Signs */
-.sign { background-size: contain; background-repeat: no-repeat; background-position: center; -unity-background-image-tint-color: var(--paper); flex-shrink: 0; }
+.sign { background-size: contain; background-repeat: no-repeat; background-position: center; -unity-background-image-tint-color: var(--cream); flex-shrink: 0; }
 
 /* Buttons */
 .controls { padding: 4px 8px; }
@@ -307,6 +320,8 @@
 .tell { flex-direction: row; margin-top: 6px; margin-bottom: 4px; }
 .tell-mark { width: 100px; padding-right: 8px; flex-shrink: 0; font-size: var(--text-body); color: var(--ink-red); -unity-font-style: bold; }
 .tell-found > .tell-mark { color: var(--ink-green); }
+.moment { flex-direction: row; align-items: center; }
+.moment > .grow { margin-left: 8px; }
 .tell-name { font-size: var(--text-value); -unity-font-style: bold; }
 .earned { margin-top: 6px; }
 .earned-line { flex-direction: row; align-items: center; }
@@ -324,7 +339,7 @@
     border-color: rgb(34, 34, 42);
 }
 .flap-sign { width: 24px; height: 24px; }
-.flap-value { font-size: 18px; -unity-font-style: bold; color: var(--paper); }
+.flap-value { font-size: 18px; -unity-font-style: bold; color: var(--cream); }
 .suit-paper { border-bottom-color: rgb(86, 180, 233); }
 .suit-goods { border-bottom-color: rgb(230, 159, 0); }
 .suit-body { border-bottom-color: rgb(204, 121, 167); }
@@ -351,12 +366,16 @@
     border-color: var(--ink);
     background-color: rgb(34, 34, 42);
 }
-.suit > .tool-text { color: var(--paper); }
+.suit > .tool-text { color: var(--cream); }
 .suit.armed { border-color: var(--lamp); }
 .suit-sign { width: 24px; height: 24px; }
 .suit-bonus { font-size: var(--text-small); color: var(--lamp); }
-.seal { padding: 8px 10px; margin: 4px 0; border-radius: 6px; background-color: var(--paper-worn); min-height: 48px; border-width: 1px; border-color: var(--fog); }
+.seal { padding: 5px 10px; margin: 3px 0; justify-content: center; border-radius: 6px; background-color: var(--paper-worn); min-height: 48px; border-width: 1px; border-color: var(--fog); }
 .seal-offer { border-width: 2px; border-color: var(--brass); }
+.seal-head { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.seal-head > .seal-name { margin-right: 8px; }
+.seal-text { font-size: var(--text-body); color: var(--ink); flex-shrink: 1; }
+.seal-plan { color: var(--ink); -unity-font-style: bold; margin-top: 2px; }
 .seal-name { font-size: var(--text-value); -unity-font-style: bold; color: var(--ink); }
 .pattern { flex-direction: row; align-items: center; min-height: 44px; border-top-width: 1px; border-color: var(--paper-worn); }
 .pattern-worth { -unity-text-align: middle-right; }
@@ -418,3 +437,4 @@
 .text-160 .step-total, .text-200 .step-total { width: 42%; }
 .text-160 .suit, .text-200 .suit { flex-basis: 30%; }
 .text-160 .photo-words > .field, .text-200 .photo-words > .field { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; }
+.text-160.layout-cover .folded, .text-200.layout-cover .folded { min-height: 0; flex-grow: 0; flex-basis: auto; }

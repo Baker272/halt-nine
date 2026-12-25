@@ -46,7 +46,7 @@ namespace Halt.Tests
         [InlineData("G4 G5 G6 ** **  G2 ** ** ** **  G3 ** ** ** **", 1, "night_clerk", 88)]
         [InlineData("** ** ** ** **  ** ** ** ** **  W4 W5 W6 ** **", 1, "loose_tongue", 25 * 5)]
         [InlineData("W4 W5 W6 ** **  ** ** ** ** **  ** ** ** ** **", 1, "loose_tongue", 25)]
-        [InlineData("C4! C5! C6 ** **  G4! ** ** ** **  ** ** ** ** **", 1, "fat_purse", 45)]
+        [InlineData("C4! C5! C6 ** **  G4! ** ** ** **  ** ** ** ** **", 1, "fat_purse", 57)]
         [InlineData(PaperTrioAndStack, 1, "plumb_bob", 44 * 5)]
         [InlineData(PaperTrioAndStack, 1, "crooked_frame", 88)]
         [InlineData(PaperTrioAndStack, 1, "rubber_stamp", 44 * 4)]
@@ -79,7 +79,7 @@ namespace Halt.Tests
                 new[] { "seal.fat_purse", "seal.rubber_stamp", "seal.last_whistle", "seal.mixed_freight" },
                 sheet.Steps.Select(s => s.SealId).Where(id => id != null));
 
-            Assert.Equal((75 + 10) * 6 * 2 * 2, sheet.Total.Value);
+            Assert.Equal((75 + 16) * 6 * 2 * 2, sheet.Total.Value);
         }
 
         [Fact]
@@ -211,6 +211,57 @@ namespace Halt.Tests
                     TestRules.PlayBoard(run);
                     run.Execute(new EndDay());
                 }
+            }
+        }
+
+        [Fact]
+        public void The_offers_of_a_thousand_dawns_ask_for_different_things()
+        {
+            int dawns = 0;
+            for (ulong seed = 0; seed < 200; seed++)
+            {
+                Simulation run = Simulation.StartRun(seed, Real);
+                for (int day = 1; day <= Real.Board.RackSlots; day++, dawns++)
+                {
+                    IReadOnlyList<SealDefinition> offer = run.Observe().Board.Offer;
+                    Assert.Equal(3, offer.Count);
+                    AssertAllDiffer(offer, ask => ask.Suit);
+                    AssertAllDiffer(offer, ask => ask.Row);
+                    AssertAllDiffer(offer, ask => ask.Pattern);
+                    run.Execute(new TakeSeal((int)(seed + (ulong)day) % 3));
+                    run.Execute(new OpenPlatform());
+                    run.Execute(new Halt.Core.Desk.SendTrain());
+                    TestRules.PlayBoard(run);
+                    run.Execute(new EndDay());
+                }
+            }
+
+            Assert.Equal(1000, dawns);
+
+            static void AssertAllDiffer<T>(IReadOnlyList<SealDefinition> offer, Func<SealAsk, T?> want)
+                where T : struct
+            {
+                T[] wanted = offer.SelectMany(seal => seal.Effects).Select(effect => want(effect.Ask)).OfType<T>().ToArray();
+                Assert.Equal(wanted.Length, wanted.Distinct().Count());
+            }
+        }
+
+        [Fact]
+        public void Seals_that_ask_for_the_same_are_offered_when_nothing_else_is_left()
+        {
+            SealDefinition[] seals =
+            {
+                Seal("seal.a", new ProofPerFlap(Suit.Paper, 1)),
+                Seal("seal.b", new ProofPerPinnedFlap(Suit.Paper, 1)),
+                Seal("seal.c", new WeightPerPatternInRow(0, 1, Suit.Paper)),
+                Seal("seal.d", new TimesOnPull(3, 2000)),
+            };
+            var rules = new GameRules(Real.Desk, Real.World, Real.Board, Real.Materials, Real.Models, seals, Real.ContentHash);
+            for (ulong seed = 0; seed < 50; seed++)
+            {
+                string[] offer = OfferOf(Simulation.StartRun(seed, rules));
+                Assert.Equal(3, offer.Distinct().Count());
+                Assert.Contains("seal.d", offer.Take(2));
             }
         }
 

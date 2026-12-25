@@ -88,7 +88,8 @@ namespace HaltNine.Booth
         private RigView _cabinet = null!;
         private RigView _leverRig = null!;
         private XRayGlass? _glass;
-        private float _glassVoxels;
+        private Light _plateOnDesk = null!;
+        private Light _powerLamp = null!;
         private XRayPlate? _plate;
         private Verdict? _raised;
 
@@ -105,7 +106,6 @@ namespace HaltNine.Booth
         private readonly Spring _slice = new Spring(3f, 0.6f, 0.05f);
         private readonly Spring _surge = new Spring(0.7f, 0.9f, 0.005f);
         private Light _boardLight = null!;
-        private Light _plateLight = null!;
         private bool _isLeverHeld;
         private StepLoop _steps = null!;
         private RigView _lamp = null!;
@@ -402,7 +402,9 @@ namespace HaltNine.Booth
             if (_glass != null)
             {
                 _glass.Power = _power.Value;
-                _plateLight.intensity = _plate == null ? 0f : _power.Value * PlateLightStrength;
+                float lit = _plate == null ? 0f : _power.Value;
+                _plateOnDesk.intensity = lit * PlateOnDesk;
+                _powerLamp.intensity = lit * PowerLamp;
             }
 
             // The shade carries its bulb, and the big light sways a little with it, so all shadows move.
@@ -490,7 +492,12 @@ namespace HaltNine.Booth
             static float Lean(float grams) => Mathf.Clamp(grams * DegreesPerGram, -MostLean, MostLean);
         }
 
-        private const float PlateLightStrength = 2.4f;
+        /// <summary>How much the lit glass throws on its cabinet and the desk. It is the same for every bag.</summary>
+        private const float PlateSpill = 0.03f;
+
+        /// <summary>What the lit glass throws on the desk before it, and the little power lamp on the wood beside it.</summary>
+        private const float PlateOnDesk = 0.7f;
+        private const float PowerLamp = 0.13f;
         private const float LeverRest = 16f;
         private const float LeverDown = -25f;
         private const float LeverNotch = -13f;
@@ -512,8 +519,6 @@ namespace HaltNine.Booth
             XRayPlate image = plate.Image;
             if (!ReferenceEquals(image, _plate))
             {
-                // A long case is wider than the glass, so its picture is drawn a little smaller.
-                MakeGlass(Mathf.Max(1f, Mathf.Max((float)image.Width / GlassWidth, (float)image.Height / GlassHeight)));
                 _glass!.Show(image);
                 _power.JumpTo(0.12f);
                 _power.Target = 1f;
@@ -532,23 +537,21 @@ namespace HaltNine.Booth
             }
         }
 
-        private void MakeGlass(float voxels)
+        private void MakeGlass()
         {
-            if (_glass != null && _glassVoxels == voxels)
-            {
-                return;
-            }
-
-            if (_glass != null)
-            {
-                Destroy(_glass.gameObject);
-            }
-
-            _glassVoxels = voxels;
-            _glass = XRayGlass.Create(
-                Mathf.CeilToInt(GlassWidth * voxels), Mathf.CeilToInt(GlassHeight * voxels), Shelf.Voxel / voxels, _shelf.Look.XRayMaterial, _cabinet.transform);
+            _glass = XRayGlass.Create(GlassWidth, GlassHeight, Shelf.Voxel, _shelf.Look.XRayMaterial, _cabinet.transform);
             _glass.transform.localPosition = new Vector3(10f, 24f, 9.9f) * Shelf.Voxel;
+            _glass.SpillStrength = PlateSpill;
+
+            // Both follow only the power of the glass, so they are the same for every bag.
+            _plateOnDesk = AddLamp("Plate on the Desk", Places.Cabinet + new Vector3(0.29f, 0.26f, -0.05f), new Color(0.44f, 0.82f, 0.84f), 0f, 0.9f);
+            Narrow(_plateOnDesk, Places.Cabinet + new Vector3(0.29f, 0f, -0.3f), 105f, 10f);
+            _powerLamp = AddLamp("Power Lamp", Places.Cabinet + new Vector3(0.68f, 0.14f, -0.13f), new Color(1f, 0.62f, 0.32f), 0f, 0.75f);
         }
+
+        public FindOnDesk Find { get; private set; } = null!;
+
+        public TallySlate Slate { get; private set; } = null!;
 
         /// <summary>Makes the photographs, for the papers on the desk and for their pages.</summary>
         public Portrait Portraits { get; private set; } = null!;
@@ -581,11 +584,8 @@ namespace HaltNine.Booth
             _scale = _shelf.PutRig("rig.booth_scale", transform, Places.Scale);
             _platformRest = _scale.Joint("platform").transform.localPosition;
             _cabinet = _shelf.PutRig("rig.booth_xray_cabinet", transform, Places.Cabinet);
-            MakeGlass(1f);
+            MakeGlass();
 
-            // What a lit plate throws on the desk in front of it. It is the same for every bag.
-            _plateLight = AddLamp("Plate Light", Places.Cabinet + new Vector3(0.29f, 0.3f, -0.03f), new Color(0.44f, 0.82f, 0.84f), 0f, 0.9f);
-            Narrow(_plateLight, Places.Cabinet + new Vector3(0.29f, 0f, -0.34f), 110f, 20f);
             ShowPlate(null, -1);
             _leverRig = _shelf.PutRig("rig.booth_lever", transform, Places.Lever);
             _lever.JumpTo(LeverRest);
@@ -605,6 +605,8 @@ namespace HaltNine.Booth
             BuildLampLight();
             Person = PersonAtWindow.Create(_shelf, transform, Places.Person);
 
+            Find = FindOnDesk.Create(_shelf, transform, Places.Find);
+            Slate = TallySlate.Create(_shelf, transform, Places.Slate);
             Tray = EvidenceTray.Create(_shelf, Board, transform, Places.Tray + new Vector3(0f, 2f * Shelf.Voxel, 0f));
 
             var verdicts = new[] { Verdict.Pass, Verdict.Refuse, Verdict.Detain, Verdict.Settle, Verdict.Seal };

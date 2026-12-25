@@ -14,6 +14,9 @@ namespace HaltNine.Booth
         /// <summary>The middle of the bag's foot.</summary>
         public static readonly Vector3 Bag = new Vector3(0.3f, 0f, 0.1f);
         public static readonly Vector3 Blotter = Bag + new Vector3(0f, -0.004f, -0.19f);
+
+        /// <summary>In the middle of the lamp's pool, where the bag was.</summary>
+        public static readonly Vector3 Find = Bag + new Vector3(0f, 0.002f, -0.12f);
         public static readonly Vector3 Lamp = new Vector3(0.6f, 0f, 0.1f);
         public static readonly Vector3 Tray = new Vector3(0.49f, 0f, -0.5f);
 
@@ -42,6 +45,9 @@ namespace HaltNine.Booth
         /// <summary>The middle of the window's lower edge.</summary>
         public static readonly Vector3 Window = new Vector3(-0.5f, 0.06f, WallFront + 0.005f);
         public static readonly Vector3 Clock = new Vector3(0.12f, 0.66f, 0.28f);
+
+        /// <summary>The lower left corner of the slate, on the free wall between the window and the lamp.</summary>
+        public static readonly Vector3 Slate = new Vector3(0f, 0.31f, WallFront - 0.02f);
         public static readonly Vector3 Rail = new Vector3(0.1f, 1.5f, 0.32f);
 
         /// <summary>The lower left corner of the Board's frame.</summary>

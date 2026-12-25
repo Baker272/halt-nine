@@ -1,0 +1,48 @@
+{
+  "id": "model.tool_chest",
+  "voxel_mm": 5,
+  "spaces": [
+    {
+      "name": "main",
+      "kind": "items",
+      "low": [
+        8,
+        8,
+        6
+      ],
+      "high": [
+        76,
+        39,
+        31
+      ]
+    },
+    {
+      "name": "double_lid",
+      "kind": "hiding",
+      "low": [
+        3,
+        41,
+        3
+      ],
+      "high": [
+        81,
+        48,
+        31
+      ]
+    },
+    {
+      "name": "hollow_handle",
+      "kind": "hiding",
+      "low": [
+        21,
+        56,
+        6
+      ],
+      "high": [
+        63,
+        62,
+        28
+      ]
+    }
+  ]
+}

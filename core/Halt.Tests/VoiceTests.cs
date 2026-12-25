@@ -86,7 +86,7 @@ namespace Halt.Tests
             string forbidden = string.Join("|", names.Select(n => Regex.Escape(Regex.Replace(n, "^(a|an|the|no) ", "", RegexOptions.IgnoreCase))));
             var clue = new Regex(@"\d|\b(" + forbidden + "|" + NumbersAndDays + "|" + Clues + @")\b", RegexOptions.IgnoreCase);
             KeyValuePair<string, string>[] said = PlayedText.Content.Strings.Where(s => s.Key.StartsWith("say.", StringComparison.Ordinal)).ToArray();
-            Assert.Equal(Voice.MannerCount * Voice.Versions * 14, said.Length);
+            Assert.Equal(Voice.MannerCount * ((Voice.Versions * 14) + (Voice.ThemeVersions * world.Themes.Count)), said.Length);
             Assert.All(said.Where(line => !line.Key.Contains(".seal.")), line => Assert.False(clue.IsMatch(line.Value), line.Key + ": " + line.Value + " (" + clue.Match(line.Value).Value + ")"));
             Assert.Equal(said.Length, said.Select(s => s.Value).Distinct().Count());
         }
