@@ -25,13 +25,21 @@ namespace HaltNine.Booth
         private const float MoveSeconds = 0.45f;
         private const float FogBehind = 0.7f;
         private const float FogDepth = 6.5f;
+        private static readonly Rect WholeScreen = new Rect(0f, 0f, 1f, 1f);
 
         private readonly Camera _camera;
         private Pose _from;
         private Pose _to;
         private float _time = 1f;
         private readonly Spring _shake = new Spring(9f, 0.22f, 0.00005f);
+        private readonly Spring _push = new Spring(7f, 0.35f, 0.00005f);
         private float _drift;
+        private float _fromView;
+        private float _toView;
+        private float _view;
+        private Rect _open = WholeScreen;
+        private Rect _drawn = WholeScreen;
+        private float _aspect = 1f;
         private bool _placed;
 
         public BoothCamera(Camera camera)
@@ -44,29 +52,48 @@ namespace HaltNine.Booth
         /// <summary>On the way to another shot. What lies under a finger is about to change.</summary>
         public bool IsMoving => _time < 0.9f;
 
-        /// <param name="open">The free part of the screen, from 0 to 1 with the origin at the lower left.</param>
-        public void Aim(Bounds box, float pitch, Rect open, float aspect, bool atOnce)
+        /// <param name="open">The hole between the panels, from 0 to 1 with the origin at the lower left.</param>
+        /// <param name="aspect">The width of the whole screen divided by its height.</param>
+        /// <param name="drawsAll">Whether the room also shows around the hole. If not, nothing is drawn there.</param>
+        public void Aim(Framing shot, Rect open, float aspect, bool drawsAll, bool atOnce)
         {
-            Pose next = Fit(box, Quaternion.Euler(pitch, 0f, 0f), open, _camera.fieldOfView, aspect);
+            Pose next = Fit(shot.Box, Quaternion.Euler(shot.Pitch, 0f, 0f), WholeScreen, shot.View, open.width / open.height * aspect);
             if (_placed && !atOnce && next == _to)
             {
                 return;
             }
 
-            _from = _placed && !atOnce ? new Pose(_camera.transform.position, _camera.transform.rotation) : next;
+            bool moves = _placed && !atOnce;
+            _from = moves ? new Pose(_camera.transform.position, _camera.transform.rotation) : next;
+            _fromView = moves ? _view : shot.View;
             _to = next;
-            _time = _placed && !atOnce ? 0f : 1f;
+            _toView = shot.View;
+            _time = moves ? 0f : 1f;
             _placed = true;
+            _open = open;
+            _aspect = aspect;
+            _drawn = drawsAll ? WholeScreen : open;
+            _camera.rect = _drawn;
 
             // A small opening puts the camera far back. The fog moves with it, so the booth stays as clear as it is.
-            float distance = Vector3.Dot(box.center - next.position, next.rotation * Vector3.forward);
+            float distance = DistanceTo(Places.Bag);
             RenderSettings.fogStartDistance = distance + FogBehind;
             RenderSettings.fogEndDistance = distance + FogBehind + FogDepth;
             Apply();
         }
 
-        /// <summary>A knock against the booth, from 0 to 1.</summary>
-        public void Shake(float strength) => _shake.Kick(-0.35f * strength);
+        /// <param name="screen">A place on the whole screen, from 0 to 1 with the origin at the lower left.</param>
+        public Ray RayThrough(Vector2 screen) => _camera.ViewportPointToRay(new Vector3(
+            (screen.x - _drawn.xMin) / _drawn.width, (screen.y - _drawn.yMin) / _drawn.height, 0f));
+
+        /// <summary>A knock against the booth. The picture gives way downwards and to the side the blow went.</summary>
+        /// <param name="strength">From 0 to 1.</param>
+        /// <param name="sideways">From -1 for left to 1 for right.</param>
+        public void Shake(float strength, float sideways)
+        {
+            _shake.Kick(0.35f * strength);
+            _push.Kick(-0.22f * strength * sideways);
+        }
 
         public void Tick(float seconds)
         {
@@ -76,9 +103,10 @@ namespace HaltNine.Booth
                 Apply();
             }
 
-            if (!_shake.IsStill)
+            if (!_shake.IsStill || !_push.IsStill)
             {
                 _shake.Tick(seconds);
+                _push.Tick(seconds);
                 Apply();
             }
 
@@ -96,6 +124,7 @@ namespace HaltNine.Booth
         {
             _time = 1f;
             _shake.Finish();
+            _push.Finish();
             Apply();
         }
 
@@ -130,6 +159,24 @@ namespace HaltNine.Booth
             return new Pose(rotation * place, rotation);
         }
 
+        /// <summary>
+        /// The middle of the hole is the middle of the lens, wherever the hole is on the screen. What is
+        /// drawn around it only goes on from there.
+        /// </summary>
+        private Matrix4x4 Lens()
+        {
+            float up = Mathf.Tan(_view * 0.5f * Mathf.Deg2Rad) * _camera.nearClipPlane;
+            float side = up * _open.width / _open.height * _aspect;
+            Vector2 middle = _open.center;
+            return Matrix4x4.Frustum(
+                (_drawn.xMin - middle.x) / (_open.width / 2f) * side,
+                (_drawn.xMax - middle.x) / (_open.width / 2f) * side,
+                (_drawn.yMin - middle.y) / (_open.height / 2f) * up,
+                (_drawn.yMax - middle.y) / (_open.height / 2f) * up,
+                _camera.nearClipPlane,
+                _camera.farClipPlane);
+        }
+
         /// <summary>A millimetre or two, slow enough that nobody sees it move. It keeps the picture alive.</summary>
         private Vector3 Drifting() => Options.ReducedMotion
             ? Vector3.zero
@@ -138,8 +185,10 @@ namespace HaltNine.Booth
         private void Apply()
         {
             float t = Mathf.SmoothStep(0f, 1f, _time);
+            _view = Mathf.Lerp(_fromView, _toView, t);
+            _camera.projectionMatrix = Lens();
             _camera.transform.SetPositionAndRotation(
-                Vector3.Lerp(_from.position, _to.position, t) + new Vector3(0f, _shake.Value, 0f) + Drifting(), Quaternion.Slerp(_from.rotation, _to.rotation, t));
+                Vector3.Lerp(_from.position, _to.position, t) + new Vector3(_push.Value, _shake.Value, 0f) + Drifting(), Quaternion.Slerp(_from.rotation, _to.rotation, t));
         }
     }
 }

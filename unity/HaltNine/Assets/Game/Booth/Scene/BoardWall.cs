@@ -30,6 +30,14 @@ namespace HaltNine.Booth
         private const float FlapFront = 3f;
         private const float RaisedBy = 0.011f;
 
+        // A glass tube on the lower rail of the frame. It is full when the Duty is made.
+        private const int GaugeLeft = 14;
+        private const int GaugeBottom = 3;
+        private const int GaugeWidth = 174;
+        private const int GaugeHeight = 7;
+        private const int GaugeRoom = GaugeWidth - 4;
+        private const float SlapPerColumn = 0.05f;
+
         private readonly Dictionary<(Flap? Flap, bool Pinned, bool Locked), Mesh> _meshes = new Dictionary<(Flap?, bool, bool), Mesh>();
         private readonly MeshFilter[] _flaps = new MeshFilter[BoardGrid.Cells];
         private readonly Spring[] _raise = new Spring[BoardGrid.Cells];
@@ -38,6 +46,9 @@ namespace HaltNine.Booth
         private readonly Flap?[] _shown = new Flap?[BoardGrid.Cells];
         private readonly Turning?[] _turning = new Turning?[BoardGrid.Cells];
         private readonly System.Random _random = new System.Random(5);
+        private readonly Spring _gauge = new Spring(3f, 0.8f, 0.002f);
+        private Transform _gaugeFill = null!;
+        private float _slap = float.MaxValue;
         private bool _isWaving;
         private Shelf _shelf = null!;
 
@@ -64,6 +75,7 @@ namespace HaltNine.Booth
             var board = holder.AddComponent<BoardWall>();
             board._shelf = shelf;
             shelf.Put("Frame", shelf.Model("booth_board_frame").Volume, 5, Vector3.zero, holder.transform, Vector3.zero);
+            board.BuildGauge();
             for (int cell = 0; cell < BoardGrid.Cells; cell++)
             {
                 var flap = new GameObject("Flap " + cell, typeof(MeshFilter), typeof(MeshRenderer));
@@ -87,6 +99,7 @@ namespace HaltNine.Booth
                 EndWave();
             }
 
+            FillGauge(board.Total.Value, board.Duty, atOnce);
             for (int cell = 0; cell < BoardGrid.Cells; cell++)
             {
                 CellView view = board.Cells[cell];
@@ -170,6 +183,30 @@ namespace HaltNine.Booth
             }
         }
 
+        /// <summary>How much of today's Duty is made. It ends at full, whatever comes on top.</summary>
+        public void FillGauge(long made, long duty, bool atOnce)
+        {
+            _gauge.Target = duty <= 0 ? 0f : Mathf.Clamp01((float)((double)made / duty)) * GaugeRoom;
+            if (atOnce)
+            {
+                _gauge.Finish();
+            }
+
+            PoseGauge();
+        }
+
+        /// <summary>For tests: how full the gauge is or will be, from 0 to 1.</summary>
+        internal float GaugeTarget => _gauge.Target / GaugeRoom;
+
+        /// <summary>The whole Board slaps once, from left to right. Nothing on it changes.</summary>
+        public void Slap()
+        {
+            if (!Options.ReducedMotion)
+            {
+                _slap = 0f;
+            }
+        }
+
         /// <summary>Everything lands at once.</summary>
         public void EndWave()
         {
@@ -218,6 +255,13 @@ namespace HaltNine.Booth
                 MoveWave(Time.deltaTime);
             }
 
+            if (!_gauge.IsStill)
+            {
+                _gauge.Tick(Time.deltaTime);
+                PoseGauge();
+            }
+
+            MoveSlap(Time.deltaTime);
             for (int cell = 0; cell < BoardGrid.Cells; cell++)
             {
                 if (!_raise[cell].IsStill || !_turn[cell].IsStill || !_kick[cell].IsStill)
@@ -228,6 +272,53 @@ namespace HaltNine.Booth
                     Place(cell);
                 }
             }
+        }
+
+        private void MoveSlap(float seconds)
+        {
+            if (_slap > SlapPerColumn * BoardGrid.Columns)
+            {
+                return;
+            }
+
+            float before = _slap;
+            _slap += seconds;
+            for (int cell = 0; cell < BoardGrid.Cells; cell++)
+            {
+                int column = cell % BoardGrid.Columns;
+                if (column * SlapPerColumn >= before && column * SlapPerColumn < _slap)
+                {
+                    _turn[cell].JumpTo(48f);
+                    _turn[cell].Target = 0f;
+                    if (cell < BoardGrid.Columns)
+                    {
+                        Passed?.Invoke(column * BoardGrid.Rows);
+                    }
+                }
+            }
+        }
+
+        private void BuildGauge()
+        {
+            var place = new Vector3(GaugeLeft, GaugeBottom, 0f);
+            var trough = new VoxelVolume(GaugeWidth, GaugeHeight, 2);
+            trough.Fill(trough.Bounds, _shelf.Material("tarnished_brass"));
+            trough.Fill(new VoxelBox(2, 2, 0, GaugeWidth - 2, GaugeHeight - 2, 2), VoxelVolume.Air);
+            trough.Fill(new VoxelBox(2, 2, 1, GaugeWidth - 2, GaugeHeight - 2, 2), _shelf.Material(FlapBody));
+            _shelf.Put("Gauge", trough, 5, Vector3.zero, transform, place * Shelf.Voxel);
+
+            // One voxel wide, and stretched by whole voxels.
+            var fill = new VoxelVolume(1, GaugeHeight - 4, 1);
+            fill.Fill(fill.Bounds, _shelf.Material("cotton_ochre"));
+            _gaugeFill = _shelf.Put("Gauge Fill", fill, 5, Vector3.zero, transform, (place + new Vector3(2f, 2f, 0f)) * Shelf.Voxel).transform;
+            PoseGauge();
+        }
+
+        private void PoseGauge()
+        {
+            int full = Mathf.Clamp(Mathf.FloorToInt(_gauge.Value + 0.001f), 0, GaugeRoom);
+            _gaugeFill.gameObject.SetActive(full > 0);
+            _gaugeFill.localScale = new Vector3(Mathf.Max(1, full), 1f, 1f);
         }
 
         private void MoveWave(float seconds)

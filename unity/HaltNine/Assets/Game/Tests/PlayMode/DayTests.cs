@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Halt.Core;
 using Halt.Core.Board;
 using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
@@ -337,6 +338,28 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator OnlyTheFirstRunEverTeaches()
+    {
+        yield return _rehearsal.Open(21, isFirstRun: true);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        int papers = Day.Now.Desk.Passenger!.Documents.Count;
+        yield return _rehearsal.Open(21);
+        Must(Day.Do(new OpenPlatform()));
+        Must(Day.Do(new CallNextPassenger()));
+        Assert.That(papers, Is.LessThan(Day.Now.Desk.Passenger!.Documents.Count), "the first person ever brings few papers");
+
+        yield return _rehearsal.Open(21, isFirstRun: true);
+        ((IDesk)Day).StartAgain();
+        Must(Day.Do(new OpenPlatform()));
+        Assert.That(IsMarked(), Is.False, "starting over at once is still the first run");
+        Must(Day.Do(new SendTrain()));
+        Assert.That(IsMarked(), Is.True);
+
+        bool IsMarked() => _rehearsal.Storage.Read("played-before") != null;
+    }
+
+    [UnityTest]
     public IEnumerator TheTrainAsksOnceWhilePeopleWait()
     {
         yield return AtTheDesk();
@@ -418,6 +441,90 @@ public sealed class DayTests
         Day.FinishMotion();
         bag = GameObject.Find("Bag").transform.position + (Vector3.up * 0.1f);
         Assert.That(Day.Booth.WhatIsAt(new Ray(bag + Vector3.back, Vector3.forward)).Kind, Is.EqualTo(TouchedKind.Bag), "also on the scale");
+    }
+
+    [UnityTest]
+    public IEnumerator TheCountTellsHowTheDayEnds([Values(21ul, 22ul, 23ul, 24ul, 25ul, 26ul)] ulong seed)
+    {
+        yield return AtTheBoard(seed);
+        var told = new List<string>();
+        Day.Sounds.Due += id =>
+        {
+            if (id == "board.duty_met" || id == "board.duty_missed")
+            {
+                told.Add(id);
+            }
+        };
+        while (Day.Now.Board.Stage != BoardStage.Closed)
+        {
+            Must(Day.Do(new PullLever()));
+            Must(Day.Do(new ScoreBoard()));
+            Assert.That(told, Is.Empty, "nothing gives the end away before the count gets there");
+            for (float waited = 0f; waited < 12f && Day.IsShowing; waited += Time.deltaTime)
+            {
+                yield return null;
+            }
+
+            Assert.That(Day.IsShowing, Is.False);
+            float made = Mathf.Clamp01((float)Day.Now.Board.Total.Value / Day.Now.Board.Duty);
+            Assert.That(Day.Booth.Board.GaugeTarget, Is.EqualTo(made).Within(0.001f));
+        }
+
+        Assert.That(told, Is.EqualTo(new[] { Day.Now.Board.DutyMet ? "board.duty_met" : "board.duty_missed" }));
+        Debug.Log("MEASURED day at the Board, seed " + seed + ": " + told[0]);
+    }
+
+    [UnityTest]
+    public IEnumerator CrossingTheDutyIsAMomentOfItsOwn()
+    {
+        yield return AtTheBoard();
+        PullScored? best = null;
+        while (Day.Now.Board.Stage != BoardStage.Closed)
+        {
+            Must(Day.Do(new PullLever()));
+            CommandResult scored = Day.Do(new ScoreBoard());
+            Must(scored);
+            PullScored pull = scored.Events.OfType<PullScored>().Single();
+            best = best == null || pull.Result.Sheet.Total.Value > best.Result.Sheet.Total.Value ? pull : best;
+        }
+
+        // The same pull on a day whose Duty it reaches halfway through.
+        Day.FinishMotion();
+        var easy = new PullScored(best!.Pull, best.Result, best.Result.Sheet.Total, best.Result.Sheet.Total.Value * 2 / 3);
+        var told = new List<string>();
+        Day.Sounds.Due += id => told.Add(id);
+        bool films = Rehearsal.FrameFolder != null;
+        if (films)
+        {
+            _rehearsal.StartFilm("duty");
+        }
+
+        Day.Shows.Count(easy, new BoardClosed(true));
+        Assert.That(told, Has.No.Member("board.duty_met"));
+        bool toldWhileCounting = false;
+        for (float waited = 0f; waited < 12f && Day.IsShowing; waited += Time.deltaTime)
+        {
+            if (films)
+            {
+                yield return _rehearsal.Film(1);
+            }
+
+            yield return null;
+            toldWhileCounting |= Day.IsShowing && told.Contains("board.duty_met");
+        }
+
+        Assert.That(toldWhileCounting, "it is told where the line is crossed and not at the end");
+        Assert.That(told.Count(id => id == "board.duty_met"), Is.EqualTo(1));
+        if (films)
+        {
+            _rehearsal.EndFilm();
+        }
+
+        // Skipping the count still tells it, once.
+        told.Clear();
+        Day.Shows.Count(easy, new BoardClosed(true));
+        Day.FinishMotion();
+        Assert.That(told.Count(id => id == "board.duty_met"), Is.EqualTo(1));
     }
 
     [UnityTest]
@@ -663,6 +770,12 @@ public sealed class DayTests
             yield return LookAt("one fact", papers[0]);
             Day.Change(view => view.Toggle(person.Documents[1].Facts[0].Ref));
             yield return LookAt("two facts", papers[1]);
+            Day.Change(view =>
+            {
+                view.LetGo();
+                view.Stamp = Verdict.Detain;
+            });
+            yield return LookAt("stamp without a claim", papers[0]);
             Must(Day.Do(new Cite(person.Documents[0].Facts[0].Ref, person.Documents[1].Facts[0].Ref)));
             Must(Day.Do(new Cite(person.Documents[0].Facts[5].Ref)));
             foreach (Verdict verdict in DeskPhase.Stamps)
@@ -743,9 +856,9 @@ public sealed class DayTests
         yield return null;
     }
 
-    private IEnumerator AtTheBoard()
+    private IEnumerator AtTheBoard(ulong seed = 21)
     {
-        yield return _rehearsal.Open(21);
+        yield return _rehearsal.Open(seed);
         Must(Day.Do(new OpenPlatform()));
         while (Day.Now.Desk.PassengersCalled < Day.Now.Desk.PassengersOnTrain)
         {
@@ -772,8 +885,9 @@ public sealed class DayTests
     private Vector2 OnPanel(Vector3 place)
     {
         Vector3 view = Day.Camera.WorldToViewportPoint(place);
+        Rect drawn = Day.Camera.rect;
         Rect all = Day.GetComponent<UIDocument>().rootVisualElement.worldBound;
-        return new Vector2(view.x * all.width, (1f - view.y) * all.height);
+        return new Vector2((drawn.x + (view.x * drawn.width)) * all.width, (1f - drawn.y - (view.y * drawn.height)) * all.height);
     }
 
     [UnityTest]

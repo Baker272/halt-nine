@@ -46,6 +46,7 @@
 }
 
 .frame { flex-grow: 1; }
+.around { position: absolute; background-color: var(--night); }
 .column { flex-direction: column; }
 .row { flex-direction: row; flex-wrap: wrap; }
 .grow { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
@@ -254,6 +255,9 @@
 .thread { padding: 6px 12px 0 12px; }
 .claims { padding: 6px 12px 0 12px; }
 .claims .small { color: var(--fog); }
+.claims-rule { margin-bottom: 4px; }
+.page .claims { background-color: var(--night-soft); border-radius: 6px; }
+.no-claim { -unity-text-align: middle-center; }
 .strip { background-color: var(--night-soft); flex-shrink: 0; padding-bottom: 6px; }
 .hint { font-size: var(--text-body); color: var(--fog); -unity-text-align: middle-center; min-height: 26px; }
 .held { font-size: var(--text-body); color: var(--lamp); -unity-font-style: bold; }
@@ -286,7 +290,7 @@
 .case-right { border-left-color: var(--verdigris); }
 .case-title { font-size: var(--text-title); -unity-font-style: bold; }
 .tell { flex-direction: row; margin-top: 6px; margin-bottom: 4px; }
-.tell-mark { width: 74px; flex-shrink: 0; font-size: var(--text-body); color: var(--ink-red); -unity-font-style: bold; }
+.tell-mark { width: 100px; padding-right: 8px; flex-shrink: 0; font-size: var(--text-body); color: var(--ink-red); -unity-font-style: bold; }
 .tell-found > .tell-mark { color: var(--ink-green); }
 .tell-name { font-size: var(--text-value); -unity-font-style: bold; }
 .earned { margin-top: 6px; }
