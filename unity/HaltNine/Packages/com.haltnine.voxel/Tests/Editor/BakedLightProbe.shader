@@ -22,6 +22,7 @@ Shader "Hidden/Halt Nine/Baked Light Probe"
             float4 _Spot;
             float4 _Normal;
             float _Answer;
+            float _LampShare;
 
             float4 Vert(uint id : SV_VertexID) : SV_POSITION
             {
@@ -38,7 +39,7 @@ Shader "Hidden/Halt Nine/Baked Light Probe"
                     return float4(lamp, 1);
                 }
 
-                return _Answer < 1.5 ? float4(still, 1) : float4(HaltRoomLight(_Spot.xyz, _Normal.xyz, half3(0.5, 0.25, 0.125)), 1);
+                return _Answer < 1.5 ? float4(still, 1) : float4(HaltRoomLight(_Spot.xyz, _Normal.xyz, half3(0.5, 0.25, 0.125), _LampShare), 1);
             }
             ENDHLSL
         }
