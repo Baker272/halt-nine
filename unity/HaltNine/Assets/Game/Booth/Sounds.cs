@@ -11,6 +11,9 @@ namespace HaltNine.Booth
     /// </summary>
     internal sealed class Sounds : MonoBehaviour
     {
+        /// <summary>A button of the flat screens.</summary>
+        public const string Tap = "ui.tap";
+
         private const string Folder = "HaltSounds/";
         private const int Voices = 20;
         private const float FadeSeconds = 0.8f;
@@ -75,6 +78,9 @@ namespace HaltNine.Booth
             {
                 _entries.Add(row.id, new Entry(row));
             }
+
+            // The one sound that is not from our own recipes, so it is not in their list.
+            _entries.Add(Tap, new Entry(new Row { id = Tap, files = new[] { "ui/tap_01", "ui/tap_02" }, order = "any", volume = 45, vary_cents = 60 }));
 
             _voices = new AudioSource[Voices];
             for (int i = 0; i < Voices; i++)

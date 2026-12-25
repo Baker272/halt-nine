@@ -803,6 +803,30 @@ public sealed class DayTests
     }
 
     [UnityTest]
+    public IEnumerator FlatThingsTickQuietly()
+    {
+        yield return AtTheDesk();
+        yield return _rehearsal.LayOut(ScreenLayout.Cover);
+        var heard = new List<string>();
+        Day.Sounds.Due += id => heard.Add(id);
+        VisualElement root = Day.GetComponent<UIDocument>().rootVisualElement;
+        Click(root.Query(className: "tab").ToList()[1]);
+        Click(root.Q(className: "field"));
+        Assert.That(heard, Is.EqualTo(new[] { "paper.slide", Sounds.Tap }));
+        heard.Clear();
+        Click(root.Q(className: "stamp"));
+        Assert.That(heard, Has.No.Member(Sounds.Tap), "a stamp has a sound of its own");
+        _rehearsal.EndFilm();
+
+        static void Click(VisualElement what)
+        {
+            using ClickEvent click = ClickEvent.GetPooled();
+            click.target = what;
+            what.SendEvent(click);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator ThePhotographShowsWhatThePaperSays()
     {
         yield return AtTheDesk();

@@ -40,12 +40,26 @@ namespace HaltNine.Booth
         private bool _optionsOpen;
         private bool _sureToStartOver;
 
-        public BoothScreen(VisualElement root, IDesk desk)
+        /// <param name="tapped">Hears of everything flat that is tapped.</param>
+        public BoothScreen(VisualElement root, IDesk desk, Action<VisualElement> tapped)
         {
             _root = root;
             _desk = desk;
             _root.AddToClassList("screen");
             _root.pickingMode = PickingMode.Ignore;
+            _root.RegisterCallback<ClickEvent>(
+                click =>
+                {
+                    for (var what = click.target as VisualElement; what != null; what = what.parent)
+                    {
+                        if (what.ClassListContains("tap"))
+                        {
+                            tapped(what);
+                            return;
+                        }
+                    }
+                },
+                TrickleDown.TrickleDown);
             _frame.pickingMode = PickingMode.Ignore;
             foreach (VisualElement side in _around)
             {
