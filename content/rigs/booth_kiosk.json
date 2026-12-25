@@ -1,0 +1,10 @@
+{
+  "id": "rig.booth_kiosk",
+  "parts": [
+    {"name": "base", "model": "model.booth_kiosk"},
+    {"name": "wheel_front_left", "model": "model.booth_kiosk_wheel", "parent": "base", "joint": [27, 12, 5], "pivot": [12, 12, 2], "turns": {"z": [-180, 180]}},
+    {"name": "wheel_front_right", "model": "model.booth_kiosk_wheel", "parent": "base", "joint": [163, 12, 5], "pivot": [12, 12, 2], "turns": {"z": [-180, 180]}},
+    {"name": "wheel_back_left", "model": "model.booth_kiosk_wheel", "parent": "base", "joint": [27, 12, 75], "pivot": [12, 12, 2], "turns": {"z": [-180, 180]}},
+    {"name": "wheel_back_right", "model": "model.booth_kiosk_wheel", "parent": "base", "joint": [163, 12, 75], "pivot": [12, 12, 2], "turns": {"z": [-180, 180]}}
+  ]
+}
