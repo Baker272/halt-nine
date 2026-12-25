@@ -139,12 +139,14 @@ namespace HaltNine.Booth
             View.Pieces = null;
             FlapsFlipped? flipped = null;
             PullScored? scored = null;
+            BoardClosed? closed = null;
             foreach (GameEvent happened in result.Events)
             {
                 Follow(happened);
                 _foley.Follow(happened);
                 flipped ??= happened as FlapsFlipped;
                 scored ??= happened as PullScored;
+                closed ??= happened as BoardClosed;
             }
 
             if (command is Stamp stamp)
@@ -159,7 +161,7 @@ namespace HaltNine.Booth
             }
             else if (scored != null)
             {
-                _shows.Count(scored);
+                _shows.Count(scored, closed);
                 FrameBooth(atOnce: false);
             }
             else
@@ -215,6 +217,11 @@ namespace HaltNine.Booth
             _fixedShape = shape;
             FitScreen();
         }
+
+        /// <summary>A stamp, a wave or a count-up is running.</summary>
+        internal bool IsShowing => _shows.IsRunning;
+
+        internal Shows Shows => _shows;
 
         internal void FinishMotion()
         {
@@ -375,6 +382,9 @@ namespace HaltNine.Booth
                     break;
                 case FlapsFlipped flipped when flipped.Reflip == 0:
                     View.Evidence = null;
+
+                    // The Maths page of the last pull would give away what this one is worth.
+                    View.Page = Pages.Evidence;
                     _booth.ThrowLever();
                     _foley.LeverPassedNotch();
                     break;
@@ -504,15 +514,18 @@ namespace HaltNine.Booth
             _framedAspect = _shape.Aspect;
             _framedFor = open;
             _framedShot = shot;
-            (Bounds box, float pitch) = Places.FrameOf(shot, _shape.Layout);
-            _camera.Aim(box, pitch, open, _shape.Aspect, jump);
+
+            // On these two the room goes on behind the papers. On the others the panels hide it, and it is not drawn.
+            bool drawsAll = _shape.Layout == ScreenLayout.Inner || _shape.Layout == ScreenLayout.Mac;
+            _screen.CoverAround(drawsAll ? (Rect?)null : open);
+            _camera.Aim(Places.FrameOf(shot, _shape.Layout), open, _shape.Aspect, drawsAll, jump);
             _focus.Set(_camera.DistanceTo(Places.Window));
         }
 
         private Ray RayThrough(Vector2 panel)
         {
             Rect all = document.rootVisualElement.worldBound;
-            return boothCamera.ViewportPointToRay(new Vector3(panel.x / all.width, 1f - (panel.y / all.height), 0f));
+            return _camera.RayThrough(new Vector2(panel.x / all.width, 1f - (panel.y / all.height)));
         }
 
         internal void TapStage(Ray ray)

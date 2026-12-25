@@ -28,7 +28,7 @@ namespace HaltNine.Booth
                 content.Pages.Add(new Page(Pages.Seals, desk.Words.Game.NameOf(GameWord.Rack), () => Rack(desk)));
             }
 
-            AddControls(desk, content.Controls);
+            AddControls(desk, content);
             return content;
         }
 
@@ -170,8 +170,9 @@ namespace HaltNine.Booth
             return sheet;
         }
 
-        private static void AddControls(IDesk desk, VisualElement controls)
+        private static void AddControls(IDesk desk, PhaseContent content)
         {
+            VisualElement controls = content.Controls;
             BoardView board = desk.Now.Board;
             switch (board.Stage)
             {
@@ -179,6 +180,11 @@ namespace HaltNine.Booth
                     controls.Add(Make.Button(desk.Words.Ui("pull", ("number", board.Results.Count + 1), ("all", board.PullsAllowed)), () => desk.Do(new PullLever()), "main"));
                     break;
                 case BoardStage.Flipping:
+                    if (board.ReflipsLeft == 0 && board.Results.Count == board.PullsAllowed - 1)
+                    {
+                        content.Strip = Make.Box("thread").Holding(Make.Text(desk.Words.Ui("needed", ("number", board.Duty - board.Total.Value)), "hint"));
+                    }
+
                     VisualElement row = Make.Box("row");
                     if (board.ReflipsLeft > 0)
                     {
@@ -186,7 +192,7 @@ namespace HaltNine.Booth
                     }
 
                     row.Add(Make.Button(
-                        desk.Words.Ui("score", ("score", board.Preview!.Total)), () => desk.Do(new ScoreBoard()), board.ReflipsLeft > 0 ? "quiet" : "main", "grow"));
+                        desk.Words.Ui("score"), () => desk.Do(new ScoreBoard()), board.ReflipsLeft > 0 ? "quiet" : "main", "grow"));
                     controls.Add(row);
                     break;
                 case BoardStage.Closed:

@@ -17,8 +17,12 @@ namespace HaltNine.Booth
     {
         private const string SlotName = "run";
 
+        /// <summary>This lies in the storage as soon as somebody has seen a whole train.</summary>
+        private const string PlayedBefore = "played-before";
+
         private readonly GameRules _rules;
         private readonly SaveSlot _slot;
+        private readonly ISaveStorage _storage;
         private GameSession _session;
 
         /// <summary>
@@ -28,6 +32,7 @@ namespace HaltNine.Booth
         public RunKeeper(GameRules rules, ISaveStorage storage, ulong seedForNewRun)
         {
             _rules = rules;
+            _storage = storage;
             _slot = new SaveSlot(storage, SlotName);
             LoadedRun? loaded = Load(storage);
             if (loaded != null)
@@ -37,11 +42,12 @@ namespace HaltNine.Booth
             }
             else
             {
-                _session = GameSession.Start(seedForNewRun, rules);
+                _session = NewRun(seedForNewRun);
                 _slot.SaveCheckpoint(_session);
             }
 
             Now = _session.Observe();
+            NoteProgress();
         }
 
         /// <summary>There was a run that nobody could read. Its files were put aside, and a new run began.</summary>
@@ -64,6 +70,7 @@ namespace HaltNine.Booth
 
             Phase before = Now.Phase;
             Now = _session.Observe();
+            NoteProgress();
             if (Now.Phase != before)
             {
                 _slot.SaveCheckpoint(_session);
@@ -78,13 +85,29 @@ namespace HaltNine.Booth
 
         public void StartAgain(ulong seed)
         {
-            _session = GameSession.Start(seed, _rules);
+            _session = NewRun(seed);
             _slot.SaveCheckpoint(_session);
             ViewData = null;
             Now = _session.Observe();
         }
 
         public void SaveView(byte[] viewData) => _slot.SaveViewData(_session, viewData);
+
+        /// <summary>For tests: a storage in which the first run is long over.</summary>
+        internal static void MarkAsPlayed(ISaveStorage storage) => storage.Write(PlayedBefore, new byte[] { 1 });
+
+        /// <summary>The first run ever teaches the desk. It stays the first until one train has left.</summary>
+        private GameSession NewRun(ulong seed) =>
+            GameSession.Start(seed, _rules, new RunOptions(isFirstRun: !LostOldRun && _storage.Read(PlayedBefore) == null));
+
+        private void NoteProgress()
+        {
+            bool hasSeenATrain = Now.Day > 1 || (Now.Phase != Phase.Dawn && Now.Phase != Phase.Train);
+            if (hasSeenATrain && _storage.Read(PlayedBefore) == null)
+            {
+                MarkAsPlayed(_storage);
+            }
+        }
 
         private LoadedRun? Load(ISaveStorage storage)
         {

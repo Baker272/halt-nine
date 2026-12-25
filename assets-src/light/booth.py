@@ -9,13 +9,13 @@ from . import field, room
 
 # Every 8 cm, from just above the desk's lower edge to the wall. The last points along Z are a finger in
 # front of the wall, so the box never holds what is behind it, and one height is a finger above the desk.
-LOW, HIGH, COUNTS = (-1.9, -0.23, -0.5), (2.1, 1.69, 0.32), (51, 25, 11)
+LOW, HIGH, COUNTS = (-1.9, -0.23, -0.74), (2.1, 1.69, 0.32), (51, 25, 14)
 CARD = 0.01
 # The lamp's bounce starts from small bright spots that few rays find, so it needs more of them.
 SAMPLES = {"lamp": 1536, "still": 256}
 # The lamps of BoothSet.cs and BoothMood.cs. The game's own have to hang here too, or light and bounce tell two
 # stories. The bulb under the shade shines with a share of the key lamp's strength.
-LAMP = {"place": [0.0, 0.95, -0.45], "aim": [0.3, 0.12, 0.05], "cone": 58.0, "core": 8.0, "bulb": [0.63, 0.2, 0.155], "bulb_share": 0.11}
+LAMP = {"place": [0.0, 0.95, -0.42], "aim": [0.2, 0.08, 0.0], "cone": 58.0, "core": 8.0, "bulb": [0.61, 0.2, 0.125], "bulb_share": 0.11}
 MATERIAL_FIELDS = ("dark", "middle", "light", "smoothness", "metallic")
 
 

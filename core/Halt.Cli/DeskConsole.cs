@@ -42,7 +42,7 @@ namespace Halt.Cli
             TakeXRay _ => "xray",
             Cut _ => "cut <side> <u> <v>",
             Ask _ => "ask <fact> <fact>",
-            Cite _ => "cite <fact> [fact]",
+            Cite _ => "claim <fact> [fact]",
             Withdraw _ => "withdraw <number>",
             Stamp _ => "stamp <pass|refuse|detain|settle|seal>",
             _ => null,
@@ -69,9 +69,9 @@ namespace Halt.Cli
                     return new Stamp(verdict);
                 case 2 when name == "withdraw" && TryNumber(words[1], out int index):
                     return new Withdraw(index);
-                case 2 when name == "cite" && FactAt(words[1], now) is { } only:
+                case 2 when (name == "claim" || name == "cite") && FactAt(words[1], now) is { } only:
                     return new Cite(only.Ref);
-                case 3 when name == "cite" && FactAt(words[1], now) is { } first && FactAt(words[2], now) is { } second:
+                case 3 when (name == "claim" || name == "cite") && FactAt(words[1], now) is { } first && FactAt(words[2], now) is { } second:
                     return new Cite(first.Ref, second.Ref);
                 case 3 when name == "ask" && FactAt(words[1], now) is { } first && FactAt(words[2], now) is { } second:
                     return new Ask(first.Ref, second.Ref);

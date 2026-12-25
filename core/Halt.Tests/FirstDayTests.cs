@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Halt.Content;
@@ -96,6 +97,18 @@ namespace Halt.Tests
         }
 
         [Fact]
+        public void The_first_day_says_how_to_claim_and_no_other_day_does()
+        {
+            var text = new GameText(PlayedText.Content);
+            Assert.True(SaysHow(Simulation.StartRun(1, Rules, FirstRun)));
+            Assert.False(SaysHow(Simulation.StartRun(1, Rules)));
+
+            Assert.False(SaysHow(SecondDay(FirstRun)));
+
+            bool SaysHow(Simulation run) => text.Bulletin(run.Observe()).Any(l => l.ToString().StartsWith("Before you stamp, claim", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void The_second_day_is_like_any_other_and_says_what_is_new()
         {
             var text = new GameText(PlayedText.Content);
@@ -106,17 +119,6 @@ namespace Halt.Tests
             Assert.Contains("From today on everyone needs a freight waybill.", text.Bulletin(first.Observe()).Select(l => l.ToString()));
             Assert.DoesNotContain("From today on everyone needs a freight waybill.", text.Bulletin(other.Observe()).Select(l => l.ToString()));
             Assert.Equal(TrainOf(other).SelectMany(Everything), TrainOf(first).SelectMany(Everything));
-
-            static Simulation SecondDay(RunOptions options)
-            {
-                Simulation run = Simulation.StartRun(5, PlayedText.Content.Rules, options);
-                run.Execute(new OpenPlatform());
-                run.Execute(new SendTrain());
-                TestRules.PlayBoard(run);
-                run.Execute(new EndDay());
-                Assert.Equal((2, Phase.Dawn), (run.Observe().Day, run.Observe().Phase));
-                return run;
-            }
         }
 
         /// <summary>The option is part of the run, so a save made at Dawn still gives the same train.</summary>
@@ -185,5 +187,16 @@ namespace Halt.Tests
         private static FactValue ValueOf(ClosedCaseView person, FactField field) => person.Documents[0].Facts.Single(f => f.Ref.Field == field).Value;
 
         private static int IndexOf(IReadOnlyList<Lesson> cast, Lesson lesson) => cast.ToList().IndexOf(lesson);
+
+        private static Simulation SecondDay(RunOptions options)
+        {
+            Simulation run = Simulation.StartRun(5, PlayedText.Content.Rules, options);
+            run.Execute(new OpenPlatform());
+            run.Execute(new SendTrain());
+            TestRules.PlayBoard(run);
+            run.Execute(new EndDay());
+            Assert.Equal((2, Phase.Dawn), (run.Observe().Day, run.Observe().Phase));
+            return run;
+        }
     }
 }
