@@ -1,6 +1,6 @@
 {
   "name": "HaltNine.Tests.PlayMode",
-  "references": ["HaltNine.Stage", "HaltNine.Booth", "HaltNine.Voxel", "Halt.Core", "Halt.Content", "UnityEngine.TestRunner"],
+  "references": ["HaltNine.Stage", "HaltNine.Booth", "HaltNine.Voxel", "Halt.Core", "Halt.Content", "Halt.Debugging", "HaltNine.Debugging", "Unity.InputSystem", "UnityEngine.TestRunner"],
   "includePlatforms": [],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll"],
