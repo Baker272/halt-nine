@@ -13,8 +13,10 @@ using Halt.Core.Desk;
 using Halt.Core.Desk.Cases;
 using Halt.Core.Desk.Facts;
 using Halt.Core.Flow;
+using Halt.Core.Rules;
 using Halt.Core.Saves;
 using Halt.Core.Voxels;
+using HaltNine.Stage;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -53,12 +55,46 @@ namespace HaltNine.Booth
             // Never the run or the settings of a person.
             DayScene.StorageForTests = new DiskSaveStorage(Path.Combine(folder, "saves"));
             DayScene.SeedForTests = Seed;
+            if (Argument("-halt-kill-at") != null)
+            {
+                // The cast of the first day ever is fixed, and its first person has nothing to claim.
+                RunKeeper.MarkAsPlayed(DayScene.StorageForTests);
+                DayScene.SeedForTests = SeedWithEvidence();
+            }
+
             Options.KeepInMemory();
             AudioListener.volume = 0f;
             Application.runInBackground = true;
             var holder = new GameObject("Self Play");
             DontDestroyOnLoad(holder);
             holder.AddComponent<SelfPlay>()._folder = folder;
+        }
+
+        /// <summary>A run in which the claim of <see cref="Moments"/> earns Evidence. Which one does changes with the rules.</summary>
+        private static ulong SeedWithEvidence()
+        {
+            GameRules rules = LoadedContent.Load().Rules;
+            for (ulong seed = Seed; seed < Seed + 5000; seed++)
+            {
+                GameSession run = GameSession.Start(seed, rules);
+                run.Execute(new OpenPlatform());
+                run.Execute(new CallNextPassenger());
+                PassengerView? person = run.Observe().Desk.Passenger;
+                if (person == null || person.Documents.Count < 2)
+                {
+                    continue;
+                }
+
+                run.Execute(new Ask(person.Documents[0].Facts[0].Ref, person.Documents[1].Facts[0].Ref));
+                run.Execute(new Cite(person.Documents[0].Facts[0].Ref, person.Documents[1].Facts[0].Ref));
+                run.Execute(new Stamp(Verdict.Refuse));
+                if (run.Observe().Flaps.Evidence.Count > 0)
+                {
+                    return seed;
+                }
+            }
+
+            throw new InvalidOperationException("No run earns Evidence with the first claim. The moments of the self-play need another one.");
         }
 
         private static string? Argument(string name)
@@ -450,12 +486,20 @@ namespace HaltNine.Booth
                 _day.Do(new SendTrain());
                 _day.Change(v => v.ResultsSeen = _day.Now.Desk.Results.Count);
             }, 0.4f);
-            yield return ("evidence-in-hand", () => _day.Change(v =>
+            yield return ("evidence-in-hand", () =>
             {
-                v.Evidence = 0;
-                v.Suit = Suit.Word;
-            }), 0.2f);
-            yield return ("pinned", () => _day.Do(new Pin(0, 7, Suit.Word)), 0.2f);
+                Expect(_day.Now.Flaps.Evidence.Count > 0, "there is Evidence to pick up");
+                _day.Change(v =>
+                {
+                    v.Evidence = 0;
+                    v.Suit = _day.Now.Flaps.Evidence[0].Suit;
+                });
+            }, 0.2f);
+            yield return ("pinned", () =>
+            {
+                _day.Do(new Pin(0, 7, _day.Now.Flaps.Evidence[0].Suit));
+                Expect(_day.Now.Board.Cells[7].IsPinned, "the Evidence is on the Board");
+            }, 0.2f);
             yield return ("lever-half-down", () => _day.Booth.PullLeverBy(0.2f), 0.1f);
             yield return ("flaps-turning", () => _day.Do(new PullLever()), 0.6f);
             yield return ("flap-kept", () => _day.Do(new SetLock(0, true)), 0.2f);
@@ -473,6 +517,16 @@ namespace HaltNine.Booth
             yield return ("next-dawn", () => _day.Do(new EndDay()), 0.3f);
 
             FactRef Paper(int index) => _day.Now.Desk.Passenger!.Documents[index].Facts[0].Ref;
+        }
+
+        /// <summary>A moment that never came about proves nothing, so the app ends without the kill.</summary>
+        private static void Expect(bool isSo, string what)
+        {
+            if (!isSo)
+            {
+                Debug.LogError("Not so: " + what);
+                Environment.Exit(3);
+            }
         }
 
         /// <summary>What has to be the same after a kill: the state, what the player had open, and where still things lie.</summary>

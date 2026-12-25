@@ -2,7 +2,7 @@
 
 The goal is one complete run of three days that can be won and lost: a Local train, a Freight train and an Auditor, with a shop between them. It looks like hero frames 1 and 2 and continues exactly after the app was killed.
 
-**When it starts.** The owner said go for this phase (decision 85). It starts when the Lead writes that Phase 1 is polished, by the list at the end of `LOOK-phase1.md`. Until then nobody builds from this file, except where the Lead asks for one step by name. Phase 3 needs its own go.
+**When it starts.** The owner said go for this phase (decision 85). It started on 2026-12-25, when Phase 1 was polished (decision 130). Phase 3 needs its own go.
 
 ## Who does what
 
@@ -15,7 +15,7 @@ The goal is one complete run of three days that can be won and lost: a Local tra
 
 ## The first round
 
-These start on the day the Lead writes that Phase 1 is polished. They share no files, so they run side by side.
+These start at once. They share no files, so they run side by side.
 
 | Piece | Owner | Model and effort | Where | Brief |
 |---|---|---|---|---|
